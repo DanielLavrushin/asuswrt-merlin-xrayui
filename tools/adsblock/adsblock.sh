@@ -2,7 +2,7 @@
 
 DATA_DIR="/opt/share/xrayui/data"
 
-url_list='https://blocklistproject.github.io/Lists/abuse.txt
+url_list='https://netapi.com/api2/netapi-compromised-domains-short.txt
 https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&mimetype=plaintext&useip=0.0.0.0
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Risk/hosts
 https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts

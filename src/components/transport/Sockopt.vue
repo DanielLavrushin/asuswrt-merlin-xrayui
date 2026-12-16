@@ -26,7 +26,16 @@
             <hint v-html="$t('com.SockOpt.hint_tproxy_interface')"></hint>
           </th>
           <td>
-            <input type="number" maxlength="15" class="input_20_table" v-model="sockopt.interface" />
+            <input
+              type="text"
+              maxlength="15"
+              class="input_20_table"
+              list="xrayui-interfaces"
+              v-model.trim="sockopt.interface"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
           </td>
         </tr>
         <tr>

@@ -68,8 +68,8 @@
             <input
               type="text"
               class="input_20_table"
-              v-model="inbound.settings.autoOutboundsInterface"
-              autocomplete="off"
+              list="xrayui-interfaces"
+              v-model.trim="inbound.settings.autoOutboundsInterface"
               autocorrect="off"
               autocapitalize="off"
               spellcheck="false"

@@ -100,6 +100,9 @@ initial_response() {
     )
     [ -z "$backups" ] && backups="[]"
 
+    local interfaces
+    interfaces=$(ip -o addr show scope global 2>/dev/null | awk '!seen[$2]++ { print $2 }')
+
     # integrations
     local has_scribe=false
     [ -f /jffs/scripts/scribe ] && has_scribe=true
@@ -150,6 +153,7 @@ initial_response() {
         --argjson debug "$debug" \
         --argjson has_scribe "$has_scribe" \
         --argjson integration_scribe "$integration_scribe" \
+        --arg interfaces "$interfaces" \
         '
         .geodata.geoip_url = $geoipurl
         | .geodata.geosite_url = $geositeurl
@@ -192,6 +196,7 @@ initial_response() {
         | .xray.tested_core = $tested_core
         | .xray.profiles = $profiles
         | .xray.backups = $backups
+        | .xray.interfaces = ($interfaces | split("\n"))
         | .xray.debug = $debug
         | if $has_scribe then .integration.scribe = { enabled: $integration_scribe } else . end
         | del(.loading)

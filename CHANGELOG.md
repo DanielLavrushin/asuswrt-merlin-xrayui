@@ -7,6 +7,7 @@ All notable changes to XRAYUI are documented in this file.
 ### Added
 
 - **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
+- **Interface** in **Transparent Proxy Settings** and **Outbound interface binding** of TUN inbounds suggest the router's network interfaces, such as `wgc1` for a WireGuard client. Any other name can be typed.
 
 ### Changed
 
@@ -17,6 +18,7 @@ All notable changes to XRAYUI are documented in this file.
 - Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work. Auto-fallback could keep switching between such servers. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - A VMess outbound with a **Subscription URL** moved to the first VMess server in the subscription when Xray started. In the **Auto-fallback pool**, a VMess outbound could switch to a server that another outbound already used. The server address inside VMess links was not read. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - A browser tab left open on the XRAYUI page could use more and more memory until it crashed, when some browser extensions such as Stylus or IDM Integration Module were installed. Each status check opened a hidden page, and the extensions kept those pages in memory. ([#474](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/474))
+- The **Interface** field in **Transparent Proxy Settings** accepted only digits, so an outbound could not be sent through a WireGuard or OpenVPN client such as `wgc1`. A name written into the configuration by hand was shown as empty.
 - Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
 - When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.

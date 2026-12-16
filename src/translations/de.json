@@ -91,7 +91,7 @@
       "label_watchdog_interval": "Prüfintervall",
       "hint_watchdog_interval": "Wie oft XRAYUI prüft, ob Xray noch läuft.",
       "label_watchdog_max_attempts": "Max. Neustartversuche",
-      "hint_watchdog_max_attempts": "Wie oft XRAYUI nacheinander versucht, Xray neu zu starten, bevor es aufgibt. <b>0</b> bedeutet unbegrenzt.<hr/>Die Wartezeit zwischen den Versuchen verdoppelt sich jedes Mal (bis zu 1 Stunde), damit eine fehlerhafte Konfiguration keine Neustartschleife auslöst. Der Zähler wird zurückgesetzt, wenn Xray 10 Minuten gelaufen ist oder wenn Sie Xray selbst starten.",
+      "hint_watchdog_max_attempts": "Wie oft XRAYUI nacheinander versucht, Xray neu zu starten, bevor es aufgibt. <b>0</b> bedeutet unbegrenzt.<hr/>Die Wartezeit zwischen den Versuchen verdoppelt sich jedes Mal (bis zu 1 Stunde), damit eine fehlerhafte Konfiguration keine Neustartschleife auslöst. Der Zähler wird zurückgesetzt, wenn Xray 10 Minuten gelaufen ist oder nach einem manuellen Start von Xray.",
       "label_enable_debug": "Debug-Protokolle aktivieren",
       "label_ipset": "DNS-Bypass (ipset) aktivieren",
       "hint_ipset": "*OFF* – deaktiviert die DNS → ipset-Funktion; das Routing verhält sich so, als ob die Option nicht existierte.<hr/>*BYPASS* – Domains, die dem `FREEDOM`-Outbound zugewiesen sind, gehen direkt ins Internet und umgehen XRAY; alle anderen Domains werden weiterhin über Proxy geleitet.<hr/>*REDIRECT* – umgekehrt: Nur Domains, die nicht dem `FREEDOM` zugeordnet sind, werden über Proxy geleitet; sämtlicher anderer Verkehr verlässt den Router direkt.<blockquote>Wichtig: Die Adressen einer Domain gelangen ins ipset, sobald Geräte sie über den DNS des Routers auflösen. Ein Gerät mit zwischengespeicherter DNS-Antwort oder eigenem verschlüsseltem DNS (DoH/DoT, Private DNS) kann eine Regel daher umgehen, bis es die Domain erneut abfragt. Einträge mit `regexp`, `keyword` und negierte `geoip:!`-Einträge können nicht in ein ipset aufgenommen werden und werden daher hier ignoriert.</blockquote>",
@@ -302,7 +302,7 @@
       "hint_reassign_field": "Welcher Teil der Regeln geändert wird. Eine Regel leitet an genau eine ausgehende Verbindung oder einen Lastverteiler weiter, kann aber mehrere eingehende Verbindungen enthalten. Eine Regel ohne eingehende Verbindung gilt für den Datenverkehr aller eingehenden Verbindungen.",
       "reassign_field_outbound": "Ausgehende Verbindung oder Lastverteiler",
       "reassign_field_inbound": "Eingehende Verbindung",
-      "reassign_remove": "— aus Regeln entfernen —",
+      "reassign_remove": "- aus Regeln entfernen -",
       "reassign_skipped": "{0} Regel(n) enthalten nur diese eingehende Verbindung und bleiben unverändert: ohne sie würden sie für den Datenverkehr aller eingehenden Verbindungen gelten. Lösche sie oder verschiebe sie auf eine andere eingehende Verbindung.",
       "reassign_nothing": "Keine Regel enthält eine eingehende Verbindung."
     },
@@ -355,7 +355,7 @@
       "downgrade_now": "auf {0} downgraden",
       "reinstall_now": "{0} neu installieren",
       "install_version": "{0} installieren",
-      "downgrade_confirm": "XRAYUI von {1} auf {0} downgraden? Ältere Versionen unterstützen möglicherweise nicht alle Einstellungen Ihrer aktuellen Konfiguration."
+      "downgrade_confirm": "XRAYUI von {1} auf {0} downgraden? Ältere Versionen unterstützen möglicherweise nicht alle Einstellungen der aktuellen Konfiguration."
     },
     "Reality": {
       "modal_title": "REALITY-Einstellungen",

@@ -101,7 +101,7 @@
       "label_watchdog_interval": "Watchdog check interval",
       "hint_watchdog_interval": "How often XRAYUI checks that Xray is still running.",
       "label_watchdog_max_attempts": "Max restart attempts",
-      "hint_watchdog_max_attempts": "How many times in a row XRAYUI tries to restart Xray before it gives up. <b>0</b> means no limit.<hr/>The wait between attempts doubles each time (up to 1 hour), so a broken configuration does not cause a restart loop. The counter is reset after Xray has run for 10 minutes or when you start Xray yourself.",
+      "hint_watchdog_max_attempts": "How many times in a row XRAYUI tries to restart Xray before it gives up. <b>0</b> means no limit.<hr/>The wait between attempts doubles each time (up to 1 hour), so a broken configuration does not cause a restart loop. The counter is reset after Xray has run for 10 minutes or after a manual start of Xray.",
       "tab_general": "General",
       "tab_geodata": "Geodata",
       "tab_logs": "Logs",
@@ -344,7 +344,7 @@
       "hint_reassign_field": "Which part of the rules to change. A rule routes to one outbound or balancer, but can list several inbounds. A rule that lists no inbound applies to traffic from every inbound.",
       "reassign_field_outbound": "Outbound or balancer",
       "reassign_field_inbound": "Inbound",
-      "reassign_remove": "— remove from rules —",
+      "reassign_remove": "- remove from rules -",
       "reassign_skipped": "{0} rule(s) list only this inbound and stay unchanged: without it they would apply to traffic from every inbound. Delete them, or move them to another inbound.",
       "reassign_nothing": "No rule lists an inbound."
     },
@@ -416,7 +416,7 @@
       "downgrade_now": "downgrade to {0}",
       "reinstall_now": "reinstall {0}",
       "install_version": "install {0}",
-      "downgrade_confirm": "Downgrade XRAYUI from {1} to {0}? Older releases may not support all settings of your current configuration."
+      "downgrade_confirm": "Downgrade XRAYUI from {1} to {0}? Older releases may not support all settings of the current configuration."
     },
     "Reality": {
       "modal_title": "REALITY Settings",

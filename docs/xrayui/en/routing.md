@@ -218,7 +218,7 @@ To send a rule to another outbound or balancer, pick it in the rule's row in **M
 To change many rules at once, click **Reassign…**:
 
 - **Change: Outbound or balancer** moves every rule from one outbound or balancer to another, for example from `proxy-swiss` to `proxy`.
-- **Change: Inbound** replaces one inbound with another in every rule that lists it. **— remove from rules —** takes it out of the rules instead, which is what you need before deleting an inbound. A rule that lists only that inbound is left unchanged, because a rule with no inbound applies to traffic from every inbound. Delete such rules or move them to another inbound.
+- **Change: Inbound** replaces one inbound with another in every rule that lists it. **- remove from rules -** takes it out of the rules instead, which is needed before deleting an inbound. A rule that lists only that inbound is left unchanged, because a rule with no inbound applies to traffic from every inbound. Delete such rules or move them to another inbound.
 
 Choose **From** and **To**, and click **Reassign**. The number next to each **From** entry is how many rules use it. Disabled rules change too.
 

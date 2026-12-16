@@ -92,7 +92,7 @@
       "label_watchdog_interval": "检查间隔",
       "hint_watchdog_interval": "XRAYUI 检查 Xray 是否仍在运行的频率。",
       "label_watchdog_max_attempts": "最大重启次数",
-      "hint_watchdog_max_attempts": "XRAYUI 连续尝试重启 Xray 的次数，超过后停止尝试。<b>0</b> 表示不限制。<hr/>每次尝试之间的等待时间翻倍（最长 1 小时），因此错误的配置不会导致重启循环。Xray 运行 10 分钟后或您手动启动 Xray 时，计数器会重置。",
+      "hint_watchdog_max_attempts": "XRAYUI 连续尝试重启 Xray 的次数，超过后停止尝试。<b>0</b> 表示不限制。<hr/>每次尝试之间的等待时间翻倍（最长 1 小时），因此错误的配置不会导致重启循环。Xray 运行 10 分钟后或手动启动 Xray 时，计数器会重置。",
       "label_enable_debug": "调试日志",
       "label_ipset": "DNS 转发服务（ipset）",
       "hint_ipset": "*OFF* - 关闭转发服务，路由规则保持网络默认。<hr />*BYPASS* - 映射至 `FREEDOM` 出站端口的流量将直接访问（跳过 Xray），其他流量仍走出站端口。<hr/>*REDIRECT* – 与 BYPASS 相反，将未映射至 FREEDOM 的流量走代理，其余流量直接从路由器出站。<blockquote>重要提示：域名的 IP 地址仅在设备通过路由器 DNS 解析该域名时才会写入 ipset，因此已缓存 DNS 结果或使用自有加密 DNS（DoH/DoT、私人 DNS）的设备在重新解析该域名之前可能绕过规则。`regexp`、`keyword` 以及取反的 `geoip:!` 条目无法写入 ipset，此处将被忽略。</blockquote>",
@@ -340,7 +340,7 @@
       "hint_reassign_field": "要更改规则的哪一部分。一条规则只指向一个出站连接或负载均衡器，但可以列出多个入站连接。未列出入站连接的规则适用于所有入站连接的流量。",
       "reassign_field_outbound": "出站连接或负载均衡器",
       "reassign_field_inbound": "入站连接",
-      "reassign_remove": "— 从规则中移除 —",
+      "reassign_remove": "- 从规则中移除 -",
       "reassign_skipped": "有 {0} 条规则仅列出此入站连接，保持不变：移除后它们将适用于所有入站连接的流量。请删除这些规则，或将其移到其他入站连接。",
       "reassign_nothing": "没有规则列出入站连接。"
     },

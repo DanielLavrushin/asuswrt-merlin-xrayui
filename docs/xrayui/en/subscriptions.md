@@ -103,12 +103,12 @@ By default, subscription sources are only fetched when you manually press the `F
 
 In `General Options` → `Subscriptions` tab, find the **Auto-refresh interval** setting and choose a schedule:
 
-- **Disabled** — manual refresh only (default)
-- **30 minutes** — re-fetches your subscription sources every 30 minutes
-- **1 hour** — every hour
-- **3 hours** — every 3 hours
-- **6 hours** — every 6 hours
-- **12 hours** — every 12 hours
+- **Disabled** - manual refresh only (default)
+- **30 minutes** - re-fetches the subscription sources every 30 minutes
+- **1 hour** - every hour
+- **3 hours** - every 3 hours
+- **6 hours** - every 6 hours
+- **12 hours** - every 12 hours
 
 ![autosubs](../.vuepress/public/images/subscriptions/20260222194646.png)
 

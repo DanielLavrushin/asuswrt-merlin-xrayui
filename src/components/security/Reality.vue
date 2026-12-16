@@ -94,7 +94,7 @@
         <tr v-if="proxyType === 'inbound'">
           <th>
             {{ $t('com.Reality.label_private_key') }}
-            <hint v-html="$t('com.Reality.hintl_private_key')"></hint>
+            <hint v-html="$t('com.Reality.hint_private_key')"></hint>
           </th>
           <td>
             <input v-model="transport.realitySettings.privateKey" type="text" class="input_30_table" />

@@ -659,7 +659,7 @@ subscription_parse_trojan() {
 
 subscription_ss2022_password() {
     local size key rest="$2" out="" sep=""
-    case "$1" in
+    case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in
     2022-blake3-aes-128-gcm) size=16 ;;
     2022-blake3-aes-256-gcm | 2022-blake3-chacha20-poly1305) size=32 ;;
     *)

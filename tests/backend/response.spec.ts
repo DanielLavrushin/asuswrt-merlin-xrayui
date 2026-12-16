@@ -125,6 +125,7 @@ const SS2022_LINKS: [string, string][] = [
   [ssLink('2022-blake3-aes-128-gcm', ssKey(16)), ssKey(16)],
   [ssLink('2022-blake3-aes-256-gcm', ssKey(32)), ssKey(32)],
   [ssLink('2022-blake3-chacha20-poly1305', ssKey(48)), ssDerived(48, 32)],
+  [ssLink('2022-BLAKE3-AES-128-GCM', ssKey(32)), ssDerived(32, 16)],
   [ssLink('2022-blake3-aes-128-gcm', 'plain text, longer than a key'), 'plain text, longer than a key'],
   [ssLink('aes-256-gcm', ssKey(48)), ssKey(48)]
 ];

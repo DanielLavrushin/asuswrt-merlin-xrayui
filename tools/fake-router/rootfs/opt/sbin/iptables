@@ -1,0 +1,16 @@
+#!/bin/sh
+previous=""
+for argument do
+    case "$previous $argument" in
+    "-w "[0-9]*)
+        echo "Bad argument \`$argument'" >&2
+        exit 2
+        ;;
+    "-m owner" | "-m comment" | "-m length" | "-m ttl")
+        echo "${0##*/}: No chain/target/match by that name." >&2
+        exit 1
+        ;;
+    esac
+    previous=$argument
+done
+exec "/usr/sbin/${0##*/}" "$@"

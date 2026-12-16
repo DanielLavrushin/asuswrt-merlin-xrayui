@@ -115,6 +115,7 @@ const TROJAN_LINKS = [
   'vless://id@node.example:443?type=ws&sni=node.example#F'
 ];
 const ssKey = (bytes: number) => Buffer.alloc(bytes, bytes).toString('base64');
+const ssWrapped = (bytes: number) => ssKey(bytes).replace(/^.{8}/, '$&\r\n');
 const ssDerived = (from: number, bytes: number) => createHash('sha256').update(Buffer.alloc(from, from)).digest().subarray(0, bytes).toString('base64');
 const ssLink = (method: string, password: string, encoding: BufferEncoding = 'base64') => `ss://${Buffer.from(`${method}:${password}`).toString(encoding)}@node.example:8388#S`;
 const SS2022_LINKS: [string, string][] = [
@@ -126,6 +127,7 @@ const SS2022_LINKS: [string, string][] = [
   [ssLink('2022-blake3-aes-256-gcm', ssKey(32)), ssKey(32)],
   [ssLink('2022-blake3-chacha20-poly1305', ssKey(48)), ssDerived(48, 32)],
   [ssLink('2022-BLAKE3-AES-128-GCM', ssKey(32)), ssDerived(32, 16)],
+  [ssLink('2022-blake3-aes-128-gcm', `${ssWrapped(32)}:${ssWrapped(24)}`), `${ssDerived(32, 16)}:${ssDerived(24, 16)}`],
   [ssLink('2022-blake3-aes-128-gcm', 'plain text, longer than a key'), 'plain text, longer than a key'],
   [ssLink('aes-256-gcm', ssKey(48)), ssKey(48)]
 ];
@@ -363,12 +365,14 @@ const scenarios: Record<string, Scenario> = {
     files: {
       'opt/etc/xray/config.json': JSON.stringify({
         inbounds: [],
-        outbounds: ['servers', 'short', 'vless'].map((tag) => ({ tag, protocol: tag === 'vless' ? tag : 'shadowsocks', surl: 'https://sub.example/ss' }))
+        outbounds: ['servers', 'short', 'wrapped', 'other', 'vless'].map((tag) => ({ tag, protocol: tag === 'vless' ? tag : 'shadowsocks', surl: 'https://sub.example/ss' }))
       }),
       'sub/ss': JSON.stringify({
         outbounds: [
           { tag: 'servers', protocol: 'shadowsocks', settings: { servers: [{ ...SS2022_SERVER, password: `${ssKey(32)}:${ssKey(16)}` }] } },
           { tag: 'short', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: ssKey(32) } },
+          { tag: 'wrapped', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: `${ssWrapped(32)}:${ssWrapped(16)}` } },
+          { tag: 'other', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' } },
           { tag: 'vless', protocol: 'vless', settings: { address: 'node.example', port: 443, id: 'x' } }
         ]
       })
@@ -1016,9 +1020,11 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
 
   it('shortens them in JSON subscriptions as well (#472)', async () => {
     const r = await get('shadowsocks 2022 keys in JSON subscriptions');
-    const [servers, short, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
+    const [servers, short, wrapped, other, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
     expect(servers.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssKey(16)}` }] });
     expect(short.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16) });
+    expect(wrapped.settings).toEqual({ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` });
+    expect(other.settings).toEqual({ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' });
     expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });
   });
 

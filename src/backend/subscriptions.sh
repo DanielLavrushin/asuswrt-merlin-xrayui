@@ -658,7 +658,7 @@ subscription_parse_trojan() {
 }
 
 subscription_ss2022_password() {
-    local size key rest="$2" out="" sep=""
+    local size key bare rest="$2" out="" sep=""
     case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in
     2022-blake3-aes-128-gcm) size=16 ;;
     2022-blake3-aes-256-gcm | 2022-blake3-chacha20-poly1305) size=32 ;;
@@ -669,11 +669,12 @@ subscription_ss2022_password() {
     esac
     while :; do
         key="${rest%%:*}"
-        case "$key" in
+        bare=$(printf '%s' "$key" | tr -d '\r\n')
+        case "$bare" in
         *[!A-Za-z0-9+/=]*) ;;
         *)
-            if [ "$((${#key} % 4))" -eq 0 ] && [ "$(printf '%s' "$key" | b64_decode | wc -c)" -gt "$size" ]; then
-                key=$(printf '%s' "$key" | b64_decode | openssl dgst -sha256 -binary | head -c "$size" | openssl base64 -A)
+            if [ "$((${#bare} % 4))" -eq 0 ] && [ "$(printf '%s' "$bare" | b64_decode | wc -c)" -gt "$size" ]; then
+                key=$(printf '%s' "$bare" | b64_decode | openssl dgst -sha256 -binary | head -c "$size" | openssl base64 -A)
             fi
             ;;
         esac
@@ -689,15 +690,19 @@ subscription_ss2022_password() {
 
 subscription_ss2022_outbound() {
     local server='(if .settings.servers then .settings.servers[0] else .settings end)'
-    local method password
+    local method password short
     method=$(printf '%s' "$1" | jq -r "select(.protocol == \"shadowsocks\") | $server.method // empty")
     if [ -z "$method" ]; then
         printf '%s' "$1"
         return 0
     fi
     password=$(printf '%s' "$1" | jq -r "$server.password // empty")
-    password=$(subscription_ss2022_password "$method" "$password")
-    printf '%s' "$1" | jq -c --arg password "$password" "$server.password = \$password"
+    short=$(subscription_ss2022_password "$method" "$password")
+    if [ "$short" = "$password" ]; then
+        printf '%s' "$1"
+        return 0
+    fi
+    printf '%s' "$1" | jq -c --arg password "$short" "$server.password = \$password"
 }
 
 subscription_parse_shadowsocks() {

@@ -656,6 +656,36 @@ subscription_parse_trojan() {
     }'
 }
 
+subscription_ss2022_password() {
+    local size key rest="$2" out="" sep=""
+    case "$1" in
+    2022-blake3-aes-128-gcm) size=16 ;;
+    2022-blake3-aes-256-gcm | 2022-blake3-chacha20-poly1305) size=32 ;;
+    *)
+        printf '%s' "$2"
+        return 0
+        ;;
+    esac
+    while :; do
+        key="${rest%%:*}"
+        case "$key" in
+        *[!A-Za-z0-9+/=]*) ;;
+        *)
+            if [ "$((${#key} % 4))" -eq 0 ] && [ "$(printf '%s' "$key" | b64_decode | wc -c)" -gt "$size" ]; then
+                key=$(printf '%s' "$key" | b64_decode | openssl dgst -sha256 -binary | head -c "$size" | openssl base64 -A)
+            fi
+            ;;
+        esac
+        out="$out$sep$key"
+        sep=":"
+        case "$rest" in
+        *:*) rest="${rest#*:}" ;;
+        *) break ;;
+        esac
+    done
+    printf '%s' "$out"
+}
+
 subscription_parse_shadowsocks() {
     local link="$1"
     local rest="${link#ss://}"
@@ -700,6 +730,7 @@ subscription_parse_shadowsocks() {
     case "$method" in
     [Nn][Oo][Nn][Ee] | [Pp][Ll][Aa][Ii][Nn]) core_supports_ss_plain_cipher || return 1 ;;
     esac
+    password=$(subscription_ss2022_password "$method" "$password")
     local hp host port
     hp=$(subscription_split_hostport "$hostport") || return 1
     host="${hp% *}"

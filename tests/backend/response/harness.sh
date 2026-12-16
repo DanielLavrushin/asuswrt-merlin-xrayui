@@ -164,6 +164,12 @@ parse_links() {
     done <"$RS_STATE/pool"
 }
 
+parse_passwords() {
+    while IFS= read -r line; do
+        ev "$(subscription_parse_link_to_outbound "$line" | jq -r '.settings.servers[0].password')"
+    done <"$RS_STATE/pool"
+}
+
 pool_hostports() {
     pool=$(cat "$RS_STATE/pool")
     active=$(sed -n 1p "$RS_STATE/pool")

@@ -114,6 +114,20 @@ const TROJAN_LINKS = [
   'trojan://pwd@node.example:443?type=tcp&security=reality&sni=sni.example&pbk=key&sid=01#E',
   'vless://id@node.example:443?type=ws&sni=node.example#F'
 ];
+const ssKey = (bytes: number) => Buffer.alloc(bytes, bytes).toString('base64');
+const ssDerived = (from: number, bytes: number) => createHash('sha256').update(Buffer.alloc(from, from)).digest().subarray(0, bytes).toString('base64');
+const ssLink = (method: string, password: string, encoding: BufferEncoding = 'base64') => `ss://${Buffer.from(`${method}:${password}`).toString(encoding)}@node.example:8388#S`;
+const SS2022_LINKS: [string, string][] = [
+  [ssLink('2022-blake3-aes-128-gcm', ssKey(32)), ssDerived(32, 16)],
+  [ssLink('2022-blake3-aes-128-gcm', `${ssKey(32)}:${ssKey(24)}`, 'base64url'), `${ssDerived(32, 16)}:${ssDerived(24, 16)}`],
+  [`ss://2022-blake3-aes-128-gcm:${encodeURIComponent(ssKey(32))}@node.example:8388#S`, ssDerived(32, 16)],
+  [ssLink('2022-blake3-aes-128-gcm', `${ssKey(16)}:${ssKey(32)}`), `${ssKey(16)}:${ssDerived(32, 16)}`],
+  [ssLink('2022-blake3-aes-128-gcm', ssKey(16)), ssKey(16)],
+  [ssLink('2022-blake3-aes-256-gcm', ssKey(32)), ssKey(32)],
+  [ssLink('2022-blake3-chacha20-poly1305', ssKey(48)), ssDerived(48, 32)],
+  [ssLink('2022-blake3-aes-128-gcm', 'plain text, longer than a key'), 'plain text, longer than a key'],
+  [ssLink('aes-256-gcm', ssKey(48)), ssKey(48)]
+];
 const BIG_GEODATA =Array.from({ length: 9000 }, (_, i) => `domain:list-${i}.example.net`).join('\n');
 const BIG_CONFIG_RAW = JSON.stringify({
   log: { loglevel: 'warning' },
@@ -341,6 +355,7 @@ const scenarios: Record<string, Scenario> = {
   },
   'large failover pool': { steps: ['pool_ops'], env: POOL_ENV, files: { pool: POOL } },
   'vmess failover pool': { steps: ['pool_hostports'], env: { RS_POOL_ADDRESS: vmessLink(VMESS_OTHER, 'base64', 2) }, files: { pool: VMESS_POOL.join('\n') + '\n' } },
+  'shadowsocks 2022 links': { steps: ['parse_passwords'], env: EXTERNAL, files: { pool: SS2022_LINKS.map(([link]) => link).join('\n') + '\n' } },
   'trojan links without security': { steps: ['parse_links'], files: { pool: TROJAN_LINKS.join('\n') + '\n' } },
   'vmess subscription picked by its server': {
     steps: ['subs'],
@@ -974,6 +989,11 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
         ['ws', 'none', null]
       ]);
     });
+  });
+
+  it('shortens the keys of shadowsocks 2022 links that Xray 26.9.30 and later refuse (#472)', async () => {
+    const r = await get('shadowsocks 2022 links');
+    expect(r.events).toEqual(SS2022_LINKS.map(([, password]) => password));
   });
 
   describe('jq_update_file', () => {

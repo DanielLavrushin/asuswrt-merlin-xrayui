@@ -7,6 +7,7 @@ All notable changes to XRAYUI are documented in this file.
 ### Added
 
 - **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
+- **download JSON** in the window of the client **QR** button saves a complete configuration file for that client, to run Xray-core on a computer without copying each setting by hand. It works for VLESS, VMess, Shadowsocks and Hysteria clients.
 
 ### Changed
 
@@ -20,6 +21,7 @@ All notable changes to XRAYUI are documented in this file.
 - Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
 - When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
+- The window of the client **QR** button forgot a changed **Server Address**, such as a DDNS name, and went back to the WAN IP address each time it was opened.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))
 

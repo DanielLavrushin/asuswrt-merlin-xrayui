@@ -50,7 +50,7 @@ jobs:
       - name: Typecheck Vue SFCs (ratcheted)
         run: |
           set -uo pipefail
-          CAP=37
+          CAP=36
           pnpm run typecheck:vue > vue-tsc.log 2>&1 || true
           COUNT=$(grep -cE 'error TS[0-9]+' vue-tsc.log || true)
           echo "vue-tsc errors: $COUNT (cap $CAP)"

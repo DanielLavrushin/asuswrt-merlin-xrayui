@@ -8,7 +8,7 @@
           <tr>
             <th>Server Address</th>
             <td style="text-align: left">
-              <input v-model="customAddress" type="text" class="input_20_table" />
+              <input v-model.trim="customAddress" type="text" class="input_20_table" />
             </td>
           </tr>
           <tr>
@@ -23,6 +23,14 @@
               <div class="textarea-wrapper">
                 <textarea ref="urlTextarea" v-model="link" readonly rows="25" @focus="selectUrl"></textarea>
               </div>
+              <span class="hint-color">{{ $t('com.QrCodeClient.hint_link') }}</span>
+            </td>
+          </tr>
+          <tr>
+            <th>{{ $t('com.QrCodeClient.label_client_config') }}</th>
+            <td style="text-align: left">
+              <button @click.prevent="downloadConfig" :disabled="!customAddress" class="button_gen button_gen_small">{{ $t('com.QrCodeClient.download') }}</button>
+              <div class="hint-color">{{ $t('com.QrCodeClient.hint_client_config') }}</div>
             </td>
           </tr>
         </tbody>
@@ -32,44 +40,16 @@
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, computed } from 'vue';
+  import { defineComponent, ref, computed, watch } from 'vue';
+  import { useI18n } from 'vue-i18n';
   import Modal from '@main/Modal.vue';
   import QrcodeVue from 'qrcode.vue';
-  import { XrayStreamRealitySettingsObject, XrayStreamTlsSettingsObject } from '@/modules/CommonObjects';
   import { visionAllowed } from '@/modules/ClientsObjects';
+  import { buildClientConfig, shadowsocksUser, SharedClient, SharedInbound, usesVlessEncryption } from '@/modules/ClientConfig';
+  import engine from '@/modules/Engine';
+  import { XhttpConfigError } from '@/modules/TransportObjects';
 
-  interface Client {
-    id?: string;
-    flow?: string;
-    // Shadowsocks specific
-    password?: string;
-    method?: string;
-    email?: string;
-    // Hysteria specific
-    auth?: string;
-  }
-
-  interface Proxy {
-    protocol: string;
-    port: number | string;
-    tag?: string;
-    settings?: {
-      method?: string;
-      password?: string;
-    };
-    streamSettings?: {
-      network?: string;
-      security?: string;
-      realitySettings?: XrayStreamRealitySettingsObject;
-      tlsSettings?: XrayStreamTlsSettingsObject;
-      finalmask?: {
-        udp?: Array<{
-          type?: string;
-          settings?: { password?: string };
-        }>;
-      };
-    };
-  }
+  const ADDRESS_COOKIE = 'xrayui_share_address';
 
   export default defineComponent({
     name: 'QrCodeClient',
@@ -79,15 +59,16 @@
     },
     props: {
       client: {
-        type: Object as () => Client,
+        type: Object as () => SharedClient,
         required: true
       },
       proxy: {
-        type: Object as () => Proxy,
+        type: Object as () => SharedInbound,
         required: true
       }
     },
     setup(props) {
+      const { t } = useI18n();
       const modalQr = ref<InstanceType<typeof Modal> | null>(null);
       const urlTextarea = ref<HTMLTextAreaElement | null>(null);
       const customAddress = ref('');
@@ -104,14 +85,8 @@
 
         // Handle Shadowsocks protocol
         if (p.protocol === 'shadowsocks') {
-          const method = props.client.method || p.settings?.method || 'aes-256-gcm';
-          const clientPassword = props.client.password || '';
+          const { method, password } = shadowsocksUser(p, props.client);
           const is2022Method = method.startsWith('2022-blake3-');
-
-          let password = clientPassword;
-          if (is2022Method && p.settings?.password) {
-            password = `${p.settings.password}:${clientPassword}`;
-          }
 
           //  https://shadowsocks.org/doc/sip002.html
           if (is2022Method) {
@@ -150,9 +125,9 @@
           }
 
           const obfsMask = p.streamSettings?.finalmask?.udp?.[0];
-          if (obfsMask?.type === 'salamander' && obfsMask.settings?.password) {
+          if (obfsMask?.type === 'salamander' && obfsMask.settings && 'password' in obfsMask.settings && obfsMask.settings.password) {
             addParam('obfs', 'salamander');
-            addParam('obfs-password', obfsMask.settings.password);
+            addParam('obfs-password', obfsMask.settings.password as string);
           }
 
           const queryString = queryParams.map((param) => `${encodeURIComponent(param.key)}=${encodeURIComponent(param.value)}`).join('&');
@@ -196,6 +171,36 @@
       // Computed property that updates when customAddress or customName changes
       const link = computed(() => buildQrLink());
 
+      const wanAddress = () => window.xray?.router?.wan_ip || '';
+
+      watch(customAddress, (address) => {
+        if (address && address !== wanAddress()) engine.setCookie(ADDRESS_COOKIE, encodeURIComponent(address));
+        else engine.deleteCookie(ADDRESS_COOKIE);
+      });
+
+      const downloadConfig = () => {
+        if (usesVlessEncryption(props.proxy)) {
+          alert(t('com.QrCodeClient.alert_vless_encryption'));
+          return;
+        }
+        let config: object;
+        try {
+          config = buildClientConfig(props.proxy, props.client, customAddress.value);
+        } catch (error) {
+          if (!(error instanceof XhttpConfigError)) throw error;
+          alert(t(`com.Xhttp.${error.key}`, { tag: props.proxy.tag ?? '' }));
+          return;
+        }
+        const url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${customName.value || 'xray-client'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
       const showQrCode = () => {
         const p = props.proxy;
 
@@ -208,7 +213,7 @@
         }
 
         // Set defaults when opening modal
-        customAddress.value = window.xray?.router?.wan_ip || '';
+        customAddress.value = decodeURIComponent(engine.getCookie(ADDRESS_COOKIE) || '') || wanAddress();
 
         // For Shadowsocks, prefer client email; for others, use proxy tag
         if (p.protocol === 'shadowsocks' && props.client.email) {
@@ -227,7 +232,8 @@
         urlTextarea,
         customAddress,
         customName,
-        selectUrl
+        selectUrl,
+        downloadConfig
       };
     }
   });

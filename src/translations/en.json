@@ -175,6 +175,13 @@
       "alert_invalid_json": "The provided JSON is invalid — the syntax needs to be corrected.",
       "alert_import_success": "Configuration imported successfully."
     },
+    "QrCodeClient": {
+      "hint_link": "For client apps such as v2rayN, v2rayNG or Hiddify: scan the QR code, or copy this link and import it in the app.",
+      "label_client_config": "Client configuration",
+      "download": "download JSON",
+      "hint_client_config": "A complete configuration file for running Xray-core on a computer: xray run -c file.json. It opens a SOCKS5 proxy on 127.0.0.1:10808 and an HTTP proxy on 127.0.0.1:10809. The file contains the credentials of this client.",
+      "alert_vless_encryption": "A client configuration cannot be created: this inbound uses VLESS Encryption, and XRAYUI does not have the key the client needs."
+    },
     "ConfigModal": {
       "modal_title": "Show XRAY configuration file",
       "hide_sensetive_data": "hide sensitive data",

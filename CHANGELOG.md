@@ -6,13 +6,14 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Added
 
-- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. A preference for IPv4 or IPv6 also moves to **Domain Strategy** in the **Sockopt** settings, where it selects the address of the WireGuard server. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469), [#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so names in a private network behind the WireGuard server did not resolve. The next **Apply** moves a saved value to **Target strategy**, unless 0.71.0 has already removed it, and a preference for IPv4 or IPv6 also to **Domain Strategy** in **Transparent Proxy Settings**. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469), [#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 
 ### Changed
 
-- A fresh install gets Xray-core 26.11.9, the version this release was tested with. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- Xray 26.9.30 and later start only when Shadowsocks 2022 passwords have the exact length the encryption method needs. The next **Apply** replaces a longer password with the key Xray made from it before, so devices that use the old password keep working. **Apply** stops with a message when a password is too short, or when two clients of such an inbound have the same email, which Xray also refuses. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- Shadowsocks 2022 passwords that are too long are replaced with the key Xray made from them before, because Xray 26.9.30 and later do not start with them. Devices that use the old password keep working. The page shows unapplied changes until the next **Apply**, and servers from a **Subscription URL** are converted when Xray starts. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- **Apply** stops with a message when a Shadowsocks 2022 password is too short. With Xray 26.9.30 and later it also stops when two clients of such an inbound have the same email, because Xray does not start with that. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- A fresh install gets Xray-core 26.11.9, the version this release was tested with. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The hints of the XHTTP padding, session and sequence settings say that they must be the same on the server and the client. ([#473](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/473))
 
 ### Removed

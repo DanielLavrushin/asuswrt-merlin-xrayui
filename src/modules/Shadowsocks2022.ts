@@ -71,3 +71,22 @@ export const duplicateSs2022Client = <T extends { email?: string; address?: unkn
   const emails = clients.map((client) => client.email?.toLowerCase());
   return clients.find((client, i) => client.email && emails.indexOf(emails[i]) < i);
 };
+
+interface KeyHolder {
+  method?: string;
+  password?: string;
+}
+
+interface ProxyLike {
+  protocol?: string;
+  settings?: (KeyHolder & { clients?: KeyHolder[]; servers?: KeyHolder[] }) | null;
+}
+
+export const hasLongSs2022Key = (config: { inbounds?: ProxyLike[]; outbounds?: ProxyLike[] }): boolean =>
+  [...(config.inbounds ?? []), ...(config.outbounds ?? [])].some(({ protocol, settings }) => {
+    if (protocol !== 'shadowsocks' || !settings) return false;
+    const clients = (settings.clients ?? []).map(({ password }) => ({ method: settings.method, password }));
+    return [settings, ...clients, ...(settings.servers ?? [])].some(({ method, password }) =>
+      password?.split(':').some((key) => shortenSs2022Key(method, key) !== key)
+    );
+  });

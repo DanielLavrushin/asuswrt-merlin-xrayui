@@ -15,7 +15,7 @@ import { plainToInstance } from 'class-transformer';
 import { normalizeIPAddress } from './validators';
 import { XrayProtocol } from './Options';
 import { coreSupports, tunUsesUppercaseMtu } from './CoreVersion';
-import { shortenSs2022Key } from './Shadowsocks2022';
+import { shortenSs2022Key, ss2022KeyBytes } from './Shadowsocks2022';
 
 export class XrayInboundObject<TProxy extends IProtocolType> {
   public protocol!: string;
@@ -124,7 +124,7 @@ export class XrayShadowsocksInboundObject implements IProtocolType {
     this.network = this.network && this.network !== 'tcp' ? this.network : undefined;
 
     // For Shadowsocks 2022 multi-user mode, client methods must be empty
-    const is2022Method = this.method?.startsWith('2022-blake3-');
+    const is2022Method = ss2022KeyBytes(this.method) !== undefined;
     if (is2022Method) {
       // Keep the server method for 2022 ciphers, clear client methods
       // Server password is REQUIRED for 2022 multi-user mode

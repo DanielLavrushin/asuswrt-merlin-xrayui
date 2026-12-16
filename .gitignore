@@ -12,5 +12,8 @@ dist/
 
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
-.claude/
-CLAUDE.md
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/xrayui-*/
+CLAUDE.local.md

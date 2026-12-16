@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import engine from './Engine';
-import { buildClientConfig, SharedClient, SharedInbound } from './ClientConfig';
+import { buildClientConfig, SharedClient, SharedInbound, xicmpLacksAddress } from './ClientConfig';
 import { XrayObject } from './XrayConfig';
 
 const ADDRESS = 'home.example.com';
@@ -23,10 +23,10 @@ const tls = {
 
 const hydrate = (inbound: object): SharedInbound => engine.hydrateConfig({ inbounds: [inbound], outbounds: [] } as unknown as XrayObject).inbounds[0] as unknown as SharedInbound;
 
-const build = (inbound: object, client: SharedClient) => {
+const build = (inbound: object, client: SharedClient, address = ADDRESS) => {
   const source = hydrate({ tag: 'in', port: 443, ...inbound });
   const before = JSON.stringify(source);
-  const config = JSON.parse(JSON.stringify(buildClientConfig(source, client, ADDRESS)));
+  const config = JSON.parse(JSON.stringify(buildClientConfig(source, client, address)));
   expect(JSON.stringify(source)).toBe(before);
   expect(config.outbounds).toHaveLength(1);
   return { config, outbound: config.outbounds[0] };
@@ -98,6 +98,21 @@ describe('buildClientConfig', () => {
     const { outbound } = build({ protocol: 'vless', settings: { clients: [{ id: ID }] }, streamSettings: { network: 'kcp', security: 'tls', tlsSettings: tls, finalmask: { udp } } }, { id: ID });
 
     expect(outbound.streamSettings.finalmask).toEqual({ udp });
+  });
+
+  it('leaves out the client addresses an xicmp inbound accepts', () => {
+    const streamSettings = { network: 'hysteria', security: 'tls', tlsSettings: tls, finalmask: { udp: [{ type: 'xicmp', settings: { dgram: true, ips: ['192.0.2.7'] } }] } };
+    const { outbound } = build({ protocol: 'hysteria', settings: { version: 2 }, streamSettings }, { auth: 'secret' }, '203.0.113.7');
+
+    expect(outbound.streamSettings.finalmask).toEqual({ udp: [{ type: 'xicmp', settings: { dgram: true } }] });
+  });
+
+  it('needs an IP address for xicmp, and only for xicmp', () => {
+    const inbound = (type: string) => hydrate({ protocol: 'hysteria', port: 443, settings: {}, streamSettings: { network: 'hysteria', finalmask: { udp: [{ type, settings: {} }] } } });
+
+    expect(xicmpLacksAddress(inbound('xicmp'), 'home.example.com')).toBe(true);
+    expect(xicmpLacksAddress(inbound('xicmp'), '203.0.113.7')).toBe(false);
+    expect(xicmpLacksAddress(inbound('salamander'), 'home.example.com')).toBe(false);
   });
 
   it('joins the server and client passwords of Shadowsocks 2022', () => {

@@ -176,7 +176,8 @@
       "label_client_config": "客户端配置",
       "download": "下载 JSON",
       "hint_client_config": "用于在电脑上运行 Xray-core 的完整配置文件：xray run -c file.json。它会在 127.0.0.1:10808 开启 SOCKS5 代理，在 127.0.0.1:10809 开启 HTTP 代理。该文件包含此客户端的凭据。",
-      "alert_vless_encryption": "无法生成客户端配置：此入站使用 VLESS Encryption，而 XRAYUI 没有客户端所需的密钥。"
+      "alert_vless_encryption": "无法生成客户端配置：此入站使用 VLESS Encryption，而 XRAYUI 没有客户端所需的密钥。",
+      "alert_xicmp_address": "无法生成客户端配置：使用 xicmp 掩码时，Server Address 必须是 IP 地址，不能是域名。"
     },
     "ConfigModal": {
       "modal_title": "XRAY 配置文件",

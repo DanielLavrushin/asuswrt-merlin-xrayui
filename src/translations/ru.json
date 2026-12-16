@@ -180,7 +180,8 @@
       "label_client_config": "Конфигурация клиента",
       "download": "скачать JSON",
       "hint_client_config": "Готовый файл конфигурации для запуска Xray-core на компьютере: xray run -c file.json. Он открывает прокси SOCKS5 на 127.0.0.1:10808 и прокси HTTP на 127.0.0.1:10809. Файл содержит учётные данные этого клиента.",
-      "alert_vless_encryption": "Создать конфигурацию клиента нельзя: этот inbound использует VLESS Encryption, а у XRAYUI нет ключа, который нужен клиенту."
+      "alert_vless_encryption": "Создать конфигурацию клиента нельзя: этот inbound использует VLESS Encryption, а у XRAYUI нет ключа, который нужен клиенту.",
+      "alert_xicmp_address": "Создать конфигурацию клиента нельзя: с маской xicmp в поле Server Address нужен IP-адрес, а не домен."
     },
     "ConfigModal": {
       "modal_title": "Файл конфигурации XRAY",

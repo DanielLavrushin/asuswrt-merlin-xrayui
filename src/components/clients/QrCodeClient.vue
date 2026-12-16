@@ -44,7 +44,7 @@
   import { useI18n } from 'vue-i18n';
   import Modal from '@main/Modal.vue';
   import QrcodeVue from 'qrcode.vue';
-  import { buildClientConfig, shadowsocksUser, SharedClient, SharedInbound, usesVlessEncryption } from '@/modules/ClientConfig';
+  import { buildClientConfig, shadowsocksUser, SharedClient, SharedInbound, usesVlessEncryption, xicmpLacksAddress } from '@/modules/ClientConfig';
   import { buildShareLink } from '@/modules/ShareLink';
   import engine from '@/modules/Engine';
   import { XhttpConfigError } from '@/modules/TransportObjects';
@@ -151,6 +151,10 @@
       const downloadConfig = () => {
         if (usesVlessEncryption(props.proxy)) {
           alert(t('com.QrCodeClient.alert_vless_encryption'));
+          return;
+        }
+        if (xicmpLacksAddress(props.proxy, customAddress.value)) {
+          alert(t('com.QrCodeClient.alert_xicmp_address'));
           return;
         }
         let config: object;

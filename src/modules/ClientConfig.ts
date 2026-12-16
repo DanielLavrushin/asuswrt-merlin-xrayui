@@ -1,7 +1,8 @@
 import engine from './Engine';
 import { visionAllowed } from './ClientsObjects';
 import { XrayStreamSettingsObject } from './CommonObjects';
-import { XrayStreamHttpSettingsObject } from './TransportObjects';
+import { XrayFinalMaskObject, XrayStreamHttpSettingsObject } from './TransportObjects';
+import { isIPAddress } from './validators';
 import { XrayObject } from './XrayConfig';
 
 export interface SharedClient {
@@ -31,6 +32,11 @@ const localInbounds = [
 ];
 
 export const usesVlessEncryption = (inbound: SharedInbound): boolean => (inbound.settings?.decryption || 'none') !== 'none';
+
+const isXicmp = (mask: XrayFinalMaskObject): boolean => mask.type === 'xicmp';
+
+export const xicmpLacksAddress = (inbound: SharedInbound, address: string): boolean =>
+  !isIPAddress(address) && (inbound.streamSettings?.finalmask?.udp ?? []).some(isXicmp);
 
 export const shadowsocksUser = (inbound: SharedInbound, client: SharedClient): { method: string; password: string } => {
   const method = client.method || inbound.settings?.method || 'aes-256-gcm';
@@ -72,7 +78,10 @@ function clientStreamSettings(stream: XrayStreamSettingsObject, client: SharedCl
     grpcSettings,
     httpupgradeSettings,
     hysteriaSettings: { version: 2, auth: client.auth },
-    finalmask: finalmask && { tcp: finalmask.tcp, udp: finalmask.udp },
+    finalmask: finalmask && {
+      tcp: finalmask.tcp,
+      udp: finalmask.udp?.map((mask) => (isXicmp(mask) ? { type: mask.type, settings: { ...mask.settings, ips: undefined } } : mask))
+    },
     tlsSettings: tls && {
       serverName: tls.serverName,
       alpn: tls.alpn,

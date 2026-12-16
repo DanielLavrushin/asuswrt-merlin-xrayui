@@ -180,7 +180,8 @@
       "label_client_config": "Client configuration",
       "download": "download JSON",
       "hint_client_config": "A complete configuration file for running Xray-core on a computer: xray run -c file.json. It opens a SOCKS5 proxy on 127.0.0.1:10808 and an HTTP proxy on 127.0.0.1:10809. The file contains the credentials of this client.",
-      "alert_vless_encryption": "A client configuration cannot be created: this inbound uses VLESS Encryption, and XRAYUI does not have the key the client needs."
+      "alert_vless_encryption": "A client configuration cannot be created: this inbound uses VLESS Encryption, and XRAYUI does not have the key the client needs.",
+      "alert_xicmp_address": "A client configuration cannot be created: with the xicmp mask, Server Address must be an IP address, not a domain."
     },
     "ConfigModal": {
       "modal_title": "Show XRAY configuration file",

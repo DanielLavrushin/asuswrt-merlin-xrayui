@@ -100,7 +100,7 @@
                     <td>{{ noise }}</td>
                     <td>
                       <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="modal_noise_open(noise)" />
-                      <input class="button_gen button_gen_small" type="button" :value="$t('labels.remove')" @click.prevent="proxy.settings.noises.splice(index, 1)" />
+                      <input class="button_gen button_gen_small" type="button" :value="$t('labels.delete')" @click.prevent="proxy.settings.noises.splice(index, 1)" />
                     </td>
                   </tr>
                   <tr v-if="!proxy.settings.noises.length" class="data_tr">

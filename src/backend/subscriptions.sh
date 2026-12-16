@@ -196,6 +196,26 @@ subscription_pick_from_list() {
     return "$rc"
 }
 
+subscription_link_hostports() {
+    jq -Rr '
+        def before($sep): split($sep)[0] // "";
+        def swap($from; $to): split($from) | join($to);
+        def vmess_hostport:
+            (.[8:] | before("#") | swap(" "; "") | swap("="; "") | swap("-"; "+") | swap("_"; "/")) as $b
+            | try ($b + "==="[:(4 - ($b | length) % 4) % 4] | @base64d | fromjson | "\(.add // ""):\(.port // "")") catch "";
+        select(length > 0)
+        | . as $link
+        | (if startswith("vmess://") then vmess_hostport
+           else before("#") | (split("://") | .[1:] | join("://")) | before("?") | before("/") | split("@") | (.[-1] // "")
+           end)
+        | ascii_downcase | swap("["; "") | swap("]"; "")
+        | . + "\t" + $link'
+}
+
+subscription_link_by_hostport() {
+    subscription_link_hostports | awk -v hp="$1" 'index($0, hp "\t") == 1 { print substr($0, length(hp) + 2); exit }'
+}
+
 subscription_pick_link() {
     local tag="$1"
     local lines_file="$2"
@@ -205,17 +225,7 @@ subscription_pick_link() {
     locals=$(subscription_local_addresses)
 
     if [ -n "$cur_hp" ]; then
-        line=$(awk -v hp="$cur_hp" '{
-            s = $0
-            sub(/#.*/, "", s)
-            sub(/^[^:]*:\/\//, "", s)
-            sub(/[?].*/, "", s)
-            sub(/\/.*/, "", s)
-            m = split(s, parts, "@")
-            h = tolower(parts[m])
-            gsub(/\[|\]/, "", h)
-            if (h == hp) { print; exit }
-        }' "$lines_file")
+        line=$(subscription_link_by_hostport "$cur_hp" <"$lines_file")
         if [ -n "$line" ] && rep=$(subscription_parse_link_to_outbound "$line") && [ -n "$rep" ] &&
             ! subscription_outbound_is_unusable "$rep" "$locals"; then
             printf '%s' "$rep"
@@ -571,7 +581,7 @@ subscription_parse_trojan() {
     [ -z "$net" ] && net="tcp"
     local sec
     sec=$(urldecode "$(subscription_parse_kv "$qs" "security")")
-    [ -z "$sec" ] && sec="none"
+    [ -z "$sec" ] && sec="tls"
 
     local fp
     fp=$(urldecode "$(subscription_parse_kv "$qs" "fp")")

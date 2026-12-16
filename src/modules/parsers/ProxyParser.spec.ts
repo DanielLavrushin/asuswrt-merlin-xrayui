@@ -94,6 +94,20 @@ describe('ProxyParser transport fidelity', () => {
     });
   });
 
+  describe('links without security (#477)', () => {
+    it('uses TLS for trojan', () => {
+      const ws = save(new ProxyParser('trojan://pwd@node.example:443?type=ws&sni=node.example&host=node.example&path=%2Fws#t').getOutbound());
+      expect(ws.streamSettings).toMatchObject({ network: 'ws', security: 'tls', tlsSettings: { serverName: 'node.example' } });
+      expect(save(new ProxyParser('trojan://pwd@node.example:443#t').getOutbound()).streamSettings.security).toBe('tls');
+    });
+
+    it('keeps an explicit security=none for trojan and the none default for vless', () => {
+      expect(new ProxyParser('trojan://pwd@node.example:443?type=ws&security=none#t').getOutbound()!.streamSettings!.security).toBe('none');
+      expect(new ProxyParser('vless://uuid@node.example:443?type=ws&sni=node.example#v').getOutbound()!.streamSettings!.security).toBe('none');
+      expect(new ProxyParser('vless://uuid@node.example:443#v').getOutbound()!.streamSettings!.security).toBe('none');
+    });
+  });
+
   describe('httpupgrade', () => {
     it('keeps path and host', () => {
       const saved = save(new ProxyParser('vless://uuid@1.2.3.4:443?type=httpupgrade&path=%2Fup&host=h.example.com&security=tls#hu').getOutbound());

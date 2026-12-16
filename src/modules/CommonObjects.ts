@@ -989,7 +989,7 @@ export class XrayParsedUrlObject {
     let tag = fragment ? decodeURIComponent(fragment) : this.server;
 
     if (!queryRaw) {
-      queryRaw = 'type=tcp&security=none';
+      queryRaw = 'type=tcp';
     }
 
     const safeQuery = this.fixPct(queryRaw);
@@ -1007,7 +1007,7 @@ export class XrayParsedUrlObject {
     this.uuid = uuid;
     this.network = this.parsedParams.type ?? 'tcp';
     if (this.network === 'raw') this.network = 'tcp';
-    this.security = this.parsedParams.security ?? 'none';
+    this.security = this.parsedParams.security || (protocol === XrayProtocol.TROJAN ? 'tls' : 'none');
   }
 }
 

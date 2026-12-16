@@ -55,6 +55,31 @@
             <span class="hint-color">default: ForceIP</span>
           </td>
         </tr>
+        <template v-else>
+          <tr>
+            <th>
+              {{ $t('com.WireguardOutbound.label_target_strategy') }}
+              <hint v-html="$t('com.WireguardOutbound.hint_target_strategy')"></hint>
+            </th>
+            <td>
+              <select class="input_option" v-model="proxy.targetStrategy">
+                <option v-for="opt in targetStrategyOptions" :key="opt" :value="opt">{{ opt }}</option>
+              </select>
+              <span class="hint-color">default: AsIs</span>
+            </td>
+          </tr>
+          <tr>
+            <th>
+              {{ $t('com.WireguardOutbound.label_remote_dns') }}
+              <hint v-html="$t('com.WireguardOutbound.hint_remote_dns')"></hint>
+            </th>
+            <td>
+              <input type="text" class="input_25_table" v-model.lazy="remoteDNS" autocomplete="off" autocorrect="off" autocapitalize="off" />
+              <span class="hint-color">e.g., 10.0.0.1, fd00::1</span>
+              <div v-if="invalidRemoteDNS.length > 0" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidRemoteDNS.join(', ')]) }}</div>
+            </td>
+          </tr>
+        </template>
         <tr>
           <th>
             {{ $t('com.WireguardOutbound.label_no_kernel_tun') }}
@@ -175,11 +200,12 @@
 <script lang="ts">
   import { computed, defineComponent, ref, watch } from 'vue';
   import OutboundCommon from './OutboundCommon.vue';
-  import { XrayOutboundObject } from '@/modules/OutboundObjects';
-  import { XrayWireguardOutboundObject } from '@/modules/OutboundObjects';
+  import { XrayOutboundObject, XrayWireguardOutboundObject, migrateWireguardStrategy } from '@/modules/OutboundObjects';
   import { XrayPeerObject } from '@/modules/CommonObjects';
   import { XrayProtocol } from '@/modules/Options';
   import { coreSupports } from '@/modules/CoreVersion';
+  import { splitList } from '@/modules/TransportObjects';
+  import { isIPAddress } from '@/modules/validators';
   import Modal from '@main/Modal.vue';
   import Hint from '@main/Hint.vue';
 
@@ -203,6 +229,15 @@
       const modalPeers = ref();
       const reserved = ref<string>(proxy.value.settings.reserved?.join(', ') ?? '');
       const domainStrategySupported = computed(() => coreSupports('wgDomainStrategy'));
+      watch(domainStrategySupported, () => migrateWireguardStrategy(proxy.value), { immediate: true });
+
+      const remoteDNS = computed({
+        get: () => (proxy.value.settings?.remoteDNS ?? []).join(', '),
+        set: (val: string) => {
+          if (proxy.value.settings) proxy.value.settings.remoteDNS = splitList(val);
+        }
+      });
+      const invalidRemoteDNS = computed(() => (proxy.value.settings?.remoteDNS ?? []).filter((ip) => !isIPAddress(ip)));
 
       const modal_save_peer = () => {
         if (peerItem) {
@@ -270,6 +305,9 @@
         modalPeers,
         peerIps,
         strategyOptions: XrayWireguardOutboundObject.strategyOptions,
+        targetStrategyOptions: XrayOutboundObject.targetStrategyOptions,
+        remoteDNS,
+        invalidRemoteDNS,
         domainStrategySupported,
         modal_save_peer,
         modal_peers_close,

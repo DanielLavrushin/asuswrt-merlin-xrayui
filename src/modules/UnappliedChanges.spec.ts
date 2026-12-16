@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { GetXrayConfig } from '@/../tests/FakesLoader';
 
 const diskConfig = GetXrayConfig('main.json');
+diskConfig.outbounds.push({ tag: 'wg-out', protocol: 'wireguard', settings: { secretKey: 'key', address: ['10.0.0.3'], peers: [], mtu: 1420, domainStrategy: 'ForceIP' } });
 diskConfig.outbounds.push({
   tag: 'kcp-out',
   protocol: 'vless',
@@ -83,11 +84,11 @@ describe('unapplied changes', () => {
     expect(engine.hasUnappliedChanges(config)).toBe(false);
   });
 
-  it('stays clean when the core version becomes known after loading', async () => {
+  it.each(['26.7.28', '26.10.31'])('stays clean when the core version becomes known as %s after loading', async (core) => {
     setCoreVersion('0.0.0');
     config = (await engine.loadXrayConfig())!;
     expect(engine.hasUnappliedChanges(config)).toBe(false);
-    setCoreVersion('26.7.28');
+    setCoreVersion(core);
     expect(engine.hasUnappliedChanges(config)).toBe(false);
   });
 

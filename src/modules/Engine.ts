@@ -241,6 +241,7 @@ export class EngineResponseConfig {
     profile: string;
     profiles: string[];
     backups: string[];
+    interfaces?: string[];
     github_proxy: string;
     dnsmasq: boolean;
     logs_max_size: number;

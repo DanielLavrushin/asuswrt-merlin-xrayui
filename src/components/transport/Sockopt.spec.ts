@@ -52,6 +52,17 @@ describe('Sockopt.vue', () => {
     expect(interval.find('input').attributes('min')).toBe('-1');
   });
 
+  it('accepts an interface name as text and offers the router interfaces', async () => {
+    const { wrapper, transport } = mountSockopt('outbound');
+    const input = row(wrapper, 'com.SockOpt.label_tproxy_interface').find('input');
+
+    await input.setValue(' wgc4 ');
+
+    expect(transport.sockopt!.normalize()!.interface).toBe('wgc4');
+    expect(input.attributes('type')).toBe('text');
+    expect(input.attributes('list')).toBe('xrayui-interfaces');
+  });
+
   it('caps both keepalive inputs at the 32767 s Linux limit', () => {
     const { wrapper } = mountSockopt('inbound');
 

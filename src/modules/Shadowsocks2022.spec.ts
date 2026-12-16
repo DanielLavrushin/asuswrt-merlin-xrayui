@@ -9,6 +9,7 @@ import { isSs2022KeyValid, shortenSs2022Key } from './Shadowsocks2022';
 const AES128 = '2022-blake3-aes-128-gcm';
 const AES256 = '2022-blake3-aes-256-gcm';
 const key = (bytes: number, fill = 7) => Buffer.alloc(bytes, fill).toString('base64');
+const wrapped = (text: string) => `${text.slice(0, 10)}\r\n${text.slice(10)}\n`;
 const derived = (original: string, bytes: number) => createHash('sha256').update(Buffer.from(original, 'base64')).digest().subarray(0, bytes).toString('base64');
 
 const prepare = (config: object) => {
@@ -37,10 +38,12 @@ describe('shortenSs2022Key', () => {
       expect(shortenSs2022Key(AES128, original)).toBe(derived(original, 16));
     }
     expect(shortenSs2022Key(AES256, key(48))).toBe(derived(key(48), 32));
+    expect(shortenSs2022Key(AES128, wrapped(key(32)))).toBe(derived(key(32), 16));
   });
 
   it.each([
     [AES128, key(16)],
+    [AES128, wrapped(key(16))],
     [AES128, key(8)],
     [AES256, key(32)],
     [AES128, 'not a base64 key, longer than 16 bytes'],
@@ -54,6 +57,7 @@ describe('shortenSs2022Key', () => {
 describe('isSs2022KeyValid', () => {
   it.each([
     [AES128, key(16), true],
+    [AES128, wrapped(key(16)), true],
     [AES128, key(32), false],
     [AES128, key(8), false],
     [AES128, 'sixteen-byte-key', true],

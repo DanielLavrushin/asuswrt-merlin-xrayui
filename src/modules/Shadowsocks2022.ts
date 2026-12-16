@@ -47,14 +47,19 @@ const sha256 = (message: number[]): number[] => {
 
 export const ss2022KeyBytes = (method?: string): number | undefined => KEY_BYTES[String(method ?? '').toLowerCase()];
 
+const decodeKey = (key: string): string | undefined => {
+  const text = key.replace(/[\r\n]/g, '');
+  return BASE64.test(text) ? atob(text) : undefined;
+};
+
 export const shortenSs2022Key = <T extends string | undefined>(method: string | undefined, key: T): T | string => {
   const size = ss2022KeyBytes(method);
-  if (!size || !key || !BASE64.test(key)) return key;
-  const raw = Array.from(atob(key), (char) => char.charCodeAt(0));
+  if (!size || !key) return key;
+  const raw = Array.from(decodeKey(key) ?? '', (char) => char.charCodeAt(0));
   return raw.length > size ? btoa(String.fromCharCode(...sha256(raw).slice(0, size))) : key;
 };
 
 export const isSs2022KeyValid = (method: string | undefined, key = ''): boolean => {
   const size = ss2022KeyBytes(method);
-  return !size || (BASE64.test(key) ? atob(key).length : new Blob([key]).size) === size;
+  return !size || (decodeKey(key)?.length ?? new Blob([key]).size) === size;
 };

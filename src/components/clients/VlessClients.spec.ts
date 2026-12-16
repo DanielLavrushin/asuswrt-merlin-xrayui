@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { XrayVlessClientObject } from '@/modules/ClientsObjects';
+import { XrayVlessClientObject, visionAllowed } from '@/modules/ClientsObjects';
 import VlessClients from './VlessClients.vue';
 
 jest.mock('@/modules/Engine', () => ({
@@ -9,9 +9,9 @@ jest.mock('@/modules/Engine', () => ({
 
 const ENCRYPTION = 'mlkem768x25519plus.native.0rtt.7fivwFsIyWau-_amQvMC9Ecr6RdxEcYeCSK623Ci31W3V3wTCrrCG1EYFMtGZhiG';
 
-const build = (clients: XrayVlessClientObject[], mode: string) =>
+const build = (clients: XrayVlessClientObject[], mode: string, proxy: object = {}) =>
   mount(VlessClients, {
-    props: { proxy: {}, clients, mode },
+    props: { proxy, clients, mode },
     global: { stubs: { modal: true, Qr: true } }
   });
 
@@ -67,5 +67,25 @@ describe('VlessClients', () => {
     vm.addClient();
 
     expect(clients[0].encryption).toBeUndefined();
+  });
+
+  it('offers Vision only where Xray accepts it', () => {
+    expect(visionAllowed({ streamSettings: { network: 'tcp', security: 'reality' } })).toBe(true);
+    expect(visionAllowed({ streamSettings: { security: 'tls' } })).toBe(true);
+    expect(visionAllowed({ streamSettings: { network: 'xhttp', security: 'reality' } })).toBe(false);
+    expect(visionAllowed({ streamSettings: { network: 'tcp', security: 'none' } })).toBe(false);
+    expect(visionAllowed({ streamSettings: { network: 'xhttp', security: 'none' }, settings: { decryption: 'mlkem768x25519plus.native.0rtt.x' } })).toBe(true);
+  });
+
+  it('drops Vision when a client of an XHTTP inbound is edited', () => {
+    const client = Object.assign(new XrayVlessClientObject(), { id: 'a', flow: 'xtls-rprx-vision' });
+    const clients = [client];
+    const vm = build(clients, 'inbound', { streamSettings: { network: 'xhttp', security: 'reality' }, settings: { decryption: 'none' } }).vm as any;
+
+    expect(vm.flows).toEqual(['none']);
+    vm.editClient(client, 0);
+    vm.addClient();
+
+    expect(clients[0].flow).toBe('none');
   });
 });

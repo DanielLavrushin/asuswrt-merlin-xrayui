@@ -59,6 +59,18 @@ export class XrayHysteriaClientObject implements IClient {
   };
 }
 
+interface IVisionInbound {
+  streamSettings?: { network?: string; security?: string };
+  settings?: { decryption?: string };
+}
+
+export const visionAllowed = (inbound?: IVisionInbound): boolean => {
+  const network = inbound?.streamSettings?.network || 'tcp';
+  const security = inbound?.streamSettings?.security ?? 'none';
+  const decryption = inbound?.settings?.decryption || 'none';
+  return decryption !== 'none' || (['tcp', 'raw'].includes(network) && ['tls', 'reality'].includes(security));
+};
+
 export class XrayVlessClientObject implements IClient {
   public id!: string;
   public email?: string;

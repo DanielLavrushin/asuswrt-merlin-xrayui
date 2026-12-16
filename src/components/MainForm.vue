@@ -200,7 +200,7 @@
             await engine.keepRotatedOutbounds(config.value);
             const cfg = engine.prepareServerConfig(config.value);
             checkBeforeApply(cfg);
-            await engine.submit(SubmitActions.configurationApply, cfg);
+            await engine.submitOrThrow(SubmitActions.configurationApply, cfg);
             await engine.loadXrayConfig();
           });
         } catch (error) {

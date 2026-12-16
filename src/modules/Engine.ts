@@ -420,8 +420,10 @@ export class Engine {
   private readonly nvramChunkSize = 2048;
   private readonly stagingChunkSize = 2048;
   private readonly stagingInterChunkDelay = 1200;
+  private readonly postTimeout = 60 * 1000;
+  private readonly signedOutRedirect = /<script>\s*(?:window\.)?top\.location\.href\s*=\s*['"]([^'"]+)['"]/i;
 
-  public async submit(action: string, payload: object | string | number | null | undefined = undefined, delay = 1000): Promise<void> {
+  public async submit(action: string, payload: object | string | number | null | undefined = undefined, delay = 1000): Promise<boolean> {
     if (payload === undefined || payload === null) {
       return this.postForm(action, false, delay);
     }
@@ -449,6 +451,12 @@ export class Engine {
     return this.submitStaged(action, payloadString, delay);
   }
 
+  public async submitOrThrow(action: string, payload: object): Promise<void> {
+    if (!(await this.submit(action, payload))) {
+      throw new Error('The router did not confirm the request, so the changes may not be applied. They are still on this page.');
+    }
+  }
+
   private compressPayload(raw: string): string {
     if (raw.length < 512) return raw;
     try {
@@ -462,52 +470,28 @@ export class Engine {
     }
   }
 
-  private postForm(action: string, includeCustomSettings: boolean, delay: number): Promise<void> {
-    return new Promise((resolve) => {
-      const iframeName = 'hidden_frame_' + Math.random().toString(36).substring(2, 9);
-      const iframe = document.createElement('iframe');
-      iframe.name = iframeName;
-      iframe.style.display = 'none';
+  private async postForm(action: string, includeCustomSettings: boolean, delay: number): Promise<boolean> {
+    const form = new URLSearchParams({ action_mode: 'apply', action_script: action, modified: '0', action_wait: '' });
+    if (includeCustomSettings) {
+      form.set('amng_custom', JSON.stringify(window.xray.custom_settings));
+    }
 
-      document.body.appendChild(iframe);
-
-      const form = document.createElement('form');
-      form.method = 'post';
-      form.action = '/start_apply.htm';
-      form.target = iframeName;
-
-      this.create_form_element(form, 'hidden', 'action_mode', 'apply');
-      this.create_form_element(form, 'hidden', 'action_script', action);
-      this.create_form_element(form, 'hidden', 'modified', '0');
-      this.create_form_element(form, 'hidden', 'action_wait', '');
-
-      let amngCustomInput: HTMLInputElement | null = null;
-      if (includeCustomSettings) {
-        amngCustomInput = document.createElement('input');
-        amngCustomInput.type = 'hidden';
-        amngCustomInput.name = 'amng_custom';
-        amngCustomInput.value = JSON.stringify(window.xray.custom_settings);
-        form.appendChild(amngCustomInput);
+    let delivered = false;
+    try {
+      const response = await axios.post<string>('/start_apply.htm', form, { responseType: 'text', timeout: this.postTimeout });
+      const redirect = this.signedOutRedirect.exec(response.data);
+      if (redirect) {
+        window.location.href = redirect[1];
       }
-
-      document.body.appendChild(form);
-
-      iframe.onload = () => {
-        document.body.removeChild(form);
-        document.body.removeChild(iframe);
-
-        setTimeout(() => {
-          resolve();
-        }, delay);
-      };
-      form.submit();
-      if (amngCustomInput && form.contains(amngCustomInput)) {
-        form.removeChild(amngCustomInput);
-      }
-    });
+      delivered = !redirect;
+    } catch (error) {
+      console.error('[xrayui] request to the router failed:', action, error);
+    }
+    await this.delay(delay);
+    return delivered;
   }
 
-  private async submitStaged(action: string, payloadString: string, delay: number): Promise<void> {
+  private async submitStaged(action: string, payloadString: string, delay: number): Promise<boolean> {
     const stageKeys = ['xray_stage_session', 'xray_stage_index', 'xray_stage_total', 'xray_stage_data', 'xray_staged_session'];
     const stripStaleKeys = () => {
       Object.keys(window.xray.custom_settings).forEach((k) => {
@@ -537,7 +521,9 @@ export class Engine {
           );
         }
 
-        await this.postForm(SubmitActions.configurationStageChunk, true, this.stagingInterChunkDelay);
+        if (!(await this.postForm(SubmitActions.configurationStageChunk, true, this.stagingInterChunkDelay))) {
+          throw new Error(`Staged chunk ${idx + 1}/${chunks.length} did not reach the router. Nothing was applied.`);
+        }
       }
 
       delete window.xray.custom_settings.xray_stage_session;
@@ -546,7 +532,7 @@ export class Engine {
       delete window.xray.custom_settings.xray_stage_data;
       window.xray.custom_settings.xray_staged_session = session;
 
-      await this.postForm(action, true, delay);
+      return await this.postForm(action, true, delay);
     } finally {
       stripStaleKeys();
     }
@@ -557,15 +543,6 @@ export class Engine {
     const rand = Math.random().toString(36).slice(2, 10);
     return `s${ts}${rand}`;
   }
-
-  create_form_element = (form: HTMLFormElement, type: string, name: string, value: string): HTMLInputElement => {
-    const input = document.createElement('input');
-    input.type = type;
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-    return input;
-  };
 
   uuid = () => {
     return this.zero_uuid.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
@@ -741,7 +718,12 @@ export class Engine {
     let loadingProgress = new EngineLoadingProgress(0, 'Please, wait');
     window.showLoading(null, loadingProgress);
 
-    await action();
+    try {
+      await action();
+    } catch (error) {
+      window.hideLoading();
+      throw error;
+    }
     await this.checkLoadingProgress(loadingProgress, windowReload);
   }
 

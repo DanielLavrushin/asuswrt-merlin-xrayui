@@ -284,6 +284,7 @@
   import { ref, computed, reactive, onUnmounted, nextTick } from 'vue';
   import Modal from '@main/Modal.vue';
   import engine, { SubmitActions } from '@modules/Engine';
+  import { createPoller, Poller } from '@/modules/Polling';
   import xrayConfig from '@/modules/XrayConfig';
   import { XrayRoutingRuleObject, XrayRoutingObject } from '@/modules/CommonObjects';
   import { useI18n } from 'vue-i18n';
@@ -325,7 +326,7 @@
   const sniModal = ref();
   const modal_width = ref('70%');
   const logsContent = ref('');
-  const refreshInterval = ref<number>();
+  let logsPoller: Poller | undefined;
 
   const tabs = [
     { n: 'device', t: t('com.SniLogs.tab_by_device') },
@@ -701,8 +702,8 @@
   // ─── Service Controls ─────────────────────────────────────────
   const fetchLogs = async () => {
     try {
-      const response = await engine.getWebData<string>('b4sni', { responseType: 'text' });
-      logsContent.value = response.data;
+      const response = await engine.getWebData<string>('b4sni', { responseType: 'text', timeout: 10000 });
+      if (logsPoller) logsContent.value = response.data;
     } catch (error) {
       console.error('Error fetching SNI logs:', error);
       logsContent.value = '';
@@ -727,16 +728,16 @@
     await fetchLogs();
   };
 
-  const display = async () => {
-    await fetchLogs();
+  const display = () => {
     sniModal.value.show(() => {
-      if (refreshInterval.value) {
-        clearInterval(refreshInterval.value);
-      }
+      logsPoller?.stop();
+      logsPoller = undefined;
       logsContent.value = '';
       closePopover();
     });
-    refreshInterval.value = window.setInterval(fetchLogs, 3000);
+    logsPoller?.stop();
+    logsPoller = createPoller(fetchLogs, 3000);
+    logsPoller.start();
   };
 
   // ─── CSV Export ───────────────────────────────────────────────
@@ -774,9 +775,7 @@
   };
 
   onUnmounted(() => {
-    if (refreshInterval.value) {
-      clearInterval(refreshInterval.value);
-    }
+    logsPoller?.stop();
     document.removeEventListener('click', handleClickOutside);
   });
 </script>

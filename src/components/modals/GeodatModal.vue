@@ -124,14 +124,18 @@
         }
       };
       const compile = async () => {
-        await engine.executeWithLoadingProgress(async () => {
-          if (!file.value.content?.length) {
-            alert(t('com.GeodatModal.alert_empty_content'));
-            return;
-          }
+        try {
+          await engine.executeWithLoadingProgress(async () => {
+            if (!file.value.content?.length) {
+              alert(t('com.GeodatModal.alert_empty_content'));
+              return;
+            }
 
-          await engine.submit(SubmitActions.geoDataRecompile, file.value);
-        });
+            await engine.submitOrThrow(SubmitActions.geoDataRecompile, file.value);
+          });
+        } catch (error) {
+          window.alert(error instanceof Error ? error.message : String(error));
+        }
       };
 
       const deletdat = async () => {

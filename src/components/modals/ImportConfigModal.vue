@@ -210,7 +210,15 @@
         if (!ctx) return;
         const image = new Image();
         image.src = URL.createObjectURL(imageFile);
-        await new Promise((resolve) => (image.onload = resolve as any));
+        const loaded = await new Promise<boolean>((resolve) => {
+          image.onload = () => resolve(true);
+          image.onerror = () => resolve(false);
+        });
+        URL.revokeObjectURL(image.src);
+        if (!loaded) {
+          alert(t('com.ImportConfigModal.alert_qr_decode_error'));
+          return;
+        }
         canvas.width = image.width;
         canvas.height = image.height;
         ctx.fillStyle = 'white';

@@ -26,22 +26,21 @@ export default function useGeneralOptions(cfg: XrayObject, ui: Ref<EngineRespons
     watchdog: ui.value?.xray?.watchdog ?? false,
     watchdog_interval: ui.value?.xray?.watchdog_interval ?? 2,
     watchdog_max_attempts: ui.value?.xray?.watchdog_max_attempts ?? 5,
-    logs_scribe: ui.value?.integration?.scribe?.enabled ?? false,
-    normalise: function () {
-      this.subscriptions.protocols = undefined;
-      return this;
-    }
+    logs_scribe: ui.value?.integration?.scribe?.enabled ?? false
   });
 
-  let options = reactive({ ...makeBase() });
+  const options = reactive({ ...makeBase() });
 
   const hydrate = () => Object.assign(options, makeBase());
 
   const persist = async () => {
-    await engine.executeWithLoadingProgress(async () => {
-      options = options.normalise();
-      await engine.submit(SubmitActions.generalOptionsApply, toRaw(options));
-    });
+    try {
+      await engine.executeWithLoadingProgress(async () => {
+        await engine.submitOrThrow(SubmitActions.generalOptionsApply, { ...toRaw(options), subscriptions: { ...options.subscriptions, protocols: undefined } });
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
   };
 
   return {

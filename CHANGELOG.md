@@ -6,14 +6,24 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Added
 
-- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
+- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so names in a private network behind the WireGuard server did not resolve. The next **Apply** moves a saved value to **Target strategy**, unless 0.71.0 has already removed it, and a preference for IPv4 or IPv6 also to **Domain Strategy** in **Transparent Proxy Settings**. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469), [#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 
 ### Changed
 
+- Shadowsocks 2022 passwords that are too long are replaced with the key Xray made from them before, because Xray 26.9.30 and later do not start with them. Devices that use the old password keep working. The page shows unapplied changes until the next **Apply**, and servers from a **Subscription URL** are converted when Xray starts. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- **Apply** stops with a message when a Shadowsocks 2022 password is too short. With Xray 26.9.30 and later it also stops when two clients of such an inbound have the same email, because Xray does not start with that. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- A fresh install gets Xray-core 26.11.9, the version this release was tested with. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The hints of the XHTTP padding, session and sequence settings say that they must be the same on the server and the client. ([#473](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/473))
+
+### Removed
+
+- The **newer than tested** note next to the **X-RAY Core** version. It appeared with every newer Xray-core, even when no setting was affected. ([#451](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/451))
 
 ### Fixed
 
+- The password offered for Shadowsocks inbounds and their clients was too long for the 2022-blake3-aes-128-gcm method, and Xray 26.9.30 and later did not start with it. The hint of **Encryption Method** recommended the same length. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- Port hopping on a Hysteria outbound broke every connection with Xray 26.9.9 when **Hop Interval** was empty or 30 seconds, the default. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work. Auto-fallback could keep switching between such servers. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - A VMess outbound with a **Subscription URL** moved to the first VMess server in the subscription when Xray started. In the **Auto-fallback pool**, a VMess outbound could switch to a server that another outbound already used. The server address inside VMess links was not read. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - A browser tab left open on the XRAYUI page could use more and more memory until it crashed, when some browser extensions such as Stylus or IDM Integration Module were installed. Each status check opened a hidden page, and the extensions kept those pages in memory. ([#474](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/474))
@@ -22,6 +32,10 @@ All notable changes to XRAYUI are documented in this file.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))
+
+### Security
+
+- **hide sensitive data** left the **IP Addresses** of the **xicmp** finalmask readable, as well as domains and addresses in **xdns** and **udphop** finalmasks written by hand. IPv6 addresses that contain an IPv4 address or an interface name also stayed readable, for example in routing rules. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 
 ## [0.71.0] - 2026-11-04
 

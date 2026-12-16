@@ -97,6 +97,7 @@ process_subscriptions() {
                 (.outbounds // [])
                 | (if ($t != "") then (map(select(.tag==$t)) | first) else null end)
                   // (map(select(.protocol==$p)) | first)' "$dec_file")
+            rep=$(subscription_ss2022_outbound "$rep")
         else
             rep=$(subscription_pick_from_list "$tag" "$proto" "$dec_file" "$hp")
         fi
@@ -656,6 +657,54 @@ subscription_parse_trojan() {
     }'
 }
 
+subscription_ss2022_password() {
+    local size key bare rest="$2" out="" sep=""
+    case "$(printf '%s' "$1" | tr 'A-Z' 'a-z')" in
+    2022-blake3-aes-128-gcm) size=16 ;;
+    2022-blake3-aes-256-gcm | 2022-blake3-chacha20-poly1305) size=32 ;;
+    *)
+        printf '%s' "$2"
+        return 0
+        ;;
+    esac
+    while :; do
+        key="${rest%%:*}"
+        bare=$(printf '%s' "$key" | tr -d '\r\n')
+        case "$bare" in
+        *[!A-Za-z0-9+/=]*) ;;
+        *)
+            if [ "$((${#bare} % 4))" -eq 0 ] && [ "$(printf '%s' "$bare" | b64_decode | wc -c)" -gt "$size" ]; then
+                key=$(printf '%s' "$bare" | b64_decode | openssl dgst -sha256 -binary | head -c "$size" | openssl base64 -A)
+            fi
+            ;;
+        esac
+        out="$out$sep$key"
+        sep=":"
+        case "$rest" in
+        *:*) rest="${rest#*:}" ;;
+        *) break ;;
+        esac
+    done
+    printf '%s' "$out"
+}
+
+subscription_ss2022_outbound() {
+    local server='(if .settings.address != null then .settings else .settings.servers[0] end)'
+    local method password short
+    method=$(printf '%s' "$1" | jq -r "select(.protocol == \"shadowsocks\") | $server.method // empty")
+    if [ -z "$method" ]; then
+        printf '%s' "$1"
+        return 0
+    fi
+    password=$(printf '%s' "$1" | jq -r "$server.password // empty")
+    short=$(subscription_ss2022_password "$method" "$password")
+    if [ "$short" = "$password" ]; then
+        printf '%s' "$1"
+        return 0
+    fi
+    printf '%s' "$1" | jq -c --arg password "$short" "$server.password = \$password"
+}
+
 subscription_parse_shadowsocks() {
     local link="$1"
     local rest="${link#ss://}"
@@ -700,6 +749,7 @@ subscription_parse_shadowsocks() {
     case "$method" in
     [Nn][Oo][Nn][Ee] | [Pp][Ll][Aa][Ii][Nn]) core_supports_ss_plain_cipher || return 1 ;;
     esac
+    password=$(subscription_ss2022_password "$method" "$password")
     local hp host port
     hp=$(subscription_split_hostport "$hostport") || return 1
     host="${hp% *}"

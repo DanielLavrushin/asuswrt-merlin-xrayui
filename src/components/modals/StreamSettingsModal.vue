@@ -55,7 +55,7 @@
             </td>
           </tr>
         </tbody>
-        <component :is="networkComponent" :transport="transport" :proxyType="proxyType" />
+        <component :is="networkComponent" :transport="transport" :proxyType="proxyType" v-bind="networkProps" />
       </table>
     </div>
     <template v-slot:footer>
@@ -179,6 +179,8 @@
         transport.value.security === 'tls' ? { serverAddress: serverAddress.value, serverPort: serverPort.value } : {}
       );
 
+      const networkProps = computed(() => (transport.value.network === 'hysteria' ? { serverAddress: serverAddress.value } : {}));
+
       const manage_security = () => {
         securityModal.value.show();
       };
@@ -226,7 +228,8 @@
         show,
         save,
         isLocked,
-        securityProps
+        securityProps,
+        networkProps
       };
     }
   });

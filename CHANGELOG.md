@@ -6,6 +6,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Added
 
+- **Traffic statistics** in **General Options**. XRAYUI counts the traffic of every outbound, inbound and client that passes through Xray. A window on the main page shows it for today, the last 24 hours, or the last 7, 30 or 90 days.
 - **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so names in a private network behind the WireGuard server did not resolve. The next **Apply** moves a saved value to **Target strategy**, unless 0.71.0 has already removed it, and a preference for IPv4 or IPv6 also to **Domain Strategy** in **Transparent Proxy Settings**. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469), [#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - **Interface** in **Transparent Proxy Settings** and **Outbound interface binding** of TUN inbounds suggest the router's network interfaces, such as `wgc1` for a WireGuard client. Any other name can be typed.
 
@@ -32,6 +33,7 @@ All notable changes to XRAYUI are documented in this file.
 - Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
 - When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
+- A `policy` section written into the configuration by hand was ignored while **Check connection to xray server** or **Check clients online status** was on.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))
 

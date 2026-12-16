@@ -136,6 +136,8 @@ backup_restore_configuration() {
     log_info "Starting restore from backup: $backup_file"
     update_loading_progress "Restoring configuration from $backup_file..."
 
+    traffic_collect
+
     tar -xzf "$backup_file" -C /
     if [ $? -ne 0 ]; then
         log_error "Failed to extract backup archive $backup_file."

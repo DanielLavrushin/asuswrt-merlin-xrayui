@@ -4,32 +4,29 @@ export interface Poller {
 }
 
 export function createPoller(task: () => Promise<void> | void, intervalMs: number): Poller {
-  let handle: number | null = null;
-  let active = false;
+  let handle: number | undefined;
+  let run: symbol | undefined;
 
-  const tick = async () => {
+  const tick = async (current: symbol) => {
     try {
       await task();
     } catch (error) {
       console.error('Polling error:', error);
     }
-    if (active) {
-      handle = window.setTimeout(tick, intervalMs);
+    if (run === current) {
+      handle = window.setTimeout(tick, intervalMs, current);
     }
   };
 
   return {
     start() {
-      if (active) return;
-      active = true;
-      tick();
+      if (run) return;
+      run = Symbol();
+      tick(run);
     },
     stop() {
-      active = false;
-      if (handle !== null) {
-        clearTimeout(handle);
-        handle = null;
-      }
+      run = undefined;
+      clearTimeout(handle);
     }
   };
 }

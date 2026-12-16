@@ -8,6 +8,7 @@ import ./ntp.sh
 import ./config.sh
 import ./mount.sh
 import ./api.sh
+import ./traffic.sh
 import ./version.sh
 import ./control.sh
 import ./startup.sh
@@ -138,6 +139,9 @@ cron)
     watchdog)
         cron_watchdog_run
         ;;
+    traffic_stats)
+        traffic_collect
+        ;;
     ipset_save)
         load_xrayui_config
         if [ "$ipsec" = "redirect" ] && [ -n "$(get_xray_daemon_pid)" ] && firewall_is_configured; then
@@ -239,6 +243,9 @@ service_event)
         ;;
     connectionstatus)
         api_get_connection_status
+        ;;
+    trafficstats)
+        traffic_collect
         ;;
     regenerate)
         case "$3" in

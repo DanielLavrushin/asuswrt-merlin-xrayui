@@ -128,6 +128,15 @@
                 <label class="go-option"><input type="checkbox" v-model="options.clients_check" /></label>
               </td>
             </tr>
+            <tr>
+              <th>
+                {{ $t('com.GeneralOptionsModal.label_traffic_stats') }}
+                <hint v-html="$t('com.GeneralOptionsModal.hint_traffic_stats')"></hint>
+              </th>
+              <td>
+                <label class="go-option"><input type="checkbox" v-model="options.traffic_stats" /></label>
+              </td>
+            </tr>
             <tr v-if="hasTunInbound()">
               <th>
                 {{ $t('com.GeneralOptionsModal.label_tun_routing') }}

@@ -762,6 +762,8 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       const r = await get('stop a running daemon');
       expect(r.events).toContain('kill -TERM pidfile=gone');
       expect(r.events).not.toContain('kill -9 pidfile=gone');
+      expect(r.events.indexOf('traffic_collect')).toBeLessThan(r.events.indexOf('kill -TERM pidfile=gone'));
+      expect(r.events).toContain('traffic_collect');
       expect(r.events.slice(-3)).toEqual(['cleanup_firewall', 'stop rc=0', 'pidfile gone']);
     });
 
@@ -1085,6 +1087,8 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(config.log.loglevel).toBe('info');
       expect(config.routing.rules).toHaveLength(BIG_RULES.length);
       expect(finalProgress(r)).toEqual(['PROGRESS: General settings applied.|100']);
+      expect(r.events).toContain('traffic_collect');
+      expect(r.events.indexOf('traffic_collect')).toBeLessThan(r.events.indexOf('SET: traffic_stats=false'));
     });
 
     it('applies a config whose DNS rule domains grow it past 128 KiB', async () => {

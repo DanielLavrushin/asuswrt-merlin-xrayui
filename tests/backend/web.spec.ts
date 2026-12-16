@@ -14,7 +14,7 @@ const SHELLS: [string, string[]][] = [...(BUSYBOX ? [['busybox sh', [BUSYBOX, 's
 const itIf = (condition: boolean) => (condition ? it : it.skip);
 const HAS_JQ = which('jq') !== undefined;
 
-const DATA = ['xray-config', 'xray-ui-response', 'clients-online', 'connection-status', 'subscriptions', 'geotags', 'rtls-results', 'b4sni'];
+const DATA = ['xray-config', 'xray-ui-response', 'clients-online', 'connection-status', 'subscriptions', 'geotags', 'traffic', 'rtls-results', 'b4sni'];
 
 type Seed = { files?: Record<string, string>; links?: Record<string, string> };
 

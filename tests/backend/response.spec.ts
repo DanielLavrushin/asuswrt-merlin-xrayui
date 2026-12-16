@@ -95,7 +95,26 @@ const POOL_ENV = {
   RS_POOL_LABEL: encodeURIComponent('Pool 420'),
   RS_POOL_ADDRESS: 'vless://gone@198.18.1.171:443#nothing'
 };
-const BIG_GEODATA = Array.from({ length: 9000 }, (_, i) => `domain:list-${i}.example.net`).join('\n');
+const vmessNode = (add: string, net: string, ps: string) => ({ v: '2', ps, add, port: '443', id: '11111111-2222-3333-4444-555555555555', net });
+const vmessLink = (node: object, encoding: BufferEncoding = 'base64', indent?: number) => `vmess://${Buffer.from(JSON.stringify(node, null, indent)).toString(encoding)}`;
+const VMESS_OTHER = vmessNode('VM2.example', 'ws', 'Сервер ??>');
+const VMESS_POOL = [
+  vmessLink(vmessNode('vm1.example', 'ws', 'A')),
+  vmessLink(vmessNode('vm1.example', 'tcp', 'B')),
+  vmessLink(VMESS_OTHER, 'base64url'),
+  vmessLink(vmessNode('2001:db8::1', 'ws', 'DDD')),
+  'vmess://not%base64',
+  'vless://id@[2001:DB8::2]:8443?type=tcp#E@e:1'
+];
+const TROJAN_LINKS = [
+  'trojan://pwd@node.example:443?type=ws&sni=node.example&host=node.example&path=%2Fws#A',
+  'trojan://pwd@node.example:443#B',
+  'trojan://pwd@node.example:443?type=ws&security=none#C',
+  'trojan://pwd@node.example:443?type=tcp&security=tls&sni=sni.example#D',
+  'trojan://pwd@node.example:443?type=tcp&security=reality&sni=sni.example&pbk=key&sid=01#E',
+  'vless://id@node.example:443?type=ws&sni=node.example#F'
+];
+const BIG_GEODATA =Array.from({ length: 9000 }, (_, i) => `domain:list-${i}.example.net`).join('\n');
 const BIG_CONFIG_RAW = JSON.stringify({
   log: { loglevel: 'warning' },
   inbounds: [],
@@ -321,6 +340,18 @@ const scenarios: Record<string, Scenario> = {
     files: { 'opt/etc/xray/config.json': SUB_CONFIG, 'sub/big': BIG_LINKS, 'sub/json': Buffer.from(SUB_JSON).toString('base64') }
   },
   'large failover pool': { steps: ['pool_ops'], env: POOL_ENV, files: { pool: POOL } },
+  'vmess failover pool': { steps: ['pool_hostports'], env: { RS_POOL_ADDRESS: vmessLink(VMESS_OTHER, 'base64', 2) }, files: { pool: VMESS_POOL.join('\n') + '\n' } },
+  'trojan links without security': { steps: ['parse_links'], files: { pool: TROJAN_LINKS.join('\n') + '\n' } },
+  'vmess subscription picked by its server': {
+    steps: ['subs'],
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({
+        inbounds: [],
+        outbounds: [{ tag: 'vm', protocol: 'vmess', surl: 'https://sub.example/vmess', settings: { vnext: [{ address: 'vm2.example', port: 443, users: [{ id: 'old' }] }] } }]
+      }),
+      'sub/vmess': VMESS_POOL.join('\n') + '\n'
+    }
+  },
   'config update that emits two documents': { steps: ['update_file'], env: { RS_FILTER: '., .' }, files: { 'opt/etc/xray/config.json': CONFIG } },
   'config update through a symlink': {
     steps: ['update_file'],
@@ -910,6 +941,38 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(r.events).toContain('list has rc=0');
       expect(r.events).toContain(`by label: ${poolLink(420)}`);
       expect(r.events).toContain(`by address: ${poolLink(420)}`);
+    });
+  });
+
+  describe('subscription links of one server (#477)', () => {
+    it('reads the server of vmess links for ordering and replacement', async () => {
+      const r = await get('vmess failover pool');
+      expect(r.stderr).not.toContain('ONIGURUMA');
+      expect(r.events.filter((e) => e.startsWith('hostport: '))).toEqual(
+        ['vm1.example:443', 'vm1.example:443', 'vm2.example:443', '2001:db8::1:443', '', '2001:db8::2:8443'].map((hp) => `hostport: ${hp}`)
+      );
+      const [a, b, ...others] = VMESS_POOL;
+      expect(r.events).toContain(`order: ${[...others, b, a].join(' ')} `);
+      expect(r.events).toContain(`by address: ${VMESS_POOL[2]}`);
+    });
+
+    it('keeps a vmess outbound with a subscription URL on its server', async () => {
+      const r = await get('vmess subscription picked by its server');
+      expect(r.events).toContain('process_subscriptions rc=0');
+      const ob = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds[0];
+      expect(ob.settings.vnext[0].address).toBe('VM2.example');
+    });
+
+    it('uses TLS for trojan links that do not name a security', async () => {
+      const r = await get('trojan links without security');
+      expect(r.events.map((e) => JSON.parse(e))).toEqual([
+        ['ws', 'tls', 'node.example'],
+        ['tcp', 'tls', null],
+        ['ws', 'none', null],
+        ['tcp', 'tls', 'sni.example'],
+        ['tcp', 'reality', null],
+        ['ws', 'none', null]
+      ]);
     });
   });
 

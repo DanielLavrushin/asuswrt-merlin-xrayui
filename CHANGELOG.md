@@ -1,5 +1,10 @@
 # XRAYUI Changelog
 
+## [0.72.0] - 2026-12-16
+
+- FIXED: Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work. Auto-fallback could keep switching between such servers. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
+- FIXED: A VMess outbound with a **Subscription URL** moved to the first VMess server in the subscription when Xray started. In the **Auto-fallback pool**, a VMess outbound could switch to a server that another outbound already used. The server address inside VMess links was not read. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
+
 ## [0.71.0] - 2026-11-04
 
 - ADDED: The **X-RAY Core** version shows **newer than tested** when the installed Xray-core is newer than the version this XRAYUI release was tested with. ([#451](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/451))

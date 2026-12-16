@@ -323,46 +323,28 @@ $pool
 EOF
     fi
 
-    awk -v aid="${active%%#*}" -v ahp="$cur_hp" '
-        function hostport(s,    m, parts, h) {
-            sub(/#.*/, "", s)
-            sub(/^[^:]*:\/\//, "", s)
-            sub(/[?].*/, "", s)
-            sub(/\/.*/, "", s)
-            m = split(s, parts, "@")
-            h = tolower(parts[m])
-            gsub(/\[|\]/, "", h)
-            return h
-        }
-        NF {
+    {
+        subscription_link_hostports | awk -v aid="${active%%#*}" -v ahp="$cur_hp" '
+        {
             n++
-            links[n] = $0
-            id = $0
+            t = index($0, "\t")
+            hps[n] = substr($0, 1, t - 1)
+            id = links[n] = substr($0, t + 1)
             sub(/#.*/, "", id)
-            hps[n] = hostport($0)
             if (!start && id == aid) start = n
         }
         END {
             if (!start && ahp != "") for (i = 1; i <= n; i++) if (hps[i] == ahp) { start = i; break }
             for (j = 1; j <= n; j++) { i = ((start + j - 1) % n) + 1; if (hps[i] != ahp) print links[i] }
             for (j = 1; j <= n; j++) { i = ((start + j - 1) % n) + 1; if (hps[i] == ahp) print links[i] }
-        }' <<EOF
+        }'
+    } <<EOF
 $pool
 EOF
 }
 
 failover_link_hostport() {
-    printf '%s\n' "$1" | awk '{
-        s = $0
-        sub(/#.*/, "", s)
-        sub(/^[^:]*:\/\//, "", s)
-        sub(/[?].*/, "", s)
-        sub(/\/.*/, "", s)
-        m = split(s, parts, "@")
-        h = tolower(parts[m])
-        gsub(/\[|\]/, "", h)
-        print h
-    }'
+    printf '%s\n' "$1" | subscription_link_hostports | cut -f1
 }
 
 failover_list_has() {
@@ -772,17 +754,7 @@ EOF
 
     hp=$(failover_link_hostport "$link")
     [ -n "$hp" ] || return 1
-    awk -v hp="$hp" '{
-        s = $0
-        sub(/#.*/, "", s)
-        sub(/^[^:]*:\/\//, "", s)
-        sub(/[?].*/, "", s)
-        sub(/\/.*/, "", s)
-        m = split(s, parts, "@")
-        h = tolower(parts[m])
-        gsub(/\[|\]/, "", h)
-        if (h == hp) { print; exit }
-    }' <<EOF
+    subscription_link_by_hostport "$hp" <<EOF
 $pool
 EOF
 }

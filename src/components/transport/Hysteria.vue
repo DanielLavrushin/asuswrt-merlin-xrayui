@@ -139,6 +139,7 @@
             <input type="text" class="input_25_table" v-model.lazy="xicmpIps" autocomplete="off" autocorrect="off" autocapitalize="off" />
             <span class="hint-color">e.g., 203.0.113.10, 2001:db8::10</span>
             <div v-if="invalidXicmpIps.length > 0" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidXicmpIps.join(', ')]) }}</div>
+            <div v-if="xicmpNeedsIps" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_needs_ips', [serverAddress]) }}</div>
           </td>
         </tr>
       </template>
@@ -281,6 +282,7 @@
     isUdpHopMask,
     udpHopBlocked
   } from '@/modules/TransportObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import { isIPAddress } from '@/modules/validators';
 
   const passwordTypes = new Set(['salamander', 'mkcp-aes128gcm', 'sudoku']);
@@ -293,7 +295,8 @@
     },
     props: {
       transport: XrayStreamSettingsObject,
-      proxyType: { type: String, default: '' }
+      proxyType: { type: String, default: '' },
+      serverAddress: { type: String, default: '' }
     },
     setup(props) {
       const transport = ref<XrayStreamSettingsObject>(props.transport ?? new XrayStreamSettingsObject());
@@ -443,6 +446,11 @@
       // saving drops these: Xray does not start with an address it cannot parse
       const invalidXicmpIps = computed(() => (xicmpSettings.value?.ips ?? []).filter((ip) => !isIPAddress(ip)));
 
+      const xicmpNeedsIps = computed(() => {
+        const server = props.serverAddress.trim().replace(/^\[|\]$/g, '');
+        return isOutbound.value && !coreSupports('xicmpServerDomain') && server !== '' && !isIPAddress(server) && !xicmpSettings.value?.ips?.some(isIPAddress);
+      });
+
       const sudokuSettings = computed(() => {
         const mask = obfsMask.value;
         if (mask?.type === 'sudoku' && mask.settings) return mask.settings as XraySudokuObject;
@@ -488,6 +496,7 @@
         xicmpSettings,
         xicmpIps,
         invalidXicmpIps,
+        xicmpNeedsIps,
         finalmaskEnabled,
         finalmaskPassword,
         finalmaskDomain,

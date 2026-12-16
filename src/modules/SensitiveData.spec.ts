@@ -63,7 +63,11 @@ const fullConfig = {
         finalmask: {
           udp: [
             { type: 'mkcp-legacy', settings: { header: 'dns', value: 'tunnel.example.org' } },
-            { type: 'xdns', settings: { domain: 't.example.org' } }
+            { type: 'xdns', settings: { domain: 't.example.org' } },
+            { type: 'xdns', settings: { domains: ['t.example.org'], resolvers: ['t.example.org+udp://203.0.113.3:53'] } },
+            { type: 'xdns', settings: { domains: [{ names: ['t.example.org'] }], resolvers: [{ addrs: ['203.0.113.3'], type: 'udp' }] } },
+            { type: 'xicmp', settings: { ips: ['203.0.113.4'] } },
+            { type: 'udphop', settings: { remoteIPs: ['203.0.113.5'], remotePorts: '20000-30000' } }
           ]
         }
       }
@@ -145,6 +149,12 @@ describe('hideSensitiveData', () => {
       'outbounds[4].streamSettings.kcpSettings.seed',
       'outbounds[4].streamSettings.finalmask.udp[0].settings.value',
       'outbounds[4].streamSettings.finalmask.udp[1].settings.domain',
+      'outbounds[4].streamSettings.finalmask.udp[2].settings.domains[0]',
+      'outbounds[4].streamSettings.finalmask.udp[2].settings.resolvers[0]',
+      'outbounds[4].streamSettings.finalmask.udp[3].settings.domains[0].names[0]',
+      'outbounds[4].streamSettings.finalmask.udp[3].settings.resolvers[0].addrs[0]',
+      'outbounds[4].streamSettings.finalmask.udp[4].settings.ips[0]',
+      'outbounds[4].streamSettings.finalmask.udp[5].settings.remoteIPs[0]',
       'dns.clientIp',
       'dns.servers[0].address',
       'dns.servers[0].clientIP',
@@ -159,6 +169,8 @@ describe('hideSensitiveData', () => {
       ['outbounds[1].streamSettings.hysteriaSettings.masquerade.type', 'proxy'],
       ['outbounds[2].streamSettings.tlsSettings.fingerprint', 'chrome'],
       ['outbounds[4].streamSettings.finalmask.udp[0].settings.header', 'dns'],
+      ['outbounds[4].streamSettings.finalmask.udp[3].settings.resolvers[0].type', 'udp'],
+      ['outbounds[4].streamSettings.finalmask.udp[5].settings.remotePorts', '20000-30000'],
       ['dns.servers[0].domains[0]', 'geosite:cn'],
       ['routing.rules[0].domain[0]', 'geosite:netflix'],
       ['reverse.bridges[0].tag', 'bridge']
@@ -185,6 +197,31 @@ describe('hideSensitiveData', () => {
     expect(masked.routing.rules[0].ip).toEqual(['**********', '***********', '91.108.4.0/22', '10.0.0.0/8', 'geoip:telegram']);
     expect(masked.routing.rules[0].source).toEqual(['192.168.50.20', '*************']);
   });
+
+  it.each([
+    '2001:db8::7',
+    '2001:db8::7/128',
+    '2001:db8::7%eth0',
+    '::ffff:203.0.113.4',
+    '::ffff:203.0.113.4/128',
+    '::203.0.113.4',
+    '64:ff9b::203.0.113.4',
+    '::2:3:4:5:6:7:8',
+    '2001:db8:3:4:5:6:7::'
+  ])('masks the public IPv6 address %s', (address) => {
+    const masked = hideSensitiveData({ routing: { rules: [{ ip: [address], outboundTag: 'direct' }] } }) as any;
+
+    expect(masked.routing.rules[0].ip).toEqual(['*'.repeat(address.length)]);
+  });
+
+  it.each(['::', '::1', '::1/128', '::/0', 'fe80::1%eth0', 'fd00::7', '::ffff:192.168.1.1', '::ffff:127.0.0.1', '2001:db8::/32', '::ffff:0:0/96', '64:ff9b::/96'])(
+    'keeps the local address or range %s',
+    (address) => {
+      const masked = hideSensitiveData({ routing: { rules: [{ ip: [address], outboundTag: 'direct' }] } }) as any;
+
+      expect(masked.routing.rules[0].ip).toEqual([address]);
+    }
+  );
 
   it('never rewrites field names, even when a secret matches one', () => {
     const masked = hideSensitiveData({ outbounds: [{ protocol: 'trojan', settings: { servers: [{ address: '198.51.100.9', port: 443, password: 'password' }] } }] }) as any;

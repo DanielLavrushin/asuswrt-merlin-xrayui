@@ -837,7 +837,7 @@ export class XrayPeerObject {
 
 export class XraySockoptObject {
   static readonly tproxyOptions = ['off', 'redirect', 'tproxy'];
-  static readonly domainStrategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6'];
+  static readonly domainStrategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6', 'UseIPv4v6', 'UseIPv6v4'];
   // Linux caps TCP_KEEPIDLE and TCP_KEEPINTVL at 32767 s; a larger value fails setsockopt and the inbound listener with it.
   static readonly keepAliveMax = 32767;
 

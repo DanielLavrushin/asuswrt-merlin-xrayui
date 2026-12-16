@@ -679,7 +679,7 @@
       "label_password": "Password",
       "label_email": "Email",
       "hint_network": "The supported network protocol type. For example, when specified as `tcp`, it will only handle TCP traffic. The default value is `tcp`.",
-      "hint_method": "The encryption method to use for this inbound. For Shadowsocks 2022 protocols (2022-blake3-*), use `openssl rand -base64 32` to generate a secure password. Recommended methods: 2022-blake3-aes-128-gcm, 2022-blake3-aes-256-gcm, 2022-blake3-chacha20-poly1305",
+      "hint_method": "The encryption method to use for this inbound. For Shadowsocks 2022 protocols (2022-blake3-*), use `openssl rand -base64 32` to generate a secure password, or `openssl rand -base64 16` for 2022-blake3-aes-128-gcm. Recommended methods: 2022-blake3-aes-128-gcm, 2022-blake3-aes-256-gcm, 2022-blake3-chacha20-poly1305",
       "hint_password": "The password parameter can be specified for the server at all, but also in the ClientObject being dedicated to the given user. Server-level password is not guaranteed to override the client-specific one.",
       "hint_email": "The user's email, used to differentiate traffic from different users for logs or statistics."
     },
@@ -845,9 +845,7 @@
     },
     "XrayVersion": {
       "not_installed": "not installed",
-      "not_working": "not working",
-      "newer_than_tested": "newer than tested ({0})",
-      "newer_than_tested_hint": "This XRAYUI release was tested with Xray-core {0}. A newer core may have renamed or dropped settings that XRAYUI writes, and Xray ignores those without an error. Click the version to switch the core."
+      "not_working": "not working"
     },
     "XrayCoreVersionModal": {
       "modal_title": "X-RAY Core Update",
@@ -970,6 +968,7 @@
       "label_xicmp_ips": "IP Addresses",
       "hint_xicmp_ips": "Comma-separated IP addresses, no CIDR ranges. On an outbound, the addresses ICMP is sent to instead of the server address; required when the server address is a domain. On an inbound, only ICMP from these addresses is accepted.",
       "warn_xicmp_invalid_ips": "Not IP addresses, removed on save because Xray does not start with them: {0}",
+      "warn_xicmp_needs_ips": "The server address {0} is a domain, so at least one IP address is required here. Without it, every connection fails with Xray-core 26.9.30 and later.",
       "label_sudoku_ascii": "ASCII Mode",
       "hint_sudoku_ascii": "Controls byte appearance. `prefer_entropy` produces high-entropy output. `prefer_ascii` produces printable ASCII-like output.",
       "label_sudoku_padding_min": "Padding Min (%)",
@@ -1054,6 +1053,9 @@
     "ApplyChecks": {
       "error_ss_plain_cipher": "Shadowsocks in {tag}: Xray 26.7.11 and later do not start with the {method} encryption method. Choose another one.",
       "error_ss_plain_cipher_client": "Shadowsocks in {tag}: client {client} uses the {method} encryption method, which Xray does not accept for inbound clients. Remove the client and add it again with another method.",
+      "error_ss2022_key": "Shadowsocks in {tag}: Xray does not start with this password. For the {method} encryption method it must be a Base64 key of exactly {bytes} bytes.",
+      "error_ss2022_key_client": "Shadowsocks in {tag}: Xray does not start with the password of client {client}. For the {method} encryption method it must be a Base64 key of exactly {bytes} bytes. Remove the client and add it again with a new password.",
+      "error_ss2022_duplicate_email": "Shadowsocks in {tag}: more than one client has the email {client}. Xray 26.9.30 and later do not start with that. Upper and lower case count as the same, so each client needs its own email.",
       "error_vless_no_tls": "VLESS in {tag}: Xray does not start when the server address {address} is public and there is no TLS, REALITY or VLESS Encryption. Turn on TLS or REALITY in its transport settings. Without them, only private addresses and local names such as .lan are allowed.",
       "error_trojan_no_tls": "Trojan in {tag}: Xray does not start when the server address {address} is public and there is no TLS or REALITY. Turn on TLS or REALITY in its transport settings. Without them, only private addresses and local names such as .lan are allowed.",
       "error_link_ss_plain_cipher": "Shadowsocks server {tag} uses no encryption ({method}). Xray 26.7.11 and later do not support it, so the server cannot be used.",

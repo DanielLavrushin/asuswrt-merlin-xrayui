@@ -583,7 +583,7 @@
       "label_password": "Passwort",
       "label_email": "E-Mail",
       "hint_network": "Der unterstützte Netzwerkprotokolltyp. Wenn beispielsweise `tcp` angegeben ist, wird nur TCP-Verkehr verarbeitet. Der Standardwert ist `tcp`.",
-      "hint_method": "Die für diese eingehende Verbindung zu verwendende Verschlüsselungsmethode. Für Shadowsocks 2022-Protokolle (2022-blake3-*) erzeugt `openssl rand -base64 32` ein sicheres Passwort. Empfohlene Methoden: 2022-blake3-aes-128-gcm, 2022-blake3-aes-256-gcm, 2022-blake3-chacha20-poly1305",
+      "hint_method": "Die für diese eingehende Verbindung zu verwendende Verschlüsselungsmethode. Für Shadowsocks 2022-Protokolle (2022-blake3-*) erzeugt `openssl rand -base64 32` ein sicheres Passwort, für 2022-blake3-aes-128-gcm `openssl rand -base64 16`. Empfohlene Methoden: 2022-blake3-aes-128-gcm, 2022-blake3-aes-256-gcm, 2022-blake3-chacha20-poly1305",
       "hint_password": "Der Passwortparameter kann für den Server als Ganzes angegeben werden, aber auch im ClientObject für den jeweiligen Benutzer. Das Passwort auf Serverebene überschreibt nicht garantiert das clientspezifische Passwort.",
       "hint_email": "Die E-Mail des Benutzers, die verwendet wird, um den Verkehr verschiedener Benutzer für Protokolle oder Statistiken zu unterscheiden."
     },

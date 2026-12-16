@@ -1,5 +1,6 @@
 import { coreChecksOutboundTransportSecurity, coreSupports, coreUsesNarrowPrivateIps } from './CoreVersion';
 import { isShadowsocksPlainCipher, XrayProtocol } from './Options';
+import { duplicateSs2022Client, isSs2022KeyValid, ss2022KeyBytes } from './Shadowsocks2022';
 import { toSelector } from './BalancerStatus';
 
 // A setting the installed Xray refuses to start with. Apply stops and shows com.ApplyChecks.<key>, which names the inbound or outbound.
@@ -18,6 +19,7 @@ export class ApplyCheckError extends Error {
 interface ServerLike {
   address?: unknown;
   method?: string;
+  password?: string;
   email?: string;
   encryption?: string;
   users?: ServerLike[] | null;
@@ -138,13 +140,25 @@ const isPublicAddress = (address: string): boolean => {
   return !DOTLESS_DOMAIN.test(name) && !PRIVATE_DOMAINS.some((d) => name === d || name.endsWith(`.${d}`));
 };
 
+const ss2022InboundProblem = (tag: string, settings: SettingsLike): ApplyCheckError | undefined => {
+  const params = { tag, method: settings.method ?? '', bytes: String(ss2022KeyBytes(settings.method)) };
+  if (!isSs2022KeyValid(settings.method, settings.password)) return new ApplyCheckError('error_ss2022_key', params);
+
+  const clients = settings.clients ?? settings.users ?? [];
+  const badKey = clients.find((client) => !isSs2022KeyValid(settings.method, client.password));
+  if (badKey) return new ApplyCheckError('error_ss2022_key_client', { ...params, client: badKey.email ?? '' });
+
+  const duplicate = duplicateSs2022Client(clients);
+  return duplicate && new ApplyCheckError('error_ss2022_duplicate_email', { tag, client: duplicate.email ?? '' });
+};
+
 const shadowsocksProblem = (proxy: ProxyLike, inbound: boolean): ApplyCheckError | undefined => {
   const settings = proxy.settings as SettingsLike | undefined;
   if (proxy.protocol !== XrayProtocol.SHADOWSOCKS || !settings) return undefined;
   const tag = proxy.tag ?? proxy.protocol;
 
   if (inbound) {
-    if (settings.method?.startsWith('2022-blake3-')) return undefined;
+    if (ss2022KeyBytes(settings.method)) return ss2022InboundProblem(tag, settings);
     // "clients" replaces "users"; with either present Xray reads only the clients' methods, and has never accepted none/plain there.
     const users = settings.clients ?? settings.users;
     if (users) {
@@ -157,6 +171,9 @@ const shadowsocksProblem = (proxy: ProxyLike, inbound: boolean): ApplyCheckError
   const server = inbound || settings.address != null ? settings : settings.servers?.[0];
   if (!coreSupports('ssPlainCipher') && isShadowsocksPlainCipher(server?.method)) {
     return new ApplyCheckError('error_ss_plain_cipher', { tag, method: server?.method ?? '' });
+  }
+  if (!(server?.password ?? '').split(':').every((key) => isSs2022KeyValid(server?.method, key))) {
+    return new ApplyCheckError('error_ss2022_key', { tag, method: server?.method ?? '', bytes: String(ss2022KeyBytes(server?.method)) });
   }
   return undefined;
 };

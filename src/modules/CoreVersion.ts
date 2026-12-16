@@ -4,8 +4,6 @@ import vClean from 'version-clean';
 
 const UNKNOWN_CORE = '0.0.0';
 const coreVersion = ref(UNKNOWN_CORE);
-// XRAYUI_TESTED_CORE from the backend: the core this release was tested with and fresh installs get
-const testedCore = ref('');
 
 export function setCoreVersion(version?: string): void {
   if (!version) return;
@@ -16,21 +14,8 @@ export function getCoreVersion(): string {
   return coreVersion.value;
 }
 
-export function setTestedCore(version?: string): void {
-  if (!version) return;
-  testedCore.value = vClean(version) ?? testedCore.value;
-}
-
-export function getTestedCore(): string {
-  return testedCore.value;
-}
-
 function coreKnown(): boolean {
   return coreVersion.value !== UNKNOWN_CORE;
-}
-
-export function coreNewerThanTested(): boolean {
-  return coreKnown() && testedCore.value !== '' && vCompare(coreVersion.value, testedCore.value) > 0;
 }
 
 export function coreAtLeast(target: string): boolean {
@@ -68,6 +53,8 @@ const CORE_FEATURES = {
   tlsEchForceQuery: { until: '26.6.22' },
   ssUot: { until: '26.6.22' },
   wgDomainStrategy: { until: '26.9.30' },
+  ss2022DuplicateEmails: { until: '26.9.30' },
+  xicmpServerDomain: { until: '26.9.30' },
   tlsUseSystemCA: { since: '26.10.21' }
 } as const satisfies Record<string, CoreFeatureRule>;
 

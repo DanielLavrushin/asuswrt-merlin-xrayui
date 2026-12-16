@@ -23,6 +23,7 @@ All notable changes to XRAYUI are documented in this file.
 - When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
 - The window of the client **QR** button forgot a changed **Server Address**, such as a DDNS name, and went back to the WAN IP address each time it was opened.
+- The client **QR** button was also shown on VMess outbounds, where its link had no port.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))
 

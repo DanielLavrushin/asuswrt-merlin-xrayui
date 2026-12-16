@@ -48,9 +48,9 @@
 
 <script lang="ts">
   import engine from '@/modules/Engine';
-  import { XrayVlessClientObject } from '@/modules/ClientsObjects';
+  import { XrayVlessClientObject, visionAllowed } from '@/modules/ClientsObjects';
   import { XrayOptions } from '@/modules/Options';
-  import { defineComponent, ref } from 'vue';
+  import { computed, defineComponent, ref } from 'vue';
   import modal from '@main/Modal.vue';
   import Qr from './QrCodeClient.vue';
 
@@ -76,16 +76,10 @@
       const mode = ref(props.mode);
       newClient.value.id = engine.uuid();
       const modalQr = ref();
-      const flows = ref();
-
-      switch (mode.value) {
-        case 'outbound':
-          flows.value = ['xtls-rprx-vision', 'xtls-rprx-vision-udp443'];
-          break;
-        default:
-          flows.value = XrayOptions.clientFlowOptions;
-          break;
-      }
+      const flows = computed(() => {
+        if (mode.value === 'outbound') return ['xtls-rprx-vision', 'xtls-rprx-vision-udp443'];
+        return visionAllowed(props.proxy) ? XrayOptions.clientFlowOptions : [XrayOptions.clientFlowOptions[0]];
+      });
 
       const resetNewForm = () => {
         newClient.value.id = engine.uuid();
@@ -121,7 +115,7 @@
       const editClient = (client: XrayVlessClientObject, index: number) => {
         newClient.value.id = client.id;
         newClient.value.email = client.email;
-        newClient.value.flow = client.flow || XrayOptions.clientFlowOptions[0];
+        newClient.value.flow = client.flow && flows.value.includes(client.flow) ? client.flow : XrayOptions.clientFlowOptions[0];
         newClient.value.encryption = client.encryption;
         editingIndex.value = index;
         clients.value.splice(clients.value.indexOf(client), 1);

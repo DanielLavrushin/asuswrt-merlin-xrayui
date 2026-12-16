@@ -36,7 +36,7 @@
   import Modal from '@main/Modal.vue';
   import QrcodeVue from 'qrcode.vue';
   import { XrayStreamRealitySettingsObject, XrayStreamTlsSettingsObject } from '@/modules/CommonObjects';
-  import XrayOptions from '@/modules/Options';
+  import { visionAllowed } from '@/modules/ClientsObjects';
 
   interface Client {
     id?: string;
@@ -170,7 +170,7 @@
         };
 
         addQueryParam('security', security);
-        addQueryParam('flow', props.client.flow ?? XrayOptions.clientFlowOptions[1]);
+        if (props.client.flow && props.client.flow !== 'none' && visionAllowed(p)) addQueryParam('flow', props.client.flow);
         addQueryParam('type', p.streamSettings?.network || 'tcp');
 
         if (security === 'reality' && p.streamSettings?.realitySettings) {

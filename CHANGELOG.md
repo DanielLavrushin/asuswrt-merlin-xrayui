@@ -11,6 +11,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Changed
 
+- The **Xray Logs** window has both logs in tabs with search and filters, shows the newest entries first and can be paused. The error log gives the entries of one connection one colour, shows its device and lists the causes of an error line by line. An entry that no routing rule matched is marked **default** instead of **direct**.
 - Shadowsocks 2022 passwords that are too long are replaced with the key Xray made from them before, because Xray 26.9.30 and later do not start with them. Devices that use the old password keep working. The page shows unapplied changes until the next **Apply**, and servers from a **Subscription URL** are converted when Xray starts. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - **Apply** stops with a message when a Shadowsocks 2022 password is too short. With Xray 26.9.30 and later it also stops when two clients of such an inbound have the same email, because Xray does not start with that. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))

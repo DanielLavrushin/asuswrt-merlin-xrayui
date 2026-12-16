@@ -74,11 +74,10 @@ When you’re ready to commit your changes, click **Apply**. XRAY UI will:
 
 ## Logs Section
 
-![logs section](../.vuepress/public/images/interface/20250730000542.png)
-View X‑RAY logs by selecting Access or Error and clicking View Logs.
+The **view logs** button in the **Xray Logs** section opens the access and error logs of Xray. The window is described in [Xray Logs](logs).
 
 > [!info]
-> This section only appears if logging is enabled in **General Settings**.
+> This section only appears if logging is enabled in **General options**.
 
 ## Update module and version check
 

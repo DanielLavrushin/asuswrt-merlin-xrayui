@@ -30,7 +30,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Security
 
-- **hide sensitive data** left the **IP Addresses** of the **xicmp** finalmask readable, as well as domains and addresses in **xdns** and **udphop** finalmasks written by hand. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- **hide sensitive data** left the **IP Addresses** of the **xicmp** finalmask readable, as well as domains and addresses in **xdns** and **udphop** finalmasks written by hand. IPv6 addresses that contain an IPv4 address or an interface name also stayed readable, for example in routing rules. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 
 ## [0.71.0] - 2026-11-04
 

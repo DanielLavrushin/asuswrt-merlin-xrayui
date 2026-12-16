@@ -198,6 +198,31 @@ describe('hideSensitiveData', () => {
     expect(masked.routing.rules[0].source).toEqual(['192.168.50.20', '*************']);
   });
 
+  it.each([
+    '2001:db8::7',
+    '2001:db8::7/128',
+    '2001:db8::7%eth0',
+    '::ffff:203.0.113.4',
+    '::ffff:203.0.113.4/128',
+    '::203.0.113.4',
+    '64:ff9b::203.0.113.4',
+    '::2:3:4:5:6:7:8',
+    '2001:db8:3:4:5:6:7::'
+  ])('masks the public IPv6 address %s', (address) => {
+    const masked = hideSensitiveData({ routing: { rules: [{ ip: [address], outboundTag: 'direct' }] } }) as any;
+
+    expect(masked.routing.rules[0].ip).toEqual(['*'.repeat(address.length)]);
+  });
+
+  it.each(['::', '::1', '::1/128', '::/0', 'fe80::1%eth0', 'fd00::7', '::ffff:192.168.1.1', '::ffff:127.0.0.1', '2001:db8::/32', '::ffff:0:0/96', '64:ff9b::/96'])(
+    'keeps the local address or range %s',
+    (address) => {
+      const masked = hideSensitiveData({ routing: { rules: [{ ip: [address], outboundTag: 'direct' }] } }) as any;
+
+      expect(masked.routing.rules[0].ip).toEqual([address]);
+    }
+  );
+
   it('never rewrites field names, even when a secret matches one', () => {
     const masked = hideSensitiveData({ outbounds: [{ protocol: 'trojan', settings: { servers: [{ address: '198.51.100.9', port: 443, password: 'password' }] } }] }) as any;
 

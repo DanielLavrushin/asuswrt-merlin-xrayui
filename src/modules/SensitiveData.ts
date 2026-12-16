@@ -63,8 +63,11 @@ const IP_FIELDS = new Set(['hosts', 'ip', 'ips', 'listen', 'remotedns', 'remotei
 
 const SHARE_LINK = String.raw`\b(?:vless|vmess|trojan|ss|ssr|socks[45]?|hysteria2?|hy2|tuic|wireguard|wg|anytls)://\S+|\b[a-z][a-z0-9+.-]*://[^\s/?#@]*@\S+`;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const SINGLE_IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}(?:\/32)?|[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?:\/128)?)$/i;
-const LOCAL_ADDRESS = /^(?:localhost|(?:127|10)\.\d|192\.168\.\d|172\.(?:1[6-9]|2\d|3[01])\.\d|169\.254\.\d|0\.0\.0\.0|::|f[cd][0-9a-f]{2}:|fe80:)/i;
+const IPV4 = String.raw`\d{1,3}(?:\.\d{1,3}){3}`;
+const IPV6 = String.raw`[0-9a-f]{0,4}(?:(?::[0-9a-f]{0,4}){2,8}|(?::[0-9a-f]{0,4}){1,6}:${IPV4})(?:%[^\s/]+)?`;
+const SINGLE_IP = new RegExp(String.raw`^(?:${IPV4}(?:/32)?|${IPV6}(?:/128)?)$`, 'i');
+const LOCAL_ADDRESS =
+  /^(?:localhost|(?:::(?:ffff:)?)?(?:(?:127|10)\.\d|192\.168\.\d|172\.(?:1[6-9]|2\d|3[01])\.\d|169\.254\.\d|0\.0\.0\.0)|::1?(?:[/%]|$)|f[cd][0-9a-f]{2}:|fe80:)/i;
 const MIN_ECHO_LENGTH = 8;
 
 const stars = (text: string) => '*'.repeat(text.length);

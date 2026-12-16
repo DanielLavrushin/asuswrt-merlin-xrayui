@@ -26,7 +26,7 @@ const hopInterval = (value: unknown): number | string | undefined => {
   return /^\d+-\d+$/.test(range) && range.split('-').every((bound) => Number(bound) >= 5) ? range : undefined;
 };
 
-const splitList = (value: unknown): string[] =>
+export const splitList = (value: unknown): string[] =>
   (Array.isArray(value) ? value : String(value ?? '').split(','))
     .map((v) => String(v).trim())
     .filter((v) => v !== '');

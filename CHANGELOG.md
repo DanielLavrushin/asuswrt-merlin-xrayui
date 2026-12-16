@@ -2,6 +2,7 @@
 
 ## [0.72.0] - 2026-12-16
 
+- ADDED: WireGuard outbounds have **Target strategy** and **Remote DNS** on Xray-core 26.9.30 and newer. These cores ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. **Apply** moves the saved value to **Target strategy**. If 0.71.0 already saved the outbound on such a core, the value is lost and has to be selected again. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
 - FIXED: Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work. Auto-fallback could keep switching between such servers. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - FIXED: A VMess outbound with a **Subscription URL** moved to the first VMess server in the subscription when Xray started. In the **Auto-fallback pool**, a VMess outbound could switch to a server that another outbound already used. The server address inside VMess links was not read. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - FIXED: Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))

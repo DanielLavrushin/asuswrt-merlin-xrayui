@@ -77,6 +77,16 @@ describe('buildClientConfig', () => {
     expect(JSON.stringify(config)).not.toMatch(/cert|ECH_SERVER_KEYS/);
   });
 
+  it.each([
+    ['reality', { realitySettings: { privateKey: 'SERVER_KEY' } }],
+    ['tls', { tlsSettings: { echServerKeys: 'SERVER_KEY', certificates: [{ key: ['SERVER_KEY'], certificate: ['CERT'] }] } }]
+  ])('leaves out the XHTTP download settings with %s keys', (security, keys) => {
+    const extra = { xPaddingBytes: '200-900', downloadSettings: { address: 'd.example.com', security, ...keys } };
+    const { outbound } = build({ protocol: 'vless', settings: {}, streamSettings: { network: 'xhttp', security: 'tls', tlsSettings: tls, xhttpSettings: { path: '/x', extra } } }, { id: ID });
+
+    expect(outbound.streamSettings.xhttpSettings).toEqual({ path: '/x', extra: { xPaddingBytes: '200-900' } });
+  });
+
   it('leaves out the flow of a client added in the page without one', () => {
     const { outbound } = build({ protocol: 'vless', settings: { clients: [] }, streamSettings: { network: 'tcp', security: 'reality', realitySettings: reality } }, { id: ID, flow: 'none' });
 

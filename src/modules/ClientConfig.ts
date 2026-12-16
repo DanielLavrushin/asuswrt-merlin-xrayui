@@ -1,6 +1,7 @@
 import engine from './Engine';
 import { visionAllowed } from './ClientsObjects';
 import { XrayStreamSettingsObject } from './CommonObjects';
+import { XrayStreamHttpSettingsObject } from './TransportObjects';
 import { XrayObject } from './XrayConfig';
 
 export interface SharedClient {
@@ -38,6 +39,12 @@ export const shadowsocksUser = (inbound: SharedInbound, client: SharedClient): {
   return { method, password: serverPassword ? `${serverPassword}:${password}` : password };
 };
 
+export function clientXhttpSettings(xhttp: XrayStreamHttpSettingsObject): XrayStreamHttpSettingsObject {
+  const settings = XrayStreamHttpSettingsObject.fromPlain(JSON.parse(JSON.stringify(xhttp)) as object);
+  delete settings.extra?.downloadSettings;
+  return settings;
+}
+
 function clientSettings(inbound: SharedInbound, client: SharedClient, address: string): object {
   const server = { address, port: Number.parseInt(String(inbound.port), 10) };
   switch (inbound.protocol) {
@@ -61,7 +68,7 @@ function clientStreamSettings(stream: XrayStreamSettingsObject, client: SharedCl
     tcpSettings,
     kcpSettings,
     wsSettings,
-    xhttpSettings,
+    xhttpSettings: xhttpSettings && clientXhttpSettings(xhttpSettings),
     grpcSettings,
     httpupgradeSettings,
     hysteriaSettings: { version: 2, auth: client.auth },

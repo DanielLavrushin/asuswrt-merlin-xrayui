@@ -1,19 +1,13 @@
-import { SharedClient, SharedInbound } from './ClientConfig';
+import { clientXhttpSettings, SharedClient, SharedInbound } from './ClientConfig';
 import { visionAllowed } from './ClientsObjects';
 import { XrayStreamSettingsObject } from './CommonObjects';
-import { splitList, XhttpConfigError, XrayStreamHttpSettingsObject } from './TransportObjects';
+import { splitList, XrayStreamHttpSettingsObject } from './TransportObjects';
 
 type LinkParams = Record<string, string | undefined>;
 
 function xhttpExtra(xhttp?: XrayStreamHttpSettingsObject): string | undefined {
-  const copy = JSON.parse(JSON.stringify(xhttp ?? {})) as object;
-  try {
-    const extra = XrayStreamHttpSettingsObject.fromPlain(copy).extra?.normalize();
-    return extra && JSON.stringify(extra);
-  } catch (error) {
-    if (!(error instanceof XhttpConfigError)) throw error;
-    return undefined;
-  }
+  const extra = xhttp && clientXhttpSettings(xhttp).extra?.normalize();
+  return extra && JSON.stringify(extra);
 }
 
 function transportParams(stream: XrayStreamSettingsObject): LinkParams {

@@ -55,12 +55,13 @@ describe('buildShareLink', () => {
     expect(link(hydrate('vless', { network: 'tcp', security: 'reality', realitySettings: {} }))).toBe(`vless://${ID}@${ADDRESS}:443?security=reality&type=tcp&fp=firefox#in`);
   });
 
-  it('still gives a link while the XHTTP download settings are ones that Apply refuses', () => {
-    const downloadSettings = { address: 'd.example.com', xhttpSettings: { mode: 'stream-up', extra: { uplinkHTTPMethod: 'GET' } } };
-    const url = link(hydrate('vless', { network: 'xhttp', xhttpSettings: { path: '/x', extra: { downloadSettings } }, ...tls }));
+  it('leaves out the XHTTP download settings, which can hold server keys', () => {
+    const downloadSettings = { address: 'd.example.com', security: 'reality', realitySettings: { privateKey: 'PRIVATE' } };
+    const extra = (url: string) => new URL(url).searchParams.get('extra');
+    const build = (settings: object) => link(hydrate('vless', { network: 'xhttp', xhttpSettings: { path: '/x', extra: { downloadSettings, ...settings } }, ...tls }));
 
-    expect(url).toContain('path=%2Fx');
-    expect(url).not.toContain('extra=');
+    expect(extra(build({}))).toBeNull();
+    expect(JSON.parse(extra(build({ xPaddingBytes: '200-900' }))!)).toEqual({ xPaddingBytes: '200-900' });
   });
 
   it('follows the selected security when settings of the other one remain', () => {

@@ -1,6 +1,6 @@
 import { coreChecksOutboundTransportSecurity, coreSupports, coreUsesNarrowPrivateIps } from './CoreVersion';
 import { isShadowsocksPlainCipher, XrayProtocol } from './Options';
-import { isSs2022KeyValid, ss2022KeyBytes } from './Shadowsocks2022';
+import { duplicateSs2022Client, isSs2022KeyValid, ss2022KeyBytes } from './Shadowsocks2022';
 import { toSelector } from './BalancerStatus';
 
 // A setting the installed Xray refuses to start with. Apply stops and shows com.ApplyChecks.<key>, which names the inbound or outbound.
@@ -148,10 +148,7 @@ const ss2022InboundProblem = (tag: string, settings: SettingsLike): ApplyCheckEr
   const badKey = clients.find((client) => !isSs2022KeyValid(settings.method, client.password));
   if (badKey) return new ApplyCheckError('error_ss2022_key_client', { ...params, client: badKey.email ?? '' });
 
-  const relay = !!clients[0]?.address;
-  if (relay || coreSupports('ss2022DuplicateEmails')) return undefined;
-  const emails = clients.map((client) => client.email?.toLowerCase());
-  const duplicate = clients.find((client, i) => client.email && emails.indexOf(emails[i]) < i);
+  const duplicate = duplicateSs2022Client(clients);
   return duplicate && new ApplyCheckError('error_ss2022_duplicate_email', { tag, client: duplicate.email ?? '' });
 };
 

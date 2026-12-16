@@ -50,7 +50,7 @@
   import { XrayShadowsocksClientObject } from '@/modules/ClientsObjects';
   import { defineComponent, ref, computed, watch } from 'vue';
   import engine from '@/modules/Engine';
-  import { ss2022KeyBytes } from '@/modules/Shadowsocks2022';
+  import { duplicateSs2022Client, ss2022KeyBytes } from '@/modules/Shadowsocks2022';
   import Qr from './QrCodeClient.vue';
 
   export default defineComponent({
@@ -87,7 +87,7 @@
           alert('Password is required');
           return;
         }
-        if (this.is2022MultiUser && this.clients.some((c) => c.email?.toLowerCase() === client.email.toLowerCase())) {
+        if (this.is2022MultiUser && duplicateSs2022Client([...this.clients, client]) === client) {
           alert(this.$t('com.ApplyChecks.error_ss2022_duplicate_email', { tag: this.proxy?.tag ?? '', client: client.email }));
           return;
         }

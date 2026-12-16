@@ -1,3 +1,5 @@
+import { coreSupports } from './CoreVersion';
+
 const KEY_BYTES: Record<string, number> = {
   '2022-blake3-aes-128-gcm': 16,
   '2022-blake3-aes-256-gcm': 32,
@@ -62,4 +64,10 @@ export const shortenSs2022Key = <T extends string | undefined>(method: string | 
 export const isSs2022KeyValid = (method: string | undefined, key = ''): boolean => {
   const size = ss2022KeyBytes(method);
   return !size || (decodeKey(key)?.length ?? new Blob([key]).size) === size;
+};
+
+export const duplicateSs2022Client = <T extends { email?: string; address?: unknown }>(clients: T[]): T | undefined => {
+  if (clients[0]?.address || coreSupports('ss2022DuplicateEmails')) return undefined;
+  const emails = clients.map((client) => client.email?.toLowerCase());
+  return clients.find((client, i) => client.email && emails.indexOf(emails[i]) < i);
 };

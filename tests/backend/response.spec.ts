@@ -128,6 +128,7 @@ const SS2022_LINKS: [string, string][] = [
   [ssLink('2022-blake3-aes-128-gcm', 'plain text, longer than a key'), 'plain text, longer than a key'],
   [ssLink('aes-256-gcm', ssKey(48)), ssKey(48)]
 ];
+const SS2022_SERVER = { address: 'node.example', port: 8388, method: '2022-blake3-aes-128-gcm' };
 const BIG_GEODATA =Array.from({ length: 9000 }, (_, i) => `domain:list-${i}.example.net`).join('\n');
 const BIG_CONFIG_RAW = JSON.stringify({
   log: { loglevel: 'warning' },
@@ -356,6 +357,22 @@ const scenarios: Record<string, Scenario> = {
   'large failover pool': { steps: ['pool_ops'], env: POOL_ENV, files: { pool: POOL } },
   'vmess failover pool': { steps: ['pool_hostports'], env: { RS_POOL_ADDRESS: vmessLink(VMESS_OTHER, 'base64', 2) }, files: { pool: VMESS_POOL.join('\n') + '\n' } },
   'shadowsocks 2022 links': { steps: ['parse_passwords'], env: EXTERNAL, files: { pool: SS2022_LINKS.map(([link]) => link).join('\n') + '\n' } },
+  'shadowsocks 2022 keys in JSON subscriptions': {
+    steps: ['subs'],
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({
+        inbounds: [],
+        outbounds: ['servers', 'short', 'vless'].map((tag) => ({ tag, protocol: tag === 'vless' ? tag : 'shadowsocks', surl: 'https://sub.example/ss' }))
+      }),
+      'sub/ss': JSON.stringify({
+        outbounds: [
+          { tag: 'servers', protocol: 'shadowsocks', settings: { servers: [{ ...SS2022_SERVER, password: `${ssKey(32)}:${ssKey(16)}` }] } },
+          { tag: 'short', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: ssKey(32) } },
+          { tag: 'vless', protocol: 'vless', settings: { address: 'node.example', port: 443, id: 'x' } }
+        ]
+      })
+    }
+  },
   'trojan links without security': { steps: ['parse_links'], files: { pool: TROJAN_LINKS.join('\n') + '\n' } },
   'vmess subscription picked by its server': {
     steps: ['subs'],
@@ -994,6 +1011,14 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
   it('shortens the keys of shadowsocks 2022 links that Xray 26.9.30 and later refuse (#472)', async () => {
     const r = await get('shadowsocks 2022 links');
     expect(r.events).toEqual(SS2022_LINKS.map(([, password]) => password));
+  });
+
+  it('shortens them in JSON subscriptions as well (#472)', async () => {
+    const r = await get('shadowsocks 2022 keys in JSON subscriptions');
+    const [servers, short, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
+    expect(servers.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssKey(16)}` }] });
+    expect(short.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16) });
+    expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });
   });
 
   describe('jq_update_file', () => {

@@ -97,6 +97,7 @@ process_subscriptions() {
                 (.outbounds // [])
                 | (if ($t != "") then (map(select(.tag==$t)) | first) else null end)
                   // (map(select(.protocol==$p)) | first)' "$dec_file")
+            rep=$(subscription_ss2022_outbound "$rep")
         else
             rep=$(subscription_pick_from_list "$tag" "$proto" "$dec_file" "$hp")
         fi
@@ -684,6 +685,19 @@ subscription_ss2022_password() {
         esac
     done
     printf '%s' "$out"
+}
+
+subscription_ss2022_outbound() {
+    local server='(if .settings.servers then .settings.servers[0] else .settings end)'
+    local method password
+    method=$(printf '%s' "$1" | jq -r "select(.protocol == \"shadowsocks\") | $server.method // empty")
+    if [ -z "$method" ]; then
+        printf '%s' "$1"
+        return 0
+    fi
+    password=$(printf '%s' "$1" | jq -r "$server.password // empty")
+    password=$(subscription_ss2022_password "$method" "$password")
+    printf '%s' "$1" | jq -c --arg password "$password" "$server.password = \$password"
 }
 
 subscription_parse_shadowsocks() {

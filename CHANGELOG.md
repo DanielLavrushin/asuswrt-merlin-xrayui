@@ -6,8 +6,8 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Added
 
-- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
 - **download JSON** in the window of the client **QR** button saves a complete configuration file for that client, to run Xray-core on a computer without copying each setting by hand. It works for VLESS, VMess, Shadowsocks and Hysteria clients.
+- **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so domain names did not resolve through a WireGuard server that only gives access to a private network. The next **Apply** moves the saved value to **Target strategy**, unless 0.71.0 has already removed it. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469))
 
 ### Changed
 

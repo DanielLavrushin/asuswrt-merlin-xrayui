@@ -353,7 +353,7 @@
     :deep(h1),
     :deep(h2),
     :deep(h3) {
-      display: inline-block;
+      width: fit-content;
       margin: 0 0 10px 0;
       padding: 3px 10px;
       font-size: 12px;

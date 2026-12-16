@@ -462,7 +462,7 @@ Then select the balancer tag from the dropdown. Rules with a balancer target sho
 Enable logs: General Options → Logs → **Access logs**, level `info` or `debug`.
 
 ```bash
-tail -f /tmp/log/xray_access.log
+tail -f /opt/share/xrayui/logs/xray_access.log
 ```
 
 > [!note]

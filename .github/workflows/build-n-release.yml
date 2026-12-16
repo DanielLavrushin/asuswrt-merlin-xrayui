@@ -88,11 +88,19 @@ jobs:
           ./build.sh
           tar -czf ./../../../xrayui-datbuilder.tar.gz -C ../dist .
 
-      - name: Read Changelog (Latest Version Only)
+      - name: Read Changelog (This Version, or Unreleased for a pre-release)
         id: read_changelog
+        env:
+          XRAYUI_VERSION: ${{ github.event.inputs.version }}
+          PRERELEASE: ${{ github.event.inputs.prerelease }}
         run: |
-          echo "Extracting latest changelog entry..."
-          CHANGELOG=$(awk '/^## \[/{if (found++) exit} found {print}' CHANGELOG.md)
+          section() { awk -v h="## [$1]" '/^## \[/{on = index($0, h) == 1} on' CHANGELOG.md; }
+          CHANGELOG=$(section "$XRAYUI_VERSION")
+          if [ -z "$CHANGELOG" ] && [ "$PRERELEASE" = "true" ]; then CHANGELOG=$(section Unreleased); fi
+          if [ -z "$CHANGELOG" ]; then
+            echo "::error::CHANGELOG.md has no section for $XRAYUI_VERSION. Rename [Unreleased] to it first."
+            exit 1
+          fi
           echo "changelog<<EOF" >> $GITHUB_ENV
           echo "$CHANGELOG" >> $GITHUB_ENV
           echo "" >> $GITHUB_ENV

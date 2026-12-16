@@ -10,6 +10,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Changed
 
+- A fresh install gets Xray-core 26.11.9, the version this release was tested with. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - Xray 26.9.30 and later start only when Shadowsocks 2022 passwords have the exact length the encryption method needs. The next **Apply** replaces a longer password with the key Xray made from it before, so devices that use the old password keep working. **Apply** stops with a message when a password is too short, or when two clients of such an inbound have the same email, which Xray also refuses. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The hints of the XHTTP padding, session and sequence settings say that they must be the same on the server and the client. ([#473](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/473))

@@ -1,5 +1,5 @@
 {
-  "tag": "v26.9.9",
+  "tag": "v26.11.9",
   "structs": {
     "APIConfig": {
       "file": "api.go",
@@ -130,6 +130,7 @@
         "enableParallelQuery",
         "hosts",
         "queryStrategy",
+        "script",
         "serveExpiredTTL",
         "serveStale",
         "servers",
@@ -182,6 +183,13 @@
         "poolSize"
       ]
     },
+    "Filter": {
+      "file": "transport_finalmask.go",
+      "keys": [
+        "allowedSourceIPs",
+        "blockedSourceIPs"
+      ]
+    },
     "FinalMask": {
       "file": "transport_finalmask.go",
       "keys": [
@@ -230,7 +238,9 @@
       "keys": [
         "action",
         "blockDelay",
+        "delay",
         "ip",
+        "logLevel",
         "network",
         "port"
       ]
@@ -441,7 +451,7 @@
         "access",
         "dnsLog",
         "error",
-        "loglevel",
+        "logLevel",
         "maskAddress"
       ]
     },
@@ -457,6 +467,51 @@
       "keys": [
         "settings",
         "type"
+      ]
+    },
+    "MasqueClientConfig": {
+      "file": "masque.go",
+      "keys": [
+        "address",
+        "port",
+        "remoteDNS"
+      ]
+    },
+    "MasqueConfig": {
+      "file": "transport_method.go",
+      "keys": [
+        "headers",
+        "host",
+        "pass",
+        "path",
+        "user",
+        "warp",
+        "xmux"
+      ]
+    },
+    "MasqueServerConfig": {
+      "file": "masque.go",
+      "keys": [
+        "address",
+        "clients",
+        "mtu",
+        "users"
+      ]
+    },
+    "MasqueUserConfig": {
+      "file": "masque.go",
+      "keys": [
+        "email",
+        "level",
+        "pass"
+      ]
+    },
+    "MasqueWarpConfig": {
+      "file": "transport_method.go",
+      "keys": [
+        "address",
+        "privateKey",
+        "publicKey"
       ]
     },
     "Masquerade": {
@@ -506,6 +561,7 @@
         "expectIPs",
         "expectedIPs",
         "finalQuery",
+        "id",
         "port",
         "queryStrategy",
         "serveExpiredTTL",
@@ -526,6 +582,7 @@
         "expectIPs",
         "expectedIPs",
         "finalQuery",
+        "id",
         "port",
         "queryStrategy",
         "serveExpiredTTL",
@@ -559,7 +616,8 @@
       "file": "transport_finalmask.go",
       "keys": [
         "noise",
-        "reset"
+        "reset",
+        "script"
       ]
     },
     "ObservatoryConfig": {
@@ -702,7 +760,8 @@
       "keys": [
         "balancers",
         "domainStrategy",
-        "rules"
+        "rules",
+        "script"
       ]
     },
     "RouterRule": {
@@ -845,6 +904,7 @@
       "keys": [
         "downloadSettings",
         "extra",
+        "h2Params",
         "headers",
         "host",
         "mode",
@@ -891,6 +951,7 @@
         "httpupgradeSettings",
         "hysteriaSettings",
         "kcpSettings",
+        "masqueSettings",
         "method",
         "network",
         "port",
@@ -902,6 +963,7 @@
         "tcpSettings",
         "tlsSettings",
         "wsSettings",
+        "xdriveSettings",
         "xhttpSettings"
       ]
     },
@@ -982,6 +1044,7 @@
         "pinnedPeerCertSha256",
         "rejectUnknownSni",
         "serverName",
+        "useSystemCA",
         "verifyPeerCertByName"
       ]
     },
@@ -1040,7 +1103,9 @@
       "file": "tun.go",
       "keys": [
         "autoOutboundsInterface",
+        "autoSystemDnsToGateway",
         "autoSystemRoutingTable",
+        "autoSystemWfpBlockLeak",
         "desc",
         "dns",
         "gateway",
@@ -1055,8 +1120,7 @@
         "interval",
         "mode",
         "remoteIPs",
-        "remotePorts",
-        "sockopt"
+        "remotePorts"
       ]
     },
     "UDPItem": {
@@ -1205,7 +1269,6 @@
       "keys": [
         "IsClient",
         "address",
-        "domainStrategy",
         "mtu",
         "noKernelTun",
         "peers",
@@ -1226,6 +1289,61 @@
         "publicKey"
       ]
     },
+    "XDNS": {
+      "file": "transport_finalmask.go",
+      "keys": [
+        "domains",
+        "extraPoll",
+        "resolvers"
+      ]
+    },
+    "XDNSDomain": {
+      "file": "transport_finalmask.go",
+      "keys": [
+        "edns0",
+        "labelLimit",
+        "lenLimit",
+        "names",
+        "types"
+      ]
+    },
+    "XDNSResolver": {
+      "file": "transport_finalmask.go",
+      "keys": [
+        "addrs",
+        "quicConfig",
+        "tlsConfig",
+        "worker"
+      ]
+    },
+    "XDriveConfig": {
+      "file": "transport_method.go",
+      "keys": [
+        "concurrency",
+        "eagerWindowMs",
+        "flushIntervalMs",
+        "holeTimeoutMs",
+        "maxPollIntervalMs",
+        "pollIntervalMs",
+        "remoteFolder",
+        "s3",
+        "secrets",
+        "segmentBytes",
+        "service",
+        "sessionTtlSeconds",
+        "template",
+        "xmux"
+      ]
+    },
+    "XDriveS3Config": {
+      "file": "transport_method.go",
+      "keys": [
+        "bucket",
+        "endpoint",
+        "pathStyle",
+        "region"
+      ]
+    },
     "XMC": {
       "file": "transport_finalmask.go",
       "keys": [
@@ -1241,14 +1359,6 @@
         "texturesValue",
         "username",
         "uuid"
-      ]
-    },
-    "Xdns": {
-      "file": "transport_finalmask.go",
-      "keys": [
-        "domain",
-        "domains",
-        "resolvers"
       ]
     },
     "Xicmp": {
@@ -1321,6 +1431,7 @@
         "dokodemo-door": "DokodemoConfig",
         "http": "HTTPServerConfig",
         "hysteria": "HysteriaServerConfig",
+        "masque": "MasqueServerConfig",
         "mixed": "SocksServerConfig",
         "shadowsocks": "ShadowsocksServerConfig",
         "socks": "SocksServerConfig",
@@ -1345,6 +1456,7 @@
         "http": "HTTPClientConfig",
         "hysteria": "HysteriaClientConfig",
         "loopback": "LoopbackConfig",
+        "masque": "MasqueClientConfig",
         "shadowsocks": "ShadowsocksClientConfig",
         "socks": "SocksClientConfig",
         "trojan": "TrojanClientConfig",
@@ -1378,6 +1490,7 @@
       "idKey": "type",
       "configKey": "settings",
       "entries": {
+        "filter": "Filter",
         "fragment": "FragmentMask",
         "header-custom": "HeaderCustomTCP",
         "sudoku": "Sudoku",
@@ -1389,6 +1502,7 @@
       "idKey": "type",
       "configKey": "settings",
       "entries": {
+        "filter": "Filter",
         "header-custom": "HeaderCustomUDP",
         "mkcp-legacy": "MkcpLegacy",
         "noise": "NoiseMask",
@@ -1396,7 +1510,7 @@
         "salamander": "Salamander",
         "sudoku": "Sudoku",
         "udphop": "UDPHop",
-        "xdns": "Xdns",
+        "xdns": "XDNS",
         "xicmp": "Xicmp"
       }
     }
@@ -1529,6 +1643,17 @@
         "block"
       ]
     },
+    "FreedomFinalRuleConfig.Build.switch strings.ToLower(c.LogLevel)": {
+      "file": "freedom.go",
+      "values": [
+        "",
+        "debug",
+        "error",
+        "info",
+        "none",
+        "warning"
+      ]
+    },
     "HeaderCustomUDP.Build.switch c.Mode": {
       "file": "transport_finalmask.go",
       "values": [
@@ -1544,6 +1669,14 @@
         "error",
         "info",
         "none"
+      ]
+    },
+    "MasqueConfig.Build.switch strings.ToLower(k)": {
+      "file": "transport_method.go",
+      "values": [
+        "authorization",
+        "capsule-protocol",
+        "host"
       ]
     },
     "MkcpLegacy.Build.switch strings.ToLower(c.Header)": {
@@ -1618,6 +1751,16 @@
         "base64",
         "hex",
         "str"
+      ]
+    },
+    "QuicParamsConfig.Build.switch config.Congestion": {
+      "file": "transport_finalmask.go",
+      "values": [
+        "",
+        "bbr",
+        "brutal",
+        "force-brutal",
+        "reno"
       ]
     },
     "Realm.Build.switch u.Scheme": {
@@ -1754,16 +1897,6 @@
         "queryInHeader"
       ]
     },
-    "StreamConfig.Build.switch c.FinalMask.QuicParams.Congestion": {
-      "file": "transport_internet.go",
-      "values": [
-        "",
-        "bbr",
-        "brutal",
-        "force-brutal",
-        "reno"
-      ]
-    },
     "StreamConfig.Build.switch strings.ToLower(c.Security)": {
       "file": "transport_internet.go",
       "values": [
@@ -1792,6 +1925,7 @@
         "httpupgrade",
         "hysteria",
         "kcp",
+        "masque",
         "mkcp",
         "quic",
         "raw",
@@ -1799,7 +1933,16 @@
         "tcp",
         "websocket",
         "ws",
+        "xdrive",
         "xhttp"
+      ]
+    },
+    "TunConfig.Build.switch runtime.GOOS": {
+      "file": "tun.go",
+      "values": [
+        "freebsd",
+        "linux",
+        "windows"
       ]
     },
     "UDPHop.Build.switch strings.ToLower(mode)": {
@@ -1841,15 +1984,34 @@
         "chacha20-poly1305"
       ]
     },
-    "WireGuardConfig.Build.switch strings.ToLower(c.DomainStrategy)": {
-      "file": "wireguard.go",
+    "XDNS.Build.switch u.Scheme": {
+      "file": "transport_finalmask.go",
       "values": [
-        "",
-        "forceip",
-        "forceipv4",
-        "forceipv4v6",
-        "forceipv6",
-        "forceipv6v4"
+        "https",
+        "tcp",
+        "udp"
+      ]
+    },
+    "XDriveConfig.Build.switch c.Service": {
+      "file": "transport_method.go",
+      "values": [
+        "Google Drive",
+        "google-drive",
+        "local",
+        "s3",
+        "template"
+      ]
+    },
+    "buildNoiseSegment.switch key": {
+      "file": "transport_finalmask.go",
+      "values": [
+        "b",
+        "c",
+        "n",
+        "r",
+        "rc",
+        "rd",
+        "t"
       ]
     },
     "cipherFromString.switch strings.ToLower(c)": {

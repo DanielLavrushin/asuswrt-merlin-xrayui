@@ -158,6 +158,22 @@ pool_ops() {
     ev "by address: $(failover_find_replacement "$pool" "$RS_POOL_ADDRESS")"
 }
 
+parse_links() {
+    while IFS= read -r line; do
+        ev "$(subscription_parse_link_to_outbound "$line" | jq -c '.streamSettings | [.network, .security, .tlsSettings.serverName]')"
+    done <"$RS_STATE/pool"
+}
+
+pool_hostports() {
+    pool=$(cat "$RS_STATE/pool")
+    active=$(sed -n 1p "$RS_STATE/pool")
+    while IFS= read -r line; do
+        ev "hostport: $(failover_link_hostport "$line")"
+    done <"$RS_STATE/pool"
+    ev "order: $(failover_order_candidates "$pool" "$active" "" "$(failover_link_hostport "$active")" | tr '\n' ' ')"
+    ev "by address: $(failover_find_replacement "$pool" "$RS_POOL_ADDRESS")"
+}
+
 update_file() {
     jq_update_file "$XRAY_CONFIG_FILE" "$RS_FILTER"
     ev "jq_update_file rc=$?"

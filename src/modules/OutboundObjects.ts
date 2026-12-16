@@ -17,6 +17,9 @@ import {
 import { plainToInstance } from 'class-transformer';
 import { XrayVlessClientObject, XrayVmessClientObject } from './ClientsObjects';
 import { coreSupports } from './CoreVersion';
+import { XrayProtocol } from './Options';
+import { splitList } from './TransportObjects';
+import { isIPAddress } from './validators';
 
 export interface SubPoolMetadata {
   enabled: boolean;
@@ -25,8 +28,10 @@ export interface SubPoolMetadata {
 }
 
 export class XrayOutboundObject<TProxy extends IProtocolType> {
+  static readonly targetStrategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6', 'UseIPv4v6', 'UseIPv6v4', 'ForceIP', 'ForceIPv4', 'ForceIPv6', 'ForceIPv4v6', 'ForceIPv6v4'];
   public protocol!: string;
   public sendThrough? = '0.0.0.0';
+  public targetStrategy? = 'AsIs';
   public tag?: string;
   public surl?: string;
   public subPool?: SubPoolMetadata;
@@ -47,6 +52,8 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
   };
 
   normalize = (): this | undefined => {
+    migrateWireguardStrategy(this);
+    this.targetStrategy = !this.targetStrategy || this.targetStrategy === 'AsIs' ? undefined : this.targetStrategy;
     this.sendThrough = this.sendThrough === '0.0.0.0' ? undefined : this.sendThrough;
     this.tag = this.tag === '' ? undefined : this.tag;
     if (this.subPool && !this.subPool.enabled) {
@@ -183,16 +190,29 @@ export class XrayWireguardOutboundObject implements IProtocolType {
   public mtu = 1420;
   public reserved?: number[];
   public noKernelTun?: boolean;
-
-  public domainStrategy? = 'ForceIP';
+  public domainStrategy?: string;
+  public remoteDNS?: string[];
 
   normalize = (): this | undefined => {
     this.noKernelTun = this.noKernelTun ? true : undefined;
-    this.domainStrategy = coreSupports('wgDomainStrategy') ? this.domainStrategy : undefined;
+    const remoteDNS = splitList(this.remoteDNS).filter(isIPAddress);
+    this.remoteDNS = remoteDNS.length > 0 ? remoteDNS : undefined;
     // Xray-core 26.6.22 removed `workers`; configs saved by older XRAYUI versions still carry it.
     delete (this as { workers?: number }).workers;
     return this;
   };
+}
+
+export function migrateWireguardStrategy(outbound: XrayOutboundObject<IProtocolType>): void {
+  if (outbound.protocol !== XrayProtocol.WIREGUARD || !outbound.settings) return;
+
+  const settings = outbound.settings as XrayWireguardOutboundObject;
+  if (coreSupports('wgDomainStrategy')) {
+    settings.domainStrategy ??= 'ForceIP';
+    return;
+  }
+  if (settings.domainStrategy && (outbound.targetStrategy || 'AsIs') === 'AsIs') outbound.targetStrategy = settings.domainStrategy;
+  settings.domainStrategy = undefined;
 }
 
 export class XrayLoopbackOutboundObject implements IProtocolType {

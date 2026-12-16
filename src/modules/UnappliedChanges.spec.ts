@@ -92,6 +92,28 @@ describe('unapplied changes', () => {
     expect(engine.hasUnappliedChanges(config)).toBe(false);
   });
 
+  const ss2022 = '2022-blake3-aes-128-gcm';
+  const key = (bytes: number) => Buffer.alloc(bytes, 7).toString('base64');
+  it.each([
+    ['inbound', 'inbounds', { method: ss2022, password: key(32), clients: [] }],
+    ['inbound with the method in capitals', 'inbounds', { method: ss2022.toUpperCase(), password: key(32), clients: [] }],
+    ['client', 'inbounds', { method: ss2022, password: key(16), clients: [{ email: 'phone', password: key(32) }] }],
+    ['outbound', 'outbounds', { servers: [{ address: '10.0.0.4', port: 8388, method: ss2022, password: `${key(16)}:${key(32)}` }] }]
+  ] as const)('reports a Shadowsocks 2022 key of an %s that is too long until it is applied', async (_name, list, settings) => {
+    const saved = diskConfig[list];
+    try {
+      diskConfig[list] = [...saved, { tag: 'ss', port: 8388, protocol: 'shadowsocks', settings }];
+      config = (await engine.loadXrayConfig())!;
+      expect(engine.hasUnappliedChanges(config)).toBe(true);
+
+      diskConfig[list] = JSON.parse(JSON.stringify(engine.prepareServerConfig(config)))[list];
+      config = (await engine.loadXrayConfig())!;
+      expect(engine.hasUnappliedChanges(config)).toBe(false);
+    } finally {
+      diskConfig[list] = saved;
+    }
+  });
+
   it('reports an imported configuration until it is applied', async () => {
     const imported = plainToInstance(XrayObject, JSON.parse(JSON.stringify(diskConfig)));
     imported.outbounds.pop();

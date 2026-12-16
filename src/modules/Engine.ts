@@ -47,6 +47,7 @@ import {
   XrayBurstObservatoryPingConfigObject
 } from './CommonObjects';
 import { plainToInstance } from 'class-transformer';
+import { hasLongSs2022Key } from './Shadowsocks2022';
 import {
   XrayDokodemoDoorInboundObject,
   XrayHttpInboundObject,
@@ -237,7 +238,6 @@ export class EngineResponseConfig {
     ui_version: string;
     core_version: string;
     core_error?: string;
-    tested_core?: string;
     profile: string;
     profiles: string[];
     backups: string[];
@@ -330,7 +330,7 @@ export class Engine {
   public xrayConfig: XrayObject = xrayConfig;
   private loadedPool: Record<string, { active?: string; settings: string; stream: string }> = {};
   private appliedConfigJson?: string;
-  private appliedBaseline?: { coreVersion: string; json: string };
+  private appliedBaseline?: { coreVersion: string; json?: string };
   public unloadConfirmed = false;
   public mode = 'server';
   private readonly zero_uuid = '10000000-1000-4000-8000-100000000000';
@@ -615,8 +615,9 @@ export class Engine {
     try {
       const coreVersion = getCoreVersion();
       if (this.appliedBaseline?.coreVersion !== coreVersion) {
-        const applied = this.hydrateConfig(plainToInstance(XrayObject, JSON.parse(this.appliedConfigJson)));
-        this.appliedBaseline = { coreVersion, json: stableStringify(this.prepareServerConfig(applied)) };
+        const raw = JSON.parse(this.appliedConfigJson);
+        const applied = this.hydrateConfig(plainToInstance(XrayObject, raw));
+        this.appliedBaseline = { coreVersion, json: hasLongSs2022Key(raw) ? undefined : stableStringify(this.prepareServerConfig(applied)) };
       }
       return stableStringify(this.prepareServerConfig(config)) !== this.appliedBaseline.json;
     } catch (error) {

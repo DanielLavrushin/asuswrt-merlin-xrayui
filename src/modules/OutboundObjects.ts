@@ -11,6 +11,7 @@ import {
   XrayNoiseObject,
   XrayShadowsocksServerObject,
   XrayPeerObject,
+  XraySockoptObject,
   XrayVlessServerObject,
   isObjectEmpty
 } from './CommonObjects';
@@ -18,6 +19,7 @@ import { plainToInstance } from 'class-transformer';
 import { XrayVlessClientObject, XrayVmessClientObject } from './ClientsObjects';
 import { coreSupports } from './CoreVersion';
 import { XrayProtocol } from './Options';
+import { shortenSs2022Key } from './Shadowsocks2022';
 import { splitList } from './TransportObjects';
 import { isIPAddress } from './validators';
 
@@ -161,8 +163,12 @@ export class XrayShadowsocksOutboundObject implements IProtocolType {
 
   normalize = (): this | undefined => {
     // Xray-core 26.6.22 removed `uot`: from each server, and from settings itself in the short form (`address`, `port`, … without `servers`).
-    [this as { uot?: boolean }, ...this.servers].forEach((target) => {
+    [this as { uot?: boolean; method?: string; password?: string }, ...this.servers].forEach((target) => {
       target.uot = target.uot && coreSupports('ssUot') ? true : undefined;
+      target.password = target.password
+        ?.split(':')
+        .map((key) => shortenSs2022Key(target.method, key))
+        .join(':');
     });
     return this;
   };
@@ -211,8 +217,16 @@ export function migrateWireguardStrategy(outbound: XrayOutboundObject<IProtocolT
     settings.domainStrategy ??= 'ForceIP';
     return;
   }
-  if (settings.domainStrategy && (outbound.targetStrategy || 'AsIs') === 'AsIs') outbound.targetStrategy = settings.domainStrategy;
+  const strategy = settings.domainStrategy;
   settings.domainStrategy = undefined;
+  if (!strategy) return;
+
+  if ((outbound.targetStrategy || 'AsIs') === 'AsIs') outbound.targetStrategy = strategy;
+  if (strategy === 'ForceIP') return;
+
+  outbound.streamSettings ??= new XrayStreamSettingsObject();
+  const sockopt = (outbound.streamSettings.sockopt ??= new XraySockoptObject());
+  if ((sockopt.domainStrategy || 'AsIs') === 'AsIs') sockopt.domainStrategy = strategy.replace('Force', 'Use');
 }
 
 export class XrayLoopbackOutboundObject implements IProtocolType {

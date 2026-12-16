@@ -518,7 +518,7 @@ export class XrayUdpHopMaskObject {
   normalize = (): this => {
     // core refuses an empty mode, so the mask always keeps one
     this.mode = splitList(this.mode).join(',') || XrayUdpHopMaskObject.defaultMode;
-    this.interval = hopInterval(this.interval);
+    this.interval = hopInterval(this.interval) ?? 30;
     const remoteIPs = splitList(this.remoteIPs);
     this.remoteIPs = remoteIPs.length > 0 ? remoteIPs : undefined;
     this.remotePorts = String(this.remotePorts ?? '').trim() || undefined;

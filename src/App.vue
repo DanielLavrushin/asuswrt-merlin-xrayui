@@ -16,7 +16,7 @@
   import MainForm from './components/MainForm.vue';
 
   import engine, { EngineResponseConfig, SubmitActions } from '@modules/Engine';
-  import { setCoreVersion, setTestedCore } from '@modules/CoreVersion';
+  import { setCoreVersion } from '@modules/CoreVersion';
   import { XrayProtocol } from '@modules/CommonObjects';
   import { XrayTunInboundObject } from '@modules/InboundObjects';
   import xrayConfig from '@modules/XrayConfig';
@@ -52,7 +52,6 @@
               const response = await engine.getXrayResponse();
               if (response?.xray?.core_version) {
                 setCoreVersion(response.xray.core_version);
-                setTestedCore(response.xray.tested_core);
                 uiResponse.value = response;
                 break;
               }

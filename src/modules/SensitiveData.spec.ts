@@ -63,7 +63,11 @@ const fullConfig = {
         finalmask: {
           udp: [
             { type: 'mkcp-legacy', settings: { header: 'dns', value: 'tunnel.example.org' } },
-            { type: 'xdns', settings: { domain: 't.example.org' } }
+            { type: 'xdns', settings: { domain: 't.example.org' } },
+            { type: 'xdns', settings: { domains: ['t.example.org'], resolvers: ['t.example.org+udp://203.0.113.3:53'] } },
+            { type: 'xdns', settings: { domains: [{ names: ['t.example.org'] }], resolvers: [{ addrs: ['203.0.113.3'], type: 'udp' }] } },
+            { type: 'xicmp', settings: { ips: ['203.0.113.4'] } },
+            { type: 'udphop', settings: { remoteIPs: ['203.0.113.5'], remotePorts: '20000-30000' } }
           ]
         }
       }
@@ -145,6 +149,12 @@ describe('hideSensitiveData', () => {
       'outbounds[4].streamSettings.kcpSettings.seed',
       'outbounds[4].streamSettings.finalmask.udp[0].settings.value',
       'outbounds[4].streamSettings.finalmask.udp[1].settings.domain',
+      'outbounds[4].streamSettings.finalmask.udp[2].settings.domains[0]',
+      'outbounds[4].streamSettings.finalmask.udp[2].settings.resolvers[0]',
+      'outbounds[4].streamSettings.finalmask.udp[3].settings.domains[0].names[0]',
+      'outbounds[4].streamSettings.finalmask.udp[3].settings.resolvers[0].addrs[0]',
+      'outbounds[4].streamSettings.finalmask.udp[4].settings.ips[0]',
+      'outbounds[4].streamSettings.finalmask.udp[5].settings.remoteIPs[0]',
       'dns.clientIp',
       'dns.servers[0].address',
       'dns.servers[0].clientIP',
@@ -159,6 +169,8 @@ describe('hideSensitiveData', () => {
       ['outbounds[1].streamSettings.hysteriaSettings.masquerade.type', 'proxy'],
       ['outbounds[2].streamSettings.tlsSettings.fingerprint', 'chrome'],
       ['outbounds[4].streamSettings.finalmask.udp[0].settings.header', 'dns'],
+      ['outbounds[4].streamSettings.finalmask.udp[3].settings.resolvers[0].type', 'udp'],
+      ['outbounds[4].streamSettings.finalmask.udp[5].settings.remotePorts', '20000-30000'],
       ['dns.servers[0].domains[0]', 'geosite:cn'],
       ['routing.rules[0].domain[0]', 'geosite:netflix'],
       ['reverse.bridges[0].tag', 'bridge']

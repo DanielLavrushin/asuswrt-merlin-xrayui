@@ -667,7 +667,7 @@
       "label_password": "密码",
       "label_email": "邮箱",
       "hint_network": "支持的网络协议类型。例如，指定为 `tcp` 时，仅处理 TCP 流量。默认值为 `tcp`。",
-      "hint_method": "此入站连接使用的加密方法。对于 Shadowsocks 2022 协议（2022-blake3-*），使用 `openssl rand -base64 32` 生成安全密码。推荐方法：2022-blake3-aes-128-gcm、2022-blake3-aes-256-gcm、2022-blake3-chacha20-poly1305",
+      "hint_method": "此入站连接使用的加密方法。对于 Shadowsocks 2022 协议（2022-blake3-*），使用 `openssl rand -base64 32` 生成安全密码；2022-blake3-aes-128-gcm 使用 `openssl rand -base64 16`。推荐方法：2022-blake3-aes-128-gcm、2022-blake3-aes-256-gcm、2022-blake3-chacha20-poly1305",
       "hint_password": "密码参数可以为整个服务器指定，也可以在 ClientObject 中为特定用户指定。服务器级密码不保证覆盖客户端特定密码。",
       "hint_email": "用户的邮箱，用于在日志或统计中区分不同用户的流量。"
     },
@@ -958,6 +958,7 @@
       "label_xicmp_ips": "IP 地址",
       "hint_xicmp_ips": "以逗号分隔的 IP 地址，不支持 CIDR 范围。在出站中，ICMP 发往这些地址而不是服务器地址；当服务器地址为域名时必须填写。在入站中，仅接受来自这些地址的 ICMP。",
       "warn_xicmp_invalid_ips": "以下不是 IP 地址，保存时将被删除，因为 Xray 无法使用它们启动：{0}",
+      "warn_xicmp_needs_ips": "服务器地址 {0} 是域名，因此此处至少需要填写一个 IP 地址。否则 Xray-core 26.9.30 及更高版本无法建立任何连接。",
       "label_sudoku_ascii": "ASCII 模式",
       "hint_sudoku_ascii": "控制字节外观。`prefer_entropy` 产生高熵输出。`prefer_ascii` 产生类似可打印 ASCII 的输出。",
       "label_sudoku_padding_min": "最小填充 (%)",
@@ -1042,6 +1043,9 @@
     "ApplyChecks": {
       "error_ss_plain_cipher": "{tag} 的 Shadowsocks：Xray 26.7.11 及更高版本无法使用 {method} 加密方法启动。请选择其他方法。",
       "error_ss_plain_cipher_client": "{tag} 的 Shadowsocks：客户端 {client} 使用 {method} 加密方法，Xray 不接受入站客户端使用该方法。请删除该客户端，并使用其他方法重新添加。",
+      "error_ss2022_key": "{tag} 的 Shadowsocks：Xray 无法使用此密码启动。{method} 加密方法要求密码为长度恰好 {bytes} 字节的 Base64 密钥。",
+      "error_ss2022_key_client": "{tag} 的 Shadowsocks：Xray 无法使用客户端 {client} 的密码启动。{method} 加密方法要求密码为长度恰好 {bytes} 字节的 Base64 密钥。请删除该客户端，并使用新密码重新添加。",
+      "error_ss2022_duplicate_email": "{tag} 的 Shadowsocks：多个客户端使用邮箱 {client}。Xray 26.9.30 及更高版本在这种情况下无法启动。邮箱不区分大小写，因此每个客户端都需要使用不同的邮箱。",
       "error_vless_no_tls": "{tag} 的 VLESS：服务器地址 {address} 为公网地址且未设置 TLS、REALITY 或 VLESS Encryption 时，Xray 无法启动。请在其传输设置中启用 TLS 或 REALITY。只有私有地址和本地名称（如 .lan）可以不使用它们。",
       "error_trojan_no_tls": "{tag} 的 Trojan：服务器地址 {address} 为公网地址且未设置 TLS 或 REALITY 时，Xray 无法启动。请在其传输设置中启用 TLS 或 REALITY。只有私有地址和本地名称（如 .lan）可以不使用它们。",
       "error_link_ss_plain_cipher": "Shadowsocks 服务器 {tag} 未使用加密（{method}）。Xray 26.7.11 及更高版本不支持，因此无法使用该服务器。",

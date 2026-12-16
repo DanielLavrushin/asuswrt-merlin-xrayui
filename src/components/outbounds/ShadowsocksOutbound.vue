@@ -54,8 +54,8 @@
           </th>
           <td>
             <select class="input_option" v-model="proxy.settings.servers[0].method">
-              <option v-for="(opt, index) in encryptions" :key="index" :value="opt.e">
-                {{ opt.e }}
+              <option v-for="(opt, index) in encryptions" :key="index" :value="opt">
+                {{ opt }}
               </option>
             </select>
             <span class="hint-color">required</span>
@@ -94,6 +94,7 @@
   import { XrayShadowsocksOutboundObject } from '@/modules/OutboundObjects';
   import { isShadowsocksPlainCipher, XrayProtocol } from '@/modules/Options';
   import { coreSupports } from '@/modules/CoreVersion';
+  import { ss2022KeyBytes } from '@/modules/Shadowsocks2022';
   import Hint from '@main/Hint.vue';
 
   export default defineComponent({
@@ -110,26 +111,26 @@
         props.proxy ?? new XrayOutboundObject<XrayShadowsocksOutboundObject>(XrayProtocol.SHADOWSOCKS, new XrayShadowsocksOutboundObject())
       );
       const ciphers = [
-        { e: '2022-blake3-aes-128-gcm', l: 16 },
-        { e: '2022-blake3-aes-256-gcm', l: 32 },
-        { e: '2022-blake3-chacha20-poly1305', l: 32 },
-        { e: 'aes-256-gcm', l: 32 },
-        { e: 'aes-128-gcm', l: 16 },
-        { e: 'chacha20-ietf-poly1305', l: 32 },
-        { e: 'none', l: 0 },
-        { e: 'plain', l: 0 }
+        '2022-blake3-aes-128-gcm',
+        '2022-blake3-aes-256-gcm',
+        '2022-blake3-chacha20-poly1305',
+        'aes-256-gcm',
+        'aes-128-gcm',
+        'chacha20-ietf-poly1305',
+        'none',
+        'plain'
       ];
       const plainCipherRemoved = computed(() => !coreSupports('ssPlainCipher') && isShadowsocksPlainCipher(proxy.value.settings?.servers[0].method));
       // A removed cipher the outbound already uses stays listed, so the select shows it next to the warning instead of going blank.
       const encryptions = computed(() =>
-        ciphers.filter((c) => !isShadowsocksPlainCipher(c.e) || coreSupports('ssPlainCipher') || c.e === proxy.value.settings?.servers[0].method)
+        ciphers.filter((c) => !isShadowsocksPlainCipher(c) || coreSupports('ssPlainCipher') || c === proxy.value.settings?.servers[0].method)
       );
       const uotSupported = computed(() => coreSupports('ssUot'));
 
       const generate_password = () => {
         if (proxy.value.settings) {
-          const selectedEnc = ciphers.find((e) => e.e === proxy.value.settings?.servers[0].method);
-          proxy.value.settings.servers[0].password = engine.generateRandomBase64(selectedEnc?.l);
+          const server = proxy.value.settings.servers[0];
+          server.password = engine.generateRandomBase64(ss2022KeyBytes(server.method));
         }
       };
 

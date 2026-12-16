@@ -48,8 +48,9 @@
 <script lang="ts">
   import { XrayOptions } from '@/modules/Options';
   import { XrayShadowsocksClientObject } from '@/modules/ClientsObjects';
-  import { defineComponent, ref, computed } from 'vue';
+  import { defineComponent, ref, computed, watch } from 'vue';
   import engine from '@/modules/Engine';
+  import { ss2022KeyBytes } from '@/modules/Shadowsocks2022';
   import Qr from './QrCodeClient.vue';
 
   export default defineComponent({
@@ -59,11 +60,11 @@
     },
     methods: {
       regenerate() {
-        this.newClient.password = engine.generateRandomBase64();
+        this.newClient.password = engine.generateRandomBase64(this.keyBytes);
       },
 
       resetNewForm() {
-        this.newClient.password = engine.generateRandomBase64();
+        this.regenerate();
         this.newClient.email = '';
         this.newClient.method = 'aes-256-gcm';
       },
@@ -86,6 +87,10 @@
           alert('Password is required');
           return;
         }
+        if (this.is2022MultiUser && this.clients.some((c) => c.email?.toLowerCase() === client.email.toLowerCase())) {
+          alert(this.$t('com.ApplyChecks.error_ss2022_duplicate_email', { tag: this.proxy?.tag ?? '', client: client.email }));
+          return;
+        }
         this.clients.push(client);
         this.resetNewForm();
       }
@@ -101,12 +106,10 @@
     setup(props) {
       const clients = ref<XrayShadowsocksClientObject[]>(props.clients ?? []);
       const newClient = ref<XrayShadowsocksClientObject>(new XrayShadowsocksClientObject());
-      newClient.value.password = engine.generateRandomBase64();
+      const keyBytes = computed(() => ss2022KeyBytes(props.proxy?.settings?.method));
+      watch(keyBytes, (bytes) => (newClient.value.password = engine.generateRandomBase64(bytes)), { immediate: true });
 
-      const is2022MultiUser = computed(() => {
-        const serverMethod = props.proxy?.settings?.method;
-        return serverMethod?.startsWith('2022-blake3-') ?? false;
-      });
+      const is2022MultiUser = computed(() => keyBytes.value !== undefined);
 
       const clientEncryptions = computed(() => {
         return XrayOptions.encryptionOptions.filter((method) => !method.startsWith('2022-blake3-'));
@@ -116,6 +119,7 @@
         encryptions: clientEncryptions,
         clients,
         newClient,
+        keyBytes,
         proxy: props.proxy,
         is2022MultiUser
       };

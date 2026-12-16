@@ -74,7 +74,9 @@ describe('WireGuard outbound name resolution', () => {
   const apply = (settings: Record<string, unknown>, outbound: Record<string, unknown> = {}) => {
     const disk = { inbounds: [], outbounds: [{ tag: 'wg-out', protocol: XrayProtocol.WIREGUARD, settings: wireguardSettings(settings), ...outbound }] };
     const loaded = engine.hydrateConfig(plainToInstance(XrayObject, disk));
-    const written = JSON.parse(JSON.stringify(engine.prepareServerConfig(loaded))) as { outbounds: { targetStrategy?: string; settings: Record<string, unknown> }[] };
+    const written = JSON.parse(JSON.stringify(engine.prepareServerConfig(loaded))) as {
+      outbounds: { targetStrategy?: string; settings: Record<string, unknown>; streamSettings?: { sockopt?: Record<string, unknown> } }[];
+    };
     return written.outbounds[0];
   };
 
@@ -84,6 +86,26 @@ describe('WireGuard outbound name resolution', () => {
 
     expect(written.targetStrategy).toBe('ForceIPv4');
     expect(written.settings).not.toHaveProperty('domainStrategy');
+  });
+
+  it.each([
+    ['ForceIPv4', 'UseIPv4'],
+    ['ForceIPv6', 'UseIPv6'],
+    ['ForceIPv4v6', 'UseIPv4v6'],
+    ['ForceIPv6v4', 'UseIPv6v4'],
+    ['ForceIP', undefined]
+  ])('keeps the address family of the server for domainStrategy %s', (saved, expected) => {
+    setCoreVersion('26.11.9');
+
+    expect(apply({ domainStrategy: saved }).streamSettings?.sockopt?.domainStrategy).toBe(expected);
+  });
+
+  it('keeps a sockopt domainStrategy that is already set, and the other sockopt settings', () => {
+    setCoreVersion('26.11.9');
+    const sockopt = (value: object) => apply({ domainStrategy: 'ForceIPv4' }, { streamSettings: { sockopt: value } }).streamSettings?.sockopt;
+
+    expect(sockopt({ domainStrategy: 'UseIPv6' })).toEqual({ domainStrategy: 'UseIPv6' });
+    expect(sockopt({ mark: 255 })).toEqual({ mark: 255, domainStrategy: 'UseIPv4' });
   });
 
   it('keeps a targetStrategy that is already set', () => {
@@ -109,6 +131,7 @@ describe('WireGuard outbound name resolution', () => {
 
     expect(written.settings.domainStrategy).toBe(expected);
     expect(written).not.toHaveProperty('targetStrategy');
+    expect(written.streamSettings?.sockopt).toBeUndefined();
   });
 
   it('leaves the domainStrategy of other protocols alone', () => {

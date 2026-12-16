@@ -66,6 +66,7 @@
   import { XrayShadowsocksInboundObject } from '@/modules/InboundObjects';
   import Hint from '@main/Hint.vue';
   import engine from '@/modules/Engine';
+  import { ss2022KeyBytes } from '@/modules/Shadowsocks2022';
 
   export default defineComponent({
     name: 'ShadowsocksInbound',
@@ -84,7 +85,7 @@
 
       const generate_password = () => {
         if (inbound.value.settings) {
-          inbound.value.settings.password = engine.generateRandomBase64();
+          inbound.value.settings.password = engine.generateRandomBase64(ss2022KeyBytes(inbound.value.settings.method));
         }
       };
       return {

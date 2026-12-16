@@ -24,6 +24,7 @@ import {
   XrayQuicParamsObject,
   XrayQuicParamsUdpHopObject,
   XrayStreamHysteriaSettingsObject,
+  XrayUdpHopMaskObject,
   XrayUdpHopObject
 } from './TransportObjects';
 import { setCoreVersion } from './CoreVersion';
@@ -705,6 +706,22 @@ describe('TransportObjects', () => {
       expect(json.tcp).toBeDefined();
       expect(json.udp.length).toBe(1);
       expect(json.tcp.length).toBe(1);
+    });
+  });
+
+  describe('XrayUdpHopMaskObject', () => {
+    it.each([
+      [undefined, 30],
+      ['', 30],
+      [30, 30],
+      [3, 30],
+      ['0-30', 30],
+      [60, 60],
+      ['5-10', '5-10']
+    ])('writes interval %p as %p, since core 26.9.9 has no default', (interval, expected) => {
+      const hop = new XrayUdpHopMaskObject();
+      hop.interval = interval;
+      expect(hop.normalize().interval).toBe(expected);
     });
   });
 

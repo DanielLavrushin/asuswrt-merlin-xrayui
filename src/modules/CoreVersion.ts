@@ -68,6 +68,8 @@ const CORE_FEATURES = {
   tlsEchForceQuery: { until: '26.6.22' },
   ssUot: { until: '26.6.22' },
   wgDomainStrategy: { until: '26.9.30' },
+  ss2022DuplicateEmails: { until: '26.9.30' },
+  xicmpServerDomain: { until: '26.9.30' },
   tlsUseSystemCA: { since: '26.10.21' }
 } as const satisfies Record<string, CoreFeatureRule>;
 

@@ -15,6 +15,7 @@ import { plainToInstance } from 'class-transformer';
 import { normalizeIPAddress } from './validators';
 import { XrayProtocol } from './Options';
 import { coreSupports, tunUsesUppercaseMtu } from './CoreVersion';
+import { shortenSs2022Key } from './Shadowsocks2022';
 
 export class XrayInboundObject<TProxy extends IProtocolType> {
   public protocol!: string;
@@ -127,8 +128,10 @@ export class XrayShadowsocksInboundObject implements IProtocolType {
     if (is2022Method) {
       // Keep the server method for 2022 ciphers, clear client methods
       // Server password is REQUIRED for 2022 multi-user mode
+      this.password = shortenSs2022Key(this.method, this.password);
       this.clients.forEach((client) => {
         client.method = undefined;
+        client.password = shortenSs2022Key(this.method, client.password);
       });
     } else {
       // For non-2022 methods, use default normalization

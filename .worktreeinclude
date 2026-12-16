@@ -1,2 +1,4 @@
 .claude/settings.json
 .claude/settings.local.json
+.env
+.codegraph/codegraph.db

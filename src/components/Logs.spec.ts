@@ -51,7 +51,7 @@ describe('Logs.vue', () => {
     get.mockResolvedValue({ data: 'line' });
     const wrapper = await open();
 
-    expect(get).toHaveBeenCalledWith('/ext/xrayui/xray_access_partial.cab', { responseType: 'text', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+    expect(get).toHaveBeenCalledWith('/ext/xrayui/xray_access_partial.cab', { responseType: 'text', timeout: 10000, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
     await wrapper.find('select').setValue('/ext/xrayui/xray_error_partial.cab');
     await jest.advanceTimersByTimeAsync(3000);
     expect(get).toHaveBeenLastCalledWith('/ext/xrayui/xray_error_partial.cab', expect.anything());

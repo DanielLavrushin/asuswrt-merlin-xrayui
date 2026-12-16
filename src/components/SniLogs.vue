@@ -702,7 +702,7 @@
   // ─── Service Controls ─────────────────────────────────────────
   const fetchLogs = async () => {
     try {
-      const response = await engine.getWebData<string>('b4sni', { responseType: 'text' });
+      const response = await engine.getWebData<string>('b4sni', { responseType: 'text', timeout: 10000 });
       logsContent.value = response.data;
     } catch (error) {
       console.error('Error fetching SNI logs:', error);

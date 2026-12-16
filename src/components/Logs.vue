@@ -258,7 +258,7 @@
     await engine.submit(SubmitActions.fetchXrayLogs);
     await new Promise((resolve) => setTimeout(resolve, 2000));
     try {
-      const response = await axios.get<string>(file.value, { responseType: 'text', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+      const response = await axios.get<string>(file.value, { responseType: 'text', timeout: 10000, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
       if (follow.value) logsContent.value = response.data ?? '';
     } catch (error) {
       console.error('Error fetching logs:', error);

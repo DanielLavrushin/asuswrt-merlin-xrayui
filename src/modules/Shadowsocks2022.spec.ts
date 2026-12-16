@@ -110,4 +110,16 @@ describe('Shadowsocks 2022 on Apply', () => {
 
     expect(verdict(twoClients(method, first, second))).toBe(expected);
   });
+
+  it('lets relay destinations share an email, but still checks their keys', () => {
+    setCoreVersion('26.11.9');
+    const relay = (lastKey: string) =>
+      inbound(AES128, key(16), [
+        { email: 'relay', password: key(16, 1), address: '192.0.2.1', port: 1000 },
+        { email: 'relay', password: lastKey, address: '192.0.2.2', port: 1000 }
+      ]);
+
+    expect(verdict(relay(key(16, 2)))).toBe('ok');
+    expect(verdict(relay(key(8)))).toBe('error_ss2022_key_client');
+  });
 });

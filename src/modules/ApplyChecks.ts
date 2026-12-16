@@ -148,7 +148,8 @@ const ss2022InboundProblem = (tag: string, settings: SettingsLike): ApplyCheckEr
   const badKey = clients.find((client) => !isSs2022KeyValid(settings.method, client.password));
   if (badKey) return new ApplyCheckError('error_ss2022_key_client', { ...params, client: badKey.email ?? '' });
 
-  if (coreSupports('ss2022DuplicateEmails')) return undefined;
+  const relay = !!clients[0]?.address;
+  if (relay || coreSupports('ss2022DuplicateEmails')) return undefined;
   const emails = clients.map((client) => client.email?.toLowerCase());
   const duplicate = clients.find((client, i) => client.email && emails.indexOf(emails[i]) < i);
   return duplicate && new ApplyCheckError('error_ss2022_duplicate_email', { tag, client: duplicate.email ?? '' });

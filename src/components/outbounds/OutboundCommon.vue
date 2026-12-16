@@ -78,6 +78,8 @@
   import { ApplyCheckError } from '@modules/ApplyChecks';
   import { useI18n } from 'vue-i18n';
 
+  const isVmessUri = (link: string): boolean => link.startsWith('vmess://') && link.includes('@');
+
   export default defineComponent({
     name: 'OutboundCommon',
     components: { Hint },
@@ -106,6 +108,7 @@
         const coll = ui.value.xray?.subscriptions?.protocols?.[proxy.value.protocol];
         if (coll) {
           return coll
+            .filter((x) => !isVmessUri(x))
             .map((x) => {
               try {
                 return new XrayParsedUrlObject(x);

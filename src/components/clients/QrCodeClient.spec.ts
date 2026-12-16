@@ -9,16 +9,17 @@ jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 const WAN_IP = '203.0.113.7';
 const ModalStub = defineComponent({ name: 'Modal', setup: () => ({ show: jest.fn() }), template: '<div><slot /></div>' });
 
-const open = (settings: object = { decryption: 'none' }, transport: object = { network: 'tcp' }) => {
+const mountWindow = (settings: object = { decryption: 'none' }, transport: object = { network: 'tcp' }, stubs: object = { QrcodeVue: true }) => {
   const proxy = { protocol: 'vless', port: 443, tag: 'my-inbound', settings, streamSettings: { ...transport, security: 'reality', realitySettings: { serverNames: ['a.example'] } } };
   const wrapper = mount(QrCodeClient as any, {
     props: { proxy, client: { id: 'my-id' } },
-    global: { mocks: { $t: (key: string) => key }, stubs: { modal: ModalStub, QrcodeVue: true } }
+    global: { mocks: { $t: (key: string) => key }, stubs: { modal: ModalStub, ...stubs } }
   });
   const vm = wrapper.vm as unknown as { showQrCode: () => void; customAddress: string; link: string; downloadConfig: () => void };
   vm.showQrCode();
-  return vm;
+  return { wrapper, vm };
 };
+const open = (...args: Parameters<typeof mountWindow>) => mountWindow(...args).vm;
 
 describe('QrCodeClient', () => {
   beforeEach(() => {
@@ -45,6 +46,18 @@ describe('QrCodeClient', () => {
 
     window.xray.router.wan_ip = '203.0.113.99';
     expect(open().customAddress).toBe('203.0.113.99');
+  });
+
+  it.each([
+    ['a link that fits only at the lowest error correction', 2000, 1],
+    ['a link that no QR code can hold', 4000, 0]
+  ])('still shows the link for %s', async (_label, length, codes) => {
+    const { wrapper, vm } = mountWindow(undefined, { network: 'ws', wsSettings: { path: '/' + 'a'.repeat(length) } }, {});
+    await nextTick();
+
+    expect(vm.link.length).toBeGreaterThan(length);
+    expect(wrapper.findAll('svg')).toHaveLength(codes);
+    expect(wrapper.find('textarea').element.value).toBe(vm.link);
   });
 
   describe('download', () => {

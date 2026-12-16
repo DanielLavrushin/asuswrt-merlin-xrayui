@@ -2,7 +2,7 @@
   <button @click.prevent="showQrCode" class="button_gen button_gen_small">QR</button>
   <modal ref="modalQr" title="QR Code">
     <div style="display: flex; flex-direction: column; align-items: center; gap: 15px">
-      <qrcode-vue :value="link" :size="350" level="H" render-as="svg" />
+      <qrcode-vue v-if="link.length < 2900" :value="link" :size="350" :level="link.length < 1200 ? 'H' : 'L'" render-as="svg" />
       <table class="FormTable" style="width: 100%; margin-top: 10px">
         <tbody>
           <tr>
@@ -44,8 +44,8 @@
   import { useI18n } from 'vue-i18n';
   import Modal from '@main/Modal.vue';
   import QrcodeVue from 'qrcode.vue';
-  import { visionAllowed } from '@/modules/ClientsObjects';
   import { buildClientConfig, shadowsocksUser, SharedClient, SharedInbound, usesVlessEncryption } from '@/modules/ClientConfig';
+  import { buildShareLink } from '@/modules/ShareLink';
   import engine from '@/modules/Engine';
   import { XhttpConfigError } from '@/modules/TransportObjects';
 
@@ -135,37 +135,7 @@
           return `hy2://${encodeURIComponent(auth)}@${address}:${p.port}${qs}#${encodeURIComponent(remark)}`;
         }
 
-        // Handle VLESS/VMESS protocols
-        const serverAddress = `${address}:${p.port}`;
-        const security = p.streamSettings?.realitySettings ? 'reality' : p.streamSettings?.tlsSettings ? 'tls' : 'none';
-        const queryParams = Array<{ key: string; value: string }>();
-
-        const addQueryParam = (key: string, value: string) => {
-          queryParams.push({ key, value });
-        };
-
-        addQueryParam('security', security);
-        if (props.client.flow && props.client.flow !== 'none' && visionAllowed(p)) addQueryParam('flow', props.client.flow);
-        addQueryParam('type', p.streamSettings?.network || 'tcp');
-
-        if (security === 'reality' && p.streamSettings?.realitySettings) {
-          addQueryParam('sni', p.streamSettings.realitySettings.serverNames?.[0]!);
-          addQueryParam('pbk', p.streamSettings.realitySettings.publicKey!);
-          addQueryParam('sid', p.streamSettings.realitySettings.shortIds?.[0]!);
-          addQueryParam('fp', p.streamSettings.realitySettings.fingerprint || 'firefox');
-          addQueryParam('spx', p.streamSettings.realitySettings.spiderX ?? '');
-        } else if (security === 'tls' && p.streamSettings?.tlsSettings) {
-          addQueryParam('sni', p.streamSettings.tlsSettings.serverName!);
-          addQueryParam('fp', p.streamSettings.tlsSettings.fingerprint || 'firefox');
-          addQueryParam('alpn', p.streamSettings.tlsSettings.alpn?.join(',')!);
-        }
-
-        const queryString = queryParams
-          .filter((param) => param.value !== '')
-          .map((param) => `${encodeURIComponent(param.key)}=${encodeURIComponent(param.value)}`)
-          .join('&');
-
-        return `${p.protocol}://${props.client.id}@${serverAddress}?${queryString}#${encodeURIComponent(remark)}`;
+        return buildShareLink(p, props.client, address, remark);
       };
 
       // Computed property that updates when customAddress or customName changes

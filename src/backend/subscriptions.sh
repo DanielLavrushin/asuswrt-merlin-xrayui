@@ -689,7 +689,7 @@ subscription_ss2022_password() {
 }
 
 subscription_ss2022_outbound() {
-    local server='(if .settings.servers then .settings.servers[0] else .settings end)'
+    local server='(if .settings.address != null then .settings else .settings.servers[0] end)'
     local method password short
     method=$(printf '%s' "$1" | jq -r "select(.protocol == \"shadowsocks\") | $server.method // empty")
     if [ -z "$method" ]; then

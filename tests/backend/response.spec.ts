@@ -365,12 +365,14 @@ const scenarios: Record<string, Scenario> = {
     files: {
       'opt/etc/xray/config.json': JSON.stringify({
         inbounds: [],
-        outbounds: ['servers', 'short', 'wrapped', 'other', 'vless'].map((tag) => ({ tag, protocol: tag === 'vless' ? tag : 'shadowsocks', surl: 'https://sub.example/ss' }))
+        outbounds: ['servers', 'short', 'both', 'empty', 'wrapped', 'other', 'vless'].map((tag) => ({ tag, protocol: tag === 'vless' ? tag : 'shadowsocks', surl: 'https://sub.example/ss' }))
       }),
       'sub/ss': JSON.stringify({
         outbounds: [
           { tag: 'servers', protocol: 'shadowsocks', settings: { servers: [{ ...SS2022_SERVER, password: `${ssKey(32)}:${ssKey(16)}` }] } },
           { tag: 'short', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: ssKey(32) } },
+          { tag: 'both', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: ssKey(32), servers: [{ ...SS2022_SERVER, password: ssKey(24) }] } },
+          { tag: 'empty', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: ssKey(32), servers: [] } },
           { tag: 'wrapped', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, password: `${ssWrapped(32)}:${ssWrapped(16)}` } },
           { tag: 'other', protocol: 'shadowsocks', settings: { ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' } },
           { tag: 'vless', protocol: 'vless', settings: { address: 'node.example', port: 443, id: 'x' } }
@@ -1020,9 +1022,11 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
 
   it('shortens them in JSON subscriptions as well (#472)', async () => {
     const r = await get('shadowsocks 2022 keys in JSON subscriptions');
-    const [servers, short, wrapped, other, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
+    const [servers, short, both, empty, wrapped, other, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
     expect(servers.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssKey(16)}` }] });
     expect(short.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16) });
+    expect(both.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [{ ...SS2022_SERVER, password: ssKey(24) }] });
+    expect(empty.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [] });
     expect(wrapped.settings).toEqual({ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` });
     expect(other.settings).toEqual({ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' });
     expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });

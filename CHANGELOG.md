@@ -4,6 +4,12 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- A browser tab left open on the XRAYUI page could use more and more memory until it crashed, when some browser extensions such as Stylus or IDM Integration Module were installed. Each status check opened a hidden page, and the extensions kept those pages in memory. ([#474](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/474))
+- The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
+- Choosing a file that is not a readable image for a QR code import showed no error.
+
 ## [0.71.0] - 2026-11-04
 
 ### Added

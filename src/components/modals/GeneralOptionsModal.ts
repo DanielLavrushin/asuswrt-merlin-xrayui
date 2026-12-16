@@ -38,10 +38,14 @@ export default function useGeneralOptions(cfg: XrayObject, ui: Ref<EngineRespons
   const hydrate = () => Object.assign(options, makeBase());
 
   const persist = async () => {
-    await engine.executeWithLoadingProgress(async () => {
-      options = options.normalise();
-      await engine.submit(SubmitActions.generalOptionsApply, toRaw(options));
-    });
+    try {
+      await engine.executeWithLoadingProgress(async () => {
+        options = options.normalise();
+        await engine.submit(SubmitActions.generalOptionsApply, toRaw(options));
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
   };
 
   return {

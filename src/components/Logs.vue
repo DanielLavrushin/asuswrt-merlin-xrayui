@@ -98,17 +98,18 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, reactive, watch } from 'vue';
+  import { ref, computed, reactive, watch, onUnmounted } from 'vue';
   import axios from 'axios';
   import engine, { SubmitActions } from '@/modules/Engine';
   import { XrayLogObject } from '@/modules/CommonObjects';
+  import { createPoller, Poller } from '@/modules/Polling';
   import Modal from '@main/Modal.vue';
 
   const props = defineProps<{ logs: XrayLogObject }>();
 
   const follow = ref(false);
   const logsModal = ref();
-  let refreshInterval: number;
+  let logsPoller: Poller | undefined;
 
   const FILE_ACCESS = '/ext/xrayui/xray_access_partial.cab';
   const FILE_ERROR = '/ext/xrayui/xray_error_partial.cab';
@@ -258,22 +259,25 @@
     await new Promise((resolve) => setTimeout(resolve, 2000));
     try {
       const response = await axios.get<string>(file.value, { responseType: 'text', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
-      logsContent.value = response.data ?? '';
+      if (follow.value) logsContent.value = response.data ?? '';
     } catch (error) {
       console.error('Error fetching logs:', error);
     }
   };
 
-  const display = async () => {
+  const display = () => {
     follow.value = true;
-    refreshInterval = window.setInterval(fetchLogs, 2000);
     logsModal.value.show(() => {
       follow.value = false;
       logsContent.value = '';
-      clearInterval(refreshInterval);
+      logsPoller?.stop();
     });
-    if (follow.value) await fetchLogs();
+    logsPoller?.stop();
+    logsPoller = createPoller(fetchLogs, 1000);
+    logsPoller.start();
   };
+
+  onUnmounted(() => logsPoller?.stop());
 </script>
 
 <style scoped lang="scss">

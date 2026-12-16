@@ -14,10 +14,12 @@ import { defineComponent, h } from 'vue';
 import Logs from '@main/Logs.vue';
 import engine from '@/modules/Engine';
 
+let closeModal: () => void = () => undefined;
+
 const ModalStub = defineComponent({
   name: 'Modal',
   setup(_, { slots, expose }) {
-    expose({ show: () => undefined, close: () => undefined });
+    expose({ show: (onClose: () => void) => (closeModal = onClose), close: () => undefined });
     return () => h('div', [slots.default?.(), slots.footer?.()]);
   }
 });
@@ -51,8 +53,7 @@ describe('Logs.vue', () => {
 
     expect(get).toHaveBeenCalledWith('/ext/xrayui/xray_access_partial.cab', { responseType: 'text', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
     await wrapper.find('select').setValue('/ext/xrayui/xray_error_partial.cab');
-    jest.advanceTimersByTime(2000);
-    await flushPromises();
+    await jest.advanceTimersByTimeAsync(3000);
     expect(get).toHaveBeenLastCalledWith('/ext/xrayui/xray_error_partial.cab', expect.anything());
   });
 
@@ -75,5 +76,27 @@ describe('Logs.vue', () => {
     const wrapper = await open();
 
     expect(wrapper.find('input[value="raw"]').exists()).toBe(true);
+  });
+
+  it('asks for the next excerpt only after the previous one arrived and stops when closed', async () => {
+    const submit = engine.submit as jest.Mock;
+    let arrive: (value: { data: string }) => void = () => undefined;
+    get.mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+    submit.mockClear();
+    const wrapper = await open();
+
+    await jest.advanceTimersByTimeAsync(60000);
+    expect(submit).toHaveBeenCalledTimes(1);
+
+    arrive({ data: 'first' });
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(submit).toHaveBeenCalledTimes(2);
+
+    closeModal();
+    arrive({ data: 'late' });
+    await jest.advanceTimersByTimeAsync(60000);
+    expect(submit).toHaveBeenCalledTimes(2);
+    await wrapper.find('input[value="raw"]').trigger('click');
+    expect(engine.openText).toHaveBeenLastCalledWith('');
   });
 });

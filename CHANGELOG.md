@@ -2,12 +2,6 @@
 
 All notable changes to XRAYUI are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/). Entries up to 0.71.0 were rewritten in this format on 2026-12-16.
-
-Versions are numbered `0.MINOR.PATCH`. Before 1.0, settings and behaviour can change in any version, patch versions included. A change that needs attention after an update, because a setting, a saved configuration or a command stops working as before, is marked **Breaking**.
-
-The list starts with 0.20.1. Later interim releases without an entry are covered by the next version listed here. After an update, a hard refresh of the page (**Ctrl+F5**) makes the browser load the new files.
-
 ## [Unreleased]
 
 ## [0.71.0] - 2026-11-04

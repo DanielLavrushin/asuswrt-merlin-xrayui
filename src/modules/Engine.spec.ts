@@ -115,7 +115,7 @@ describe('XrayConfig', () => {
       jest.spyOn(console, 'error').mockImplementation(() => undefined);
       post.mockRejectedValue(new Error('timeout of 60000ms exceeded'));
 
-      await expect(finish(engine.submit(SubmitActions.checkConnectionStatus))).resolves.toBeUndefined();
+      await expect(finish(engine.submit(SubmitActions.checkConnectionStatus))).resolves.toBe(false);
       expect(post.mock.calls[0][2]).toMatchObject({ timeout: 60000 });
     });
 
@@ -137,6 +137,23 @@ describe('XrayConfig', () => {
       post.mockReset().mockResolvedValueOnce({ data: applied }).mockResolvedValue({ data: signedOut });
       await expect(finish(engine.submit(SubmitActions.configurationApply, config, 0))).rejects.toThrow('Staged chunk 2/');
       expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports settings that the router did not confirm', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const small = { data: 'a' };
+      const staged = { data: noise(20000) };
+
+      await finish(engine.submitOrThrow(SubmitActions.configurationApply, small));
+      post.mockRejectedValue(new Error('offline'));
+      await expect(finish(engine.submitOrThrow(SubmitActions.configurationApply, small))).rejects.toThrow('did not confirm');
+
+      post.mockReset().mockResolvedValue({ data: applied });
+      await finish(engine.submitOrThrow(SubmitActions.configurationApply, staged));
+      const last = post.mock.calls.length;
+      post.mockReset().mockImplementation(() => (post.mock.calls.length < last ? Promise.resolve({ data: applied }) : Promise.reject(new Error('offline'))));
+      await expect(finish(engine.submitOrThrow(SubmitActions.configurationApply, staged))).rejects.toThrow('did not confirm');
+      expect(post).toHaveBeenCalledTimes(last);
     });
 
     it('takes the loading overlay down when the action fails', async () => {

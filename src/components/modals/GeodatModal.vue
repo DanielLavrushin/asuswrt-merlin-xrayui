@@ -131,7 +131,7 @@
               return;
             }
 
-            await engine.submit(SubmitActions.geoDataRecompile, file.value);
+            await engine.submitOrThrow(SubmitActions.geoDataRecompile, file.value);
           });
         } catch (error) {
           window.alert(error instanceof Error ? error.message : String(error));

@@ -423,10 +423,9 @@ export class Engine {
   private readonly postTimeout = 60 * 1000;
   private readonly signedOutRedirect = /<script>\s*(?:window\.)?top\.location\.href\s*=\s*['"]([^'"]+)['"]/i;
 
-  public async submit(action: string, payload: object | string | number | null | undefined = undefined, delay = 1000): Promise<void> {
+  public async submit(action: string, payload: object | string | number | null | undefined = undefined, delay = 1000): Promise<boolean> {
     if (payload === undefined || payload === null) {
-      await this.postForm(action, false, delay);
-      return;
+      return this.postForm(action, false, delay);
     }
 
     const payloadString = this.compressPayload(JSON.stringify(payload));
@@ -442,8 +441,7 @@ export class Engine {
 
     const serialized = JSON.stringify(window.xray.custom_settings);
     if (serialized.length <= this.amngCustomLimit) {
-      await this.postForm(action, true, delay);
-      return;
+      return this.postForm(action, true, delay);
     }
 
     // payload too large for single POST; fall back to chunked staging
@@ -451,6 +449,12 @@ export class Engine {
       delete window.xray.custom_settings[`xray_payload${idx}`];
     });
     return this.submitStaged(action, payloadString, delay);
+  }
+
+  public async submitOrThrow(action: string, payload: object): Promise<void> {
+    if (!(await this.submit(action, payload))) {
+      throw new Error('The router did not confirm the request, so the changes may not be applied. They are still on this page.');
+    }
   }
 
   private compressPayload(raw: string): string {
@@ -487,7 +491,7 @@ export class Engine {
     return delivered;
   }
 
-  private async submitStaged(action: string, payloadString: string, delay: number): Promise<void> {
+  private async submitStaged(action: string, payloadString: string, delay: number): Promise<boolean> {
     const stageKeys = ['xray_stage_session', 'xray_stage_index', 'xray_stage_total', 'xray_stage_data', 'xray_staged_session'];
     const stripStaleKeys = () => {
       Object.keys(window.xray.custom_settings).forEach((k) => {
@@ -528,7 +532,7 @@ export class Engine {
       delete window.xray.custom_settings.xray_stage_data;
       window.xray.custom_settings.xray_staged_session = session;
 
-      await this.postForm(action, true, delay);
+      return await this.postForm(action, true, delay);
     } finally {
       stripStaleKeys();
     }

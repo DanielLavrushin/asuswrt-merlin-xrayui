@@ -70,7 +70,11 @@ up() {
     holder=$(owner)
     if [ -n "$holder" ]; then
         [ "$holder" = "$root" ] || die "$name is reserved by $holder. Pick another name with FAKE_ROUTER=<name>"
-        is_running || docker start "$name" >/dev/null
+        if ! is_running; then
+            lock_cache
+            docker start "$name" >/dev/null
+            exec 8>&-
+        fi
         wait_ready ""
         url
         return
@@ -105,7 +109,9 @@ remove_clients() {
 
 reboot() {
     remove_clients
+    lock_cache
     docker restart "$name" >/dev/null
+    exec 8>&-
     wait_ready "and .loading == null"
     url
 }

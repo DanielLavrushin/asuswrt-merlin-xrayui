@@ -22,6 +22,10 @@ is_running() {
     [ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" = true ]
 }
 
+has_ipv6() {
+    [ "$(docker inspect -f '{{index .HostConfig.Sysctls "net.ipv6.conf.all.disable_ipv6"}}' "$name")" = 0 ]
+}
+
 lock() {
     exec 9>"${XDG_RUNTIME_DIR:-/tmp}/$name.lock"
     flock 9
@@ -70,6 +74,7 @@ up() {
     holder=$(owner)
     if [ -n "$holder" ]; then
         [ "$holder" = "$root" ] || die "$name is reserved by $holder. Pick another name with FAKE_ROUTER=<name>"
+        [ "${FAKE_ROUTER_IPV6:-0}" != 1 ] || has_ipv6 || die "$name was created without IPv6. Run: $0 down, then up again"
         if ! is_running; then
             lock_cache
             docker start "$name" >/dev/null

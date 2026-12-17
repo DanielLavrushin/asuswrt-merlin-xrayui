@@ -65,7 +65,7 @@ Run `down` when the testing is over, and before the worktree is removed.
 - **Firewall rebuild**: `sh 'service restart_firewall'` flushes the rules and runs the hooks, as
   the firmware does after a WAN or settings change. The XRAYUI rules have to come back.
 - **IPv6** is off, as it is by default on the routers. `FAKE_ROUTER_IPV6=1 fake-router.sh up`
-  starts a router with it.
+  creates a router with it; one that exists without it needs `down` first.
 
 | On the router | What |
 | --- | --- |
@@ -124,7 +124,7 @@ Rules:
 | A firewall change before it is called done | iptables here is a newer, nft-backed version on the PC's kernel. Only the refusals known so far are imitated. |
 | TUN and WireGuard kernel interfaces | Same reason: another kernel. |
 | Guest networks, Wi-Fi, hardware acceleration | There is one bridge with wired clients. |
-| IPv6 traffic to and from the WAN | With `FAKE_ROUTER_IPV6=1` the rules are generated, but the WAN has no IPv6 and `ip6tables` has no firmware rules. |
+| IPv6 traffic | With `FAKE_ROUTER_IPV6=1` the rules are generated, but the WAN has no IPv6, LAN clients get only a link-local address and `ip6tables` has no firmware rules. |
 | Kernel settings (`rp_filter`, `src_valid_mark`) | `/proc/sys` is read-only, so the writes fail; `route_localnet` is already set. |
 | Limits and hangs of httpd, the login | `httpd.js` imitates the known ones only. |
 | Speed, RAM, flash, timeouts | The PC is far faster, so a race or a slow `jq` will not show. |

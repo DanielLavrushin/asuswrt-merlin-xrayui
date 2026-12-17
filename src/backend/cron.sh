@@ -7,6 +7,7 @@ CRU_SUB_REFRESH_ID="xrayui_subscription_refresh"
 CRU_SUB_FALLBACK_ID="xrayui_subscription_fallback"
 CRU_IPSET_SAVE_ID="xrayui_ipset_save"
 CRU_WATCHDOG_ID="xrayui_watchdog"
+CRU_TRAFFIC_ID="xrayui_traffic_stats"
 XRAY_DESIRED_STATE_FILE="/tmp/xrayui_xray.desired"
 WATCHDOG_STATE_FILE="/tmp/xrayui_watchdog.state"
 WATCHDOG_STABLE_SECONDS=600
@@ -113,6 +114,19 @@ cron_ipset_save_add() {
     fi
 }
 
+cron_traffic_add() {
+    load_xrayui_config
+    cron_job_delete "$CRU_TRAFFIC_ID"
+
+    if [ "${traffic_stats:-false}" = "true" ]; then
+        cru a "$CRU_TRAFFIC_ID" "9-59/10 * * * * $ADDON_SCRIPT cron traffic_stats" || {
+            log_error "Failed to add CRU job $CRU_TRAFFIC_ID"
+            return
+        }
+        log_ok "CRON job $CRU_TRAFFIC_ID for $ADDON_TITLE added successfully"
+    fi
+}
+
 cron_job_delete() {
     local cru_id="$1"
     cru d "$cru_id"
@@ -204,6 +218,7 @@ cron_jobs_add() {
     cron_subscription_fallback_add
     cron_ipset_save_add
     cron_watchdog_add
+    cron_traffic_add
 }
 
 watchdog_sanitize_interval() {

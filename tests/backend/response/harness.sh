@@ -86,6 +86,8 @@ cron_subscription_refresh_add() { :; }
 cron_subscription_fallback_add() { :; }
 cron_ipset_save_add() { :; }
 cron_watchdog_add() { :; }
+cron_traffic_add() { :; }
+traffic_collect() { ev "traffic_collect"; }
 with_restart_lock() { "$@"; }
 restart_lock_acquire() { :; }
 restart_lock_release() { :; }

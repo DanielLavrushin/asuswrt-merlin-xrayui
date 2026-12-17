@@ -32,6 +32,7 @@ interface Result {
   status?: Record<string, unknown>;
   observatory?: string;
   apiConfig?: Record<string, unknown>;
+  updatedConfig?: { routing: { rules: { name: string }[] } };
   clients?: string;
 }
 
@@ -49,11 +50,13 @@ const run = (shell: string[], scenario: Scenario): Result => {
     const read = (rel: string) => (fs.existsSync(path.join(state, rel)) ? fs.readFileSync(path.join(state, rel), 'utf8') : undefined);
     const status = read('share/xray_connection_status.json');
     const apiConfig = read('opt/etc/xray/xrayui/config-api.json');
+    const updatedConfig = read('updated.json');
     return {
       events: (read('events.log') ?? '').split('\n').filter(Boolean),
       status: status ? JSON.parse(status) : undefined,
       observatory: read('observatory.out'),
       apiConfig: apiConfig ? JSON.parse(apiConfig) : undefined,
+      updatedConfig: updatedConfig ? JSON.parse(updatedConfig) : undefined,
       clients: read('share/clients-online.json')
     };
   } finally {
@@ -215,7 +218,43 @@ describeIf.each(SHELLS)('api.sh under %s', (_name, shell) => {
   it('lists the clients that moved traffic since the last query', () => {
     const r = run(shell, { steps: ['clients'], env: { RS_PID: '4242' }, files: { 'opt/etc/xray/xrayui/config-api.json': CLIENTS_API_CONFIG, 'stats.json': STATS } });
     expect(JSON.parse(r.clients ?? '')).toEqual([{ ip: '', email: ['alice@example'] }]);
-    expect(r.events).toEqual(['xray api statsquery -s 127.0.0.1:10085 -pattern user>>> -reset', 'clients rc=0']);
+    expect(r.events).toEqual(['xray api statsquery -s 127.0.0.1:10085 -pattern user>>>', 'clients rc=0']);
+  });
+
+  it('leaves out the clients whose counters did not move since the last query', () => {
+    const previous = JSON.stringify({
+      stat: [
+        { name: 'user>>>alice@example>>>traffic>>>uplink', value: '120' },
+        { name: 'user>>>alice@example>>>traffic>>>downlink', value: '40' }
+      ]
+    });
+    const stats = JSON.stringify({ stat: [...JSON.parse(STATS).stat, { name: 'user>>>carol@example>>>traffic>>>uplink', value: '7' }] });
+    const r = run(shell, {
+      steps: ['clients'],
+      env: { RS_PID: '4242' },
+      files: { 'opt/etc/xray/xrayui/config-api.json': CLIENTS_API_CONFIG, 'stats.json': stats, 'share/xray_stats_previous.json': previous }
+    });
+    expect(JSON.parse(r.clients ?? '')).toEqual([{ ip: '', email: ['carol@example'] }]);
+  });
+
+  it('lists a client again after a restart that left its counter lower than before', () => {
+    const previous = JSON.stringify({ stat: [{ name: 'user>>>alice@example>>>traffic>>>uplink', value: '99000' }] });
+    const r = run(shell, {
+      steps: ['clients'],
+      env: { RS_PID: '4242' },
+      files: { 'opt/etc/xray/xrayui/config-api.json': CLIENTS_API_CONFIG, 'stats.json': STATS, 'share/xray_stats_previous.json': previous }
+    });
+    expect(JSON.parse(r.clients ?? '')).toEqual([{ ip: '', email: ['alice@example'] }]);
+  });
+
+  it('compares with the last good answer after a query that failed', () => {
+    const r = run(shell, {
+      steps: ['clients', 'lose_stats', 'clients', 'restore_stats', 'clients'],
+      env: { RS_PID: '4242' },
+      files: { 'opt/etc/xray/xrayui/config-api.json': CLIENTS_API_CONFIG, 'stats.json': STATS }
+    });
+    expect(r.events.filter((e) => e.startsWith('ERROR'))).toHaveLength(1);
+    expect(JSON.parse(r.clients ?? '')).toEqual([]);
   });
 
   it('does not start an xray process while Xray is stopped', () => {
@@ -228,6 +267,73 @@ describeIf.each(SHELLS)('api.sh under %s', (_name, shell) => {
     const r = run(shell, { steps: ['clients'], env: { RS_PID: '4242' }, files: { 'opt/etc/xray/xrayui/config-api.json': CLIENTS_API_CONFIG } });
     expect(JSON.parse(r.clients ?? '')).toEqual([]);
     expect(r.events).toContain('ERROR: StatsService unreachable on 127.0.0.1:10085');
+  });
+
+  it('counts inbound and outbound traffic, without probes, when only the traffic statistics are on', () => {
+    const config = { outbounds: [{ tag: 'p-a' }], routing: { rules: [{ name: 'mine' }] } };
+    const env = { RS_CHECK_CONNECTION: 'false', RS_CLIENTS_CHECK: 'false', RS_TRAFFIC_STATS: 'true' };
+    const r = run(shell, { steps: ['required', 'apply'], env, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+    expect(r.events).toEqual(expect.arrayContaining(['required rc=0', 'apply rc=0']));
+    expect(r.apiConfig?.policy).toEqual({
+      levels: { '0': { statsUserUplink: true, statsUserDownlink: true } },
+      system: { statsInboundUplink: true, statsInboundDownlink: true, statsOutboundUplink: true, statsOutboundDownlink: true }
+    });
+    expect(r.apiConfig).not.toHaveProperty('observatory');
+    expect(r.updatedConfig?.routing.rules.map((rule) => rule.name)).toEqual(['sys:metrics', 'mine']);
+  });
+
+  it.each([
+    ['26.9.9', 'tun', false],
+    ['26.9.30', 'tun', true],
+    ['', 'tun', true],
+    ['26.9.9', 'hysteria', true],
+    ['26.3.27', 'hysteria', false],
+    ['26.3.27', 'vless', true]
+  ])('with Xray "%s" and an inbound of type %s counts inbounds: %s', (core, protocol, counted) => {
+    const config = { inbounds: [{ tag: 'socks', protocol: 'socks' }, { tag: 'in', protocol }], outbounds: [{ tag: 'p-a' }] };
+    const env = { RS_CHECK_CONNECTION: 'false', RS_TRAFFIC_STATS: 'true', RS_CORE_VERSION: core };
+    const r = run(shell, { steps: ['apply'], env, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+    const outbound = { statsOutboundUplink: true, statsOutboundDownlink: true };
+    expect(r.apiConfig?.policy.system).toEqual(counted ? { ...outbound, statsInboundUplink: true, statsInboundDownlink: true } : outbound);
+  });
+
+  it.each([
+    ['26.9.9', 'true', false],
+    ['26.9.9', 'false', false],
+    ['26.9.30', 'false', true]
+  ])('with Xray "%s", a TUN inbound and the traffic statistics set to %s keeps inbound counters of the configuration: %s', (core, traffic, kept) => {
+    const inbound = { statsInboundUplink: true, statsInboundDownlink: true };
+    const config = { inbounds: [{ tag: 'in', protocol: 'tun' }], outbounds: [{ tag: 'p-a' }], policy: { system: { ...inbound, overrideAccessLogDest: true } } };
+    const env = { RS_CHECK_CONNECTION: 'true', RS_TRAFFIC_STATS: traffic, RS_CORE_VERSION: core };
+    const r = run(shell, { steps: ['apply'], env, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+    expect(r.apiConfig?.policy.system).toEqual({
+      overrideAccessLogDest: true,
+      ...(kept && inbound),
+      ...(traffic === 'true' && { statsOutboundUplink: true, statsOutboundDownlink: true })
+    });
+  });
+
+  it('keeps the metrics rule out when only the clients check is on', () => {
+    const config = { outbounds: [{ tag: 'p-a' }], routing: { rules: [{ name: 'sys:metrics' }, { name: 'mine' }] } };
+    const r = run(shell, { steps: ['apply'], env: { RS_CHECK_CONNECTION: 'false', RS_CLIENTS_CHECK: 'true' }, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+    expect(r.apiConfig?.policy).toEqual({ levels: { '0': { statsUserUplink: true, statsUserDownlink: true } } });
+    expect(r.updatedConfig?.routing.rules.map((rule) => rule.name)).toEqual(['mine']);
+  });
+
+  it('carries the policy of the configuration over to the API configuration', () => {
+    const policy = { levels: { '0': { connIdle: 120 }, '1': { handshake: 2 } }, system: { statsInboundUplink: false, overrideAccessLogDest: true } };
+    const config = JSON.stringify({ outbounds: [{ tag: 'p-a' }], policy });
+    const counted = { statsUserUplink: true, statsUserDownlink: true };
+    const levels = { '0': { connIdle: 120, ...counted }, '1': { handshake: 2, ...counted } };
+
+    const off = run(shell, { steps: ['apply'], env: { RS_CHECK_CONNECTION: 'true' }, files: { 'opt/etc/xray/config.json': config } });
+    expect(off.apiConfig?.policy).toEqual({ levels, system: policy.system });
+
+    const on = run(shell, { steps: ['apply'], env: { RS_CHECK_CONNECTION: 'true', RS_TRAFFIC_STATS: 'true' }, files: { 'opt/etc/xray/config.json': config } });
+    expect(on.apiConfig?.policy).toEqual({
+      levels,
+      system: { overrideAccessLogDest: true, statsInboundUplink: true, statsInboundDownlink: true, statsOutboundUplink: true, statsOutboundDownlink: true }
+    });
   });
 
   it('needs the API configuration when either check is on, and not without a configuration', () => {

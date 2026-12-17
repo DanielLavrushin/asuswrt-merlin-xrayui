@@ -6,6 +6,7 @@ apply_general_options() {
     update_loading_progress "Applying general settings..."
 
     load_xrayui_config
+    traffic_collect
 
     # Store old geodata URLs before updating
     local old_geosite_url="${geosite_url:-$DEFAULT_GEOSITE_URL}"
@@ -27,7 +28,7 @@ apply_general_options() {
     local subscriptionLinks xray_dns_only xray_block_quic integration_scribe
     local subscription_auto_refresh subscription_auto_fallback
     local subscription_fallback_interval probe_url probe_interval subscription_filters
-    local tun_routing watchdog watchdog_interval watchdog_max_attempts
+    local tun_routing watchdog watchdog_interval watchdog_max_attempts traffic_stats
     local _genopts_vars
     if ! _genopts_vars=$(echo "$genopts" | jq -r '
         "github_proxy=" + ((.github_proxy // "") | tostring | @sh) + "\n" +
@@ -40,6 +41,7 @@ apply_general_options() {
         "logs_max_size=" + ((.logs_max_size // 10) | tostring | @sh) + "\n" +
         "skip_test=" + ((.skip_test // "false") | tostring | @sh) + "\n" +
         "clients_check=" + ((.clients_check // "false") | tostring | @sh) + "\n" +
+        "traffic_stats=" + ((.traffic_stats // "false") | tostring | @sh) + "\n" +
         "debug=" + ((.debug // "false") | tostring | @sh) + "\n" +
         "ipsec=" + ((.ipsec // "off") | tostring | @sh) + "\n" +
         "check_connection=" + ((.check_connection // "false") | tostring | @sh) + "\n" +
@@ -107,6 +109,8 @@ apply_general_options() {
     update_xrayui_config "geo_auto_update" "$geo_auto_update"
     update_xrayui_config "skip_test" "$skip_test"
     update_xrayui_config "clients_check" "$clients_check"
+    [ "$traffic_stats" = "true" ] || traffic_stats="false"
+    update_xrayui_config "traffic_stats" "$traffic_stats"
     update_xrayui_config "ipsec" "$ipsec"
     update_xrayui_config "ADDON_DEBUG" "$debug"
     update_xrayui_config "check_connection" "$check_connection"
@@ -146,6 +150,7 @@ apply_general_options() {
     cron_subscription_fallback_add
     cron_ipset_save_add
     cron_watchdog_add
+    cron_traffic_add
 
     # integration scribe
     logs_scribe_integration

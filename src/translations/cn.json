@@ -910,11 +910,13 @@
       "ago_day": "{0} 天前"
     },
     "Logs": {
-      "title": "Xray 日志",
+      "title": "日志",
       "display": "查看日志",
       "type": "加载日志类型",
       "access": "访问日志",
       "error": "错误日志",
+      "sni": "SNI",
+      "off": "此日志已关闭。可在常规选项的日志选项卡中启用。",
       "live": "实时更新",
       "paused": "已暂停",
       "pause": "暂停",
@@ -1122,11 +1124,7 @@
       "hint_seqKey": "序列号的键名。为空时自动生成。当放置位置为 <code>path</code> 时忽略。"
     },
     "SniLogs": {
-      "title": "SNI 日志",
-      "display": "显示",
       "clear_logs": "清除日志",
-      "no_logs": "无可用的 SNI 日志",
-      "total": "总计",
       "unique_sni": "唯一 SNI",
       "export_csv": "导出 CSV",
       "raw": "原始数据",
@@ -1138,7 +1136,7 @@
       "protocols": "协议",
       "devices": "设备",
       "domain": "域名",
-      "domains_count": "个域名",
+      "domains_count": "域名",
       "add_to_rule": "+ 规则",
       "add_selected_to_rule": "将选中项添加到规则",
       "create_new_rule": "新规则",
@@ -1147,7 +1145,16 @@
       "added_to_rule": "已添加到 \"{0}\"",
       "no_rules_available": "未定义路由规则。请创建新规则。",
       "top_domain": "最多",
-      "most_active": "最活跃"
+      "most_active": "最活跃",
+      "running": "SNI 捕获正在运行",
+      "stopped": "SNI 捕获已停止",
+      "about": "经过路由器的连接的域名，包括绕过 Xray 的连接。",
+      "earlier": "这些条目来自之前的捕获。",
+      "switch_failed": "路由器未能启动或停止捕获。",
+      "empty": "尚未捕获到域名",
+      "empty_stopped": "日志为空。启动捕获后会记录设备连接的域名。",
+      "selected": "已选择：{0}",
+      "select_all": "全选"
     }
   },
   "guide": {

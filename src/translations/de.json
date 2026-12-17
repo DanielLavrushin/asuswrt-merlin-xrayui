@@ -548,11 +548,7 @@
       "hint_seqKey": "Der Schlüsselname für die Sequenznummer. Wird automatisch generiert, wenn leer. Wird bei <code>path</code>-Platzierung ignoriert."
     },
     "SniLogs": {
-      "title": "SNI-Protokolle",
-      "display": "Anzeigen",
       "clear_logs": "Protokolle löschen",
-      "no_logs": "Keine SNI-Protokolle verfügbar",
-      "total": "Gesamt",
       "unique_sni": "Eindeutige SNI",
       "export_csv": "CSV exportieren",
       "raw": "Rohdaten",

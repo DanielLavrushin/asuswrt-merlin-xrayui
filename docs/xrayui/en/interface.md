@@ -74,10 +74,10 @@ When you’re ready to commit your changes, click **Apply**. XRAY UI will:
 
 ## Logs Section
 
-The **view logs** button in the **Xray Logs** section opens the access and error logs of Xray. The window is described in [Xray Logs](logs).
+The **view logs** button in the **Logs** section opens the access and error logs of Xray and the log of domain names that devices connect to. The window is described in [Logs](logs) and [SNI Log](b4sni).
 
 > [!info]
-> This section only appears if logging is enabled in **General options**.
+> This section is shown in **advanced** mode.
 
 ## Update module and version check
 

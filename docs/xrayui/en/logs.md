@@ -1,11 +1,12 @@
-# Xray Logs
+# Logs
 
-Xray keeps two logs:
+The **Logs** window of XRAYUI has three logs:
 
 - The **access log** has one entry per connection: the device that opened it, the destination and the outbound that carried it.
 - The **error log** has the messages of Xray itself: failed connections, configuration problems and, at the detailed levels, every step of a connection.
+- The **SNI log** has the domain names that devices connect to, including the connections that bypass Xray. It is recorded only while its capture is running and is described in [SNI Log](b4sni).
 
-Both are turned on and off in **General options**.
+Xray writes the access log and the error log. Both are turned on and off in **General options**.
 
 [[toc]]
 
@@ -26,7 +27,7 @@ Both are turned on and off in **General options**.
 | **Log level**                         | Sets how detailed the error log is. Shown while the error log is enabled.                                                                                                             |
 | **Enable DNS logs**                   | Adds the queries answered by the built-in DNS server of Xray to the access log. The access log has to be enabled as well.                                                             |
 | **Max log size**                      | The file size in megabytes that starts rotation, 10 by default.                                                                                                                       |
-| **Clear logs on xray restart**        | Deletes both logs every time Xray restarts.                                                                                                                                           |
+| **Clear logs on xray restart**        | Deletes the access and error logs every time Xray restarts.                                                                                                                           |
 | **Integrate XRAYUI logs with Scribe** | Shows the messages of XRAYUI itself in the web interface of [Scribe](https://github.com/AMTM-OSR/scribe), when Scribe is installed on the router. The two Xray logs are not included. |
 
 ### Log level
@@ -43,13 +44,13 @@ Both are turned on and off in **General options**.
 
 Xray usually records the destination of a connection as an IP address. With **Enable dnsmasq logs** on, XRAYUI looks the address up in the DNS answers given to the devices and shows the domain.
 
-Many sites share one address, above all behind a CDN such as Cloudflare or Akamai. In that case the log shows the domain that resolved to the address last, which can differ from the site that was opened. [B4SNI](b4sni) reads the domain from the connection itself.
+Many sites share one address, above all behind a CDN such as Cloudflare or Akamai. In that case the log shows the domain that resolved to the address last, which can differ from the site that was opened. The [SNI log](b4sni) reads the domain from the connection itself.
 
 ## Viewing logs
 
-The **Xray Logs** section is at the bottom of the main page in **advanced** mode. It appears when at least one log is enabled. The **view logs** button opens the window.
+The **Logs** section is at the bottom of the main page in **advanced** mode. The **view logs** button opens the window, with a tab for each log. The tab of a log that is turned off says where to enable it.
 
-The window loads the last 200 entries of each log, shows the newest first and keeps refreshing. **pause** stops the refresh while an entry is being read, **resume** starts it again. Times are in the time zone of the browser.
+The window loads the last 200 entries of the access log or the error log, shows the newest first and keeps refreshing. **pause** stops the refresh while an entry is being read, **resume** starts it again. Times are in the time zone of the browser.
 
 ### Access log
 

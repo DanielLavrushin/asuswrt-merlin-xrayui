@@ -914,11 +914,13 @@
       "ago_day": "{0}d ago"
     },
     "Logs": {
-      "title": "Xray Logs",
+      "title": "Logs",
       "display": "view logs",
       "type": "Log type to load",
       "access": "Access log",
       "error": "Error log",
+      "sni": "SNI",
+      "off": "This log is turned off. It can be enabled in General options, on the Logs tab.",
       "live": "live",
       "paused": "paused",
       "pause": "pause",
@@ -1126,11 +1128,7 @@
       "hint_seqKey": "The key name for the sequence number. Auto-generated if empty. Ignored when placement is <code>path</code>."
     },
     "SniLogs": {
-      "title": "SNI Logs",
-      "display": "display",
       "clear_logs": "clear logs",
-      "no_logs": "No SNI logs available",
-      "total": "total",
       "unique_sni": "unique SNI",
       "export_csv": "export CSV",
       "raw": "raw data",
@@ -1151,7 +1149,16 @@
       "added_to_rule": "Added to \"{0}\"",
       "no_rules_available": "No routing rules defined. Create a new one.",
       "top_domain": "top",
-      "most_active": "most active"
+      "most_active": "most active",
+      "running": "SNI capture is running",
+      "stopped": "SNI capture is stopped",
+      "about": "Domain names of the connections that pass the router, including those that bypass Xray.",
+      "earlier": "The entries are from an earlier capture.",
+      "switch_failed": "The router did not start or stop the capture.",
+      "empty": "No domain names captured yet",
+      "empty_stopped": "The log is empty. Starting the capture records the domain names that devices connect to.",
+      "selected": "Selected: {0}",
+      "select_all": "Select all"
     }
   }
 }

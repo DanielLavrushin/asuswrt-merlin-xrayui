@@ -1,9 +1,10 @@
 <template>
-  <div class="formfontdesc" v-if="logs">
+  <div class="formfontdesc">
     <div class="log-card">
       <header class="log-card-bar">
         <h3>{{ $t('com.Logs.title') }}</h3>
         <div class="actions">
+          <span v-if="isCapturing" class="log-state live">{{ $t('com.SniLogs.running') }}</span>
           <input class="button_gen button_gen_small" type="button" :value="$t('com.Logs.display')" @click.prevent="display()" />
         </div>
       </header>
@@ -12,11 +13,11 @@
         <div class="logs-shell">
           <div class="log-head">
             <div class="log-tabs" role="group" :aria-label="$t('com.Logs.type')">
-              <button v-for="tab in tabs" :key="tab.name" type="button" :class="{ active: file === tab.file }" :aria-pressed="file === tab.file" @click="select(tab.file)">
+              <button v-for="tab in tabs" :key="tab.name" type="button" :class="{ active: current === tab }" :aria-pressed="current === tab" @click="select(tab.name)">
                 {{ $t('com.Logs.' + tab.name) }}
               </button>
             </div>
-            <div class="log-follow">
+            <div v-if="isUpdating" class="log-follow">
               <span :class="['log-state', { live: follow }]">{{ $t(follow ? 'com.Logs.live' : 'com.Logs.paused') }}</span>
               <input
                 class="button_gen button_gen_small toggle-follow"
@@ -28,7 +29,23 @@
             </div>
           </div>
 
-          <div class="log-filters">
+          <div v-if="state === 'failed'" class="log-failed" role="alert">{{ $t('com.Logs.failed') }}</div>
+
+          <keep-alive>
+            <sni-logs
+              v-if="isSni"
+              v-model:search="filters.search"
+              v-model:running="isCapturing"
+              :content="logsContent"
+              :state="state"
+              :device-name="deviceName"
+              @reload="load()"
+            ></sni-logs>
+          </keep-alive>
+
+          <p v-if="!current.isOn" class="log-empty">{{ $t('com.Logs.off') }}</p>
+
+          <div v-if="isXrayLog" class="log-filters">
             <input type="search" v-model="filters.search" :placeholder="$t('com.Logs.search')" :aria-label="$t('com.Logs.search')" />
             <template v-if="isAccess">
               <select v-for="facet in facets" :key="facet.name" :class="['input_option', facet.name]" v-model="filters[facet.name]" :aria-label="$t('com.Logs.' + facet.name)">
@@ -36,7 +53,7 @@
                 <option v-for="value in facet.values" :key="value" :value="value">{{ value }}</option>
               </select>
             </template>
-            <div v-else class="log-levels" role="group" :aria-label="$t('com.Logs.level')">
+            <div v-else class="log-switch" role="group" :aria-label="$t('com.Logs.level')">
               <button
                 v-for="(level, idx) in LEVELS"
                 :key="level"
@@ -52,9 +69,7 @@
             <input v-if="isFiltered" class="button_gen button_gen_small clear-filters" type="button" :value="$t('com.Logs.clear_filters')" @click.prevent="clearFilters()" />
           </div>
 
-          <div v-if="state === 'failed'" class="log-failed" role="alert">{{ $t('com.Logs.failed') }}</div>
-
-          <div class="table-wrapper" tabindex="0">
+          <div v-if="isXrayLog" class="table-wrapper" tabindex="0">
             <table v-if="filteredLogs.length" class="log-table">
               <thead>
                 <tr>
@@ -136,7 +151,7 @@
           </div>
         </div>
         <template v-slot:footer>
-          <input class="button_gen button_gen_small raw" type="button" :value="$t('com.SniLogs.raw')" @click.prevent="engine.openText(logsContent)" />
+          <input v-if="current.isOn" class="button_gen button_gen_small raw" type="button" :value="$t('com.SniLogs.raw')" @click.prevent="engine.openText(logsContent)" />
           <input class="button_gen button_gen_small" type="button" :value="$t('labels.close')" @click.prevent="logsModal.close" />
         </template>
       </modal>
@@ -146,13 +161,14 @@
 
 <script lang="ts" setup>
   import { ref, computed, reactive, onUnmounted } from 'vue';
-  import axios from 'axios';
+  import axios, { AxiosError } from 'axios';
   import engine, { SubmitActions } from '@/modules/Engine';
   import { XrayLogObject } from '@/modules/CommonObjects';
   import { XrayProtocol } from '@/modules/Options';
   import { createPoller, Poller } from '@/modules/Polling';
   import xrayConfig from '@/modules/XrayConfig';
   import Modal from '@main/Modal.vue';
+  import SniLogs from '@main/SniLogs.vue';
 
   interface LogEntry {
     kind: 'access' | 'dns' | 'message' | 'error' | 'other';
@@ -181,26 +197,29 @@
     since?: string;
   }
 
-  const props = defineProps<{ logs: XrayLogObject }>();
+  const props = defineProps<{ logs?: XrayLogObject }>();
 
   const follow = ref(false);
   const logsModal = ref();
   let logsPoller: Poller | undefined;
   let isPublished = false;
 
-  const FILE_ACCESS = '/ext/xrayui/xray_access_partial.cab';
-  const FILE_ERROR = '/ext/xrayui/xray_error_partial.cab';
-  const file = ref(FILE_ACCESS);
+  const isCapturing = ref(!!window.xray.server?.b4sni_isRunning);
+  const name = ref('access');
   const logsContent = ref('');
   const state = ref<'loading' | 'ready' | 'failed'>('loading');
 
-  const tabs = computed(() =>
-    [
-      { name: 'access', file: FILE_ACCESS, path: props.logs.access },
-      { name: 'error', file: FILE_ERROR, path: props.logs.error }
-    ].filter((tab) => tab.path !== 'none')
-  );
-  const isAccess = computed(() => file.value === FILE_ACCESS);
+  const isWritten = (path?: string) => !!path && path !== 'none';
+  const tabs = computed(() => [
+    { name: 'access', isOn: isWritten(props.logs?.access) },
+    { name: 'error', isOn: isWritten(props.logs?.error) },
+    { name: 'sni', isOn: true }
+  ]);
+  const current = computed(() => tabs.value.find((tab) => tab.name === name.value)!);
+  const isAccess = computed(() => name.value === 'access');
+  const isSni = computed(() => name.value === 'sni');
+  const isXrayLog = computed(() => current.value.isOn && !isSni.value);
+  const isUpdating = computed(() => isXrayLog.value || (isSni.value && isCapturing.value));
   const columns = computed(() => (isAccess.value ? ['time', 'source', 'target', 'inbound', 'outbound'] : ['time', 'level', 'connection', 'component', 'message']));
 
   const ACCESS_RE =
@@ -226,7 +245,7 @@
   const clearFilters = () => Object.assign(filters, noFilters);
 
   const devices = computed(() => {
-    const pairs = Object.values((window as any).xray.router.devices_online).flatMap((device: any) => [
+    const pairs = Object.values(window.xray.router.devices_online).flatMap((device: any) => [
       ...(device.ip ? [[device.ip, device]] : []),
       ...(device.ip6 ? [[device.ip6, device]] : []),
       ...(device.ip6_prefix ? [[device.ip6_prefix, device]] : [])
@@ -381,11 +400,27 @@
   });
   const isFiltered = computed(() => !!filters.search || (isAccess.value ? FACETS.some((name) => filters[name]) : filters.level > 0));
 
-  const load = async (isPoll = false) => {
-    const requested = file.value;
-    const isWanted = () => !!logsPoller && requested === file.value && (follow.value || !isPoll);
+  const readSniLog = async () => {
     try {
-      const response = await axios.get<string>(requested, { responseType: 'text', timeout: 10000, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+      return await engine.getWebData<string>('b4sni', { responseType: 'text', timeout: 10000 });
+    } catch (error) {
+      if ((error as AxiosError).response?.status === 404) return { data: '' };
+      throw error;
+    }
+  };
+
+  const readXrayLog = () =>
+    axios.get<string>(`/ext/xrayui/xray_${name.value}_partial.cab`, {
+      responseType: 'text',
+      timeout: 10000,
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+    });
+
+  const load = async (isPoll = false) => {
+    const requested = name.value;
+    const isWanted = () => !!logsPoller && requested === name.value && (follow.value || !isPoll);
+    try {
+      const response = await (isSni.value ? readSniLog() : readXrayLog());
       if (!isWanted()) return;
       logsContent.value = response.data ?? '';
       state.value = 'ready';
@@ -395,24 +430,30 @@
     }
   };
 
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const isPollNeeded = () => current.value.isOn && (state.value === 'loading' || (follow.value && (isUpdating.value || state.value === 'failed')));
+
   const fetchLogs = async () => {
-    if (!follow.value) return;
-    await engine.submit(SubmitActions.fetchXrayLogs);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    isPublished = true;
-    if (follow.value) await load(true);
+    if (!isPollNeeded()) return;
+    if (isXrayLog.value) {
+      await engine.submit(SubmitActions.fetchXrayLogs);
+      await wait(2000);
+      isPublished = true;
+    }
+    if (isPollNeeded()) await load(state.value !== 'loading');
+    if (isSni.value) await wait(2000);
   };
 
   const select = (next: string) => {
-    if (next === file.value) return;
-    file.value = next;
+    if (next === name.value) return;
+    name.value = next;
     logsContent.value = '';
     state.value = 'loading';
-    if (isPublished) load();
+    if (isSni.value || (isPublished && current.value.isOn)) load();
   };
 
   const display = () => {
-    if (!tabs.value.some((tab) => tab.file === file.value)) file.value = tabs.value[0]?.file ?? FILE_ACCESS;
+    if (!current.value.isOn) name.value = tabs.value.find((tab) => tab.isOn)!.name;
     follow.value = true;
     isPublished = false;
     state.value = 'loading';
@@ -451,49 +492,14 @@
     }
     .actions {
       display: flex;
-      gap: 0.5rem;
-    }
-  }
-
-  .logs-shell {
-    text-align: left;
-    color: #fff;
-    font-size: 13px;
-  }
-
-  .log-head,
-  .log-filters,
-  .log-follow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .log-head {
-    justify-content: space-between;
-  }
-
-  .log-tabs button {
-    min-width: 90px;
-    padding: 6px 14px;
-    margin-right: 2px;
-    border: 1px solid #000;
-    border-bottom: none;
-    border-radius: 4px 4px 0 0;
-    background: linear-gradient(#2b393f 0%, #1c242a 100%);
-    color: #e0e0e0;
-    font-size: 13px;
-    cursor: pointer;
-    &.active {
-      background: linear-gradient(#3477aa 0%, #215c9f 100%);
+      align-items: center;
+      gap: 0.75rem;
       color: #fff;
     }
-    &:hover:not(.active) {
-      filter: brightness(1.15);
-    }
   }
+</style>
 
+<style lang="scss">
   .log-state::before {
     content: '';
     display: inline-block;
@@ -507,239 +513,282 @@
     background: #5fe39a;
   }
 
-  .log-filters {
-    padding: 0.5rem;
-    background: #21333e;
-    input[type='search'] {
-      flex: 1 1 220px;
-      max-width: 480px;
-      box-sizing: border-box;
-      height: 28px;
-      padding: 0 0.5rem;
-      border: 1px solid #6b7f86;
-      border-radius: 4px;
-      background: #2f3a3e;
-      color: #fff;
-      font-size: 13px;
-      &::placeholder {
-        color: #b8c4c7;
-      }
-    }
-    select {
-      min-width: 120px;
-      max-width: 200px;
-      height: 28px;
-      margin: 0;
-      font-family: inherit;
-      font-size: 13px;
-    }
-  }
+  .logs-shell {
+    text-align: left;
+    color: #fff;
+    font-size: 13px;
 
-  .log-levels {
-    display: flex;
-    flex-wrap: wrap;
-    button {
-      height: 28px;
-      padding: 0 0.6rem;
-      margin-left: -1px;
-      border: 1px solid #6b7f86;
-      background: #2f3a3e;
-      color: #fff;
+    .log-head,
+    .log-filters,
+    .log-follow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .log-head {
+      justify-content: space-between;
+    }
+
+    .log-tabs button {
+      min-width: 90px;
+      padding: 6px 14px;
+      margin-right: 2px;
+      border: 1px solid #000;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      background: linear-gradient(#2b393f 0%, #1c242a 100%);
+      color: #e0e0e0;
       font-size: 13px;
       cursor: pointer;
-      &:first-child {
-        border-radius: 4px 0 0 4px;
-      }
-      &:last-child {
-        border-radius: 0 4px 4px 0;
-      }
-      &:hover {
-        background: #3c494e;
-      }
       &.active {
-        background: #215c9f;
+        background: linear-gradient(#3477aa 0%, #215c9f 100%);
+        color: #fff;
       }
-      &.warning.found b {
-        color: #ffd166;
-      }
-      &.error.found b {
-        color: #ff9a9a;
-      }
-      &.active b {
-        color: inherit !important;
+      &:hover:not(.active) {
+        filter: brightness(1.15);
       }
     }
-  }
 
-  .log-count {
-    margin-left: auto;
-    color: #b8c4c7;
-  }
-
-  .log-failed {
-    padding: 0.5rem;
-    background: #5c2b2b;
-    color: #fff;
-  }
-
-  .table-wrapper {
-    height: calc(100vh - 290px);
-    min-height: 180px;
-    overflow: auto;
-    background: #2f3a3e;
-  }
-
-  .log-tabs button:focus-visible,
-  .log-filters input:focus-visible,
-  .log-filters select:focus-visible,
-  .log-levels button:focus-visible,
-  .connection:focus-visible,
-  .table-wrapper:focus-visible {
-    outline: 2px solid $c_yellow;
-    outline-offset: -2px;
-  }
-
-  .log-empty {
-    margin: 0;
-    padding: 3rem 1rem;
-    text-align: center;
-    color: #b8c4c7;
-  }
-
-  .log-table {
-    width: 100%;
-    min-width: 650px;
-    border-collapse: collapse;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    color: #fff;
-    th {
-      position: sticky;
-      top: 0;
-      padding: 0.4rem 0.75rem;
+    .log-filters {
+      padding: 0.5rem;
       background: #21333e;
-      color: #b8c4c7;
-      text-align: left;
-      font-weight: 600;
-    }
-    td {
-      padding: 0.35rem 0.75rem;
-      border-bottom: 1px solid #3c494e;
-      text-align: left;
-      vertical-align: baseline;
-    }
-    .time,
-    .tight,
-    td:last-child:not(.message) {
-      white-space: nowrap;
-    }
-    tr.warning {
-      background: rgba(255, 209, 102, 0.07);
-      td:first-child {
-        box-shadow: inset 3px 0 #ffd166;
+      input[type='search'] {
+        flex: 1 1 220px;
+        max-width: 480px;
+        box-sizing: border-box;
+        height: 28px;
+        padding: 0 0.5rem;
+        border: 1px solid #6b7f86;
+        border-radius: 4px;
+        background: #2f3a3e;
+        color: #fff;
+        font-size: 13px;
+        &::placeholder {
+          color: #b8c4c7;
+        }
+      }
+      select {
+        min-width: 120px;
+        max-width: 200px;
+        height: 28px;
+        margin: 0;
+        font-family: inherit;
+        font-size: 13px;
       }
     }
-    tr.error {
-      background: rgba(255, 107, 107, 0.14);
-      td:first-child {
-        box-shadow: inset 3px 0 #ff9a9a;
+
+    .log-switch {
+      display: flex;
+      flex-wrap: wrap;
+      button {
+        height: 28px;
+        padding: 0 0.6rem;
+        margin-left: -1px;
+        border: 1px solid #6b7f86;
+        background: #2f3a3e;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+        &:first-child {
+          border-radius: 4px 0 0 4px;
+        }
+        &:last-child {
+          border-radius: 0 4px 4px 0;
+        }
+        &:hover {
+          background: #3c494e;
+        }
+        &.active {
+          background: #215c9f;
+        }
+        &.warning.found b {
+          color: #ffd166;
+        }
+        &.error.found b {
+          color: #ff9a9a;
+        }
+        &.active b {
+          color: inherit !important;
+        }
       }
     }
-    tr.debug .message {
+
+    .log-count {
+      margin-left: auto;
       color: #b8c4c7;
     }
-    .cause {
-      padding-left: 1.2rem;
-      text-indent: -1.2rem;
-      color: #d6dfe1;
-      &::before {
-        content: '↳ ';
+
+    .log-failed {
+      padding: 0.5rem;
+      background: #5c2b2b;
+      color: #fff;
+    }
+
+    .table-wrapper {
+      height: calc(100vh - 290px);
+      min-height: 180px;
+      overflow: auto;
+      background: #2f3a3e;
+    }
+
+    .log-tabs button:focus-visible,
+    .log-filters input:focus-visible,
+    .log-filters select:focus-visible,
+    .log-switch button:focus-visible,
+    .connection:focus-visible,
+    .table-wrapper:focus-visible {
+      outline: 2px solid $c_yellow;
+      outline-offset: -2px;
+    }
+
+    .log-empty {
+      margin: 0;
+      padding: 3rem 1rem;
+      text-align: center;
+      color: #b8c4c7;
+    }
+
+    .log-table {
+      width: 100%;
+      min-width: 650px;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #fff;
+      th {
+        position: sticky;
+        top: 0;
+        padding: 0.4rem 0.75rem;
+        background: #21333e;
+        color: #b8c4c7;
+        text-align: left;
+        font-weight: 600;
+        white-space: nowrap;
+        &::first-letter {
+          text-transform: uppercase;
+        }
+      }
+      td {
+        padding: 0.35rem 0.75rem;
+        border-bottom: 1px solid #3c494e;
+        text-align: left;
+        vertical-align: baseline;
+      }
+      .time,
+      .tight,
+      td:last-child:not(.message) {
+        white-space: nowrap;
+      }
+      tr.warning {
+        background: rgba(255, 209, 102, 0.07);
+        td:first-child {
+          box-shadow: inset 3px 0 #ffd166;
+        }
+      }
+      tr.error {
+        background: rgba(255, 107, 107, 0.14);
+        td:first-child {
+          box-shadow: inset 3px 0 #ff9a9a;
+        }
+      }
+      tr.debug .message {
         color: #b8c4c7;
       }
+      .cause {
+        padding-left: 1.2rem;
+        text-indent: -1.2rem;
+        color: #d6dfe1;
+        &::before {
+          content: '↳ ';
+          color: #b8c4c7;
+        }
+      }
+      tbody tr:hover {
+        background: #21333e;
+      }
+      .time {
+        color: #b8c4c7;
+      }
+      .message {
+        width: 100%;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .detail {
+        color: #b8c4c7;
+        font-size: 12px;
+      }
     }
-    tbody tr:hover {
-      background: #21333e;
+
+    .connection {
+      padding: 0;
+      border: none;
+      background: none;
+      font: inherit;
+      cursor: pointer;
+      &:hover {
+        text-decoration: underline;
+      }
     }
-    .time {
-      color: #b8c4c7;
+
+    .outbound-tag {
+      font-weight: 600;
+      &.direct {
+        color: #5fe39a;
+      }
+      &.blocked {
+        color: #ff9a9a;
+      }
+      &.proxy {
+        color: #d3b3ff;
+      }
     }
-    .message {
-      width: 100%;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .detail {
+
+    .badge {
+      display: inline-block;
+      padding: 0 0.4rem;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
       color: #b8c4c7;
       font-size: 12px;
+      line-height: 1rem;
+      white-space: nowrap;
+      &.tcp,
+      &.udp {
+        text-transform: uppercase;
+      }
+      &.tcp,
+      &.info {
+        background: rgba(76, 194, 255, 0.15);
+        color: #4cc2ff;
+      }
+      &.udp,
+      &.warning {
+        background: rgba(255, 209, 102, 0.15);
+        color: #ffd166;
+      }
+      &.error {
+        background: rgba(255, 107, 107, 0.2);
+        color: #ff9a9a;
+      }
+      &.dns {
+        background: rgba(176, 108, 255, 0.2);
+        color: #d3b3ff;
+      }
+      &.user {
+        color: #ffe600;
+      }
     }
-  }
 
-  .connection {
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    cursor: pointer;
-    &:hover {
-      text-decoration: underline;
+    .table-wrapper::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
     }
-  }
-
-  .outbound-tag {
-    font-weight: 600;
-    &.direct {
-      color: #5fe39a;
+    .table-wrapper::-webkit-scrollbar-thumb {
+      background: #6b7f86;
+      border-radius: 4px;
     }
-    &.blocked {
-      color: #ff9a9a;
-    }
-    &.proxy {
-      color: #d3b3ff;
-    }
-  }
-
-  .badge {
-    display: inline-block;
-    padding: 0 0.4rem;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #b8c4c7;
-    font-size: 12px;
-    line-height: 1rem;
-    white-space: nowrap;
-    &.tcp,
-    &.udp {
-      text-transform: uppercase;
-    }
-    &.tcp,
-    &.info {
-      background: rgba(76, 194, 255, 0.15);
-      color: #4cc2ff;
-    }
-    &.udp,
-    &.warning {
-      background: rgba(255, 209, 102, 0.15);
-      color: #ffd166;
-    }
-    &.error {
-      background: rgba(255, 107, 107, 0.2);
-      color: #ff9a9a;
-    }
-    &.dns {
-      background: rgba(176, 108, 255, 0.2);
-      color: #d3b3ff;
-    }
-    &.user {
-      color: #ffe600;
-    }
-  }
-
-  .table-wrapper::-webkit-scrollbar {
-    height: 8px;
-    width: 8px;
-  }
-  .table-wrapper::-webkit-scrollbar-thumb {
-    background: #6b7f86;
-    border-radius: 4px;
   }
 </style>

@@ -19,8 +19,8 @@ const links_en = [
   { text: 'Reality TLS Scanner', link: '/en/rtls-scanner.md' },
   { text: 'Geodata Files Manager', link: '/en/custom-geodata.md' },
   { text: 'Inspect Geosite and GeoIP Databases', link: '/en/v2dat.md' },
-  { text: 'Xray Logs', link: '/en/logs.md' },
-  { text: 'B4SNI Inspection', link: '/en/b4sni.md' }
+  { text: 'Logs', link: '/en/logs.md' },
+  { text: 'SNI Log', link: '/en/b4sni.md' }
 ];
 const links_ru = [
   { text: 'Как установить', link: '/ru/install.md' },
@@ -36,8 +36,8 @@ const links_ru = [
   { text: 'Сканер Reality TLS', link: '/ru/rtls-scanner.md' },
   { text: 'Менеджер файлов геоданных', link: '/ru/custom-geodata.md' },
   { text: 'Инспекция баз данных Geosite и GeoIP', link: '/ru/v2dat.md' },
-  { text: 'Журналы (логи) Xray', link: '/ru/logs.md' },
-  { text: 'B4SNI: Инспекция SNI', link: '/ru/b4sni.md' },
+  { text: 'Журналы (логи)', link: '/ru/logs.md' },
+  { text: 'Журнал SNI', link: '/ru/b4sni.md' },
   { text: 'Включение Swap', link: '/ru/swap.md' }
 ];
 export default defineUserConfig({

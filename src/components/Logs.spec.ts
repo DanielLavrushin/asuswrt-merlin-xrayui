@@ -1,10 +1,11 @@
 jest.mock('axios', () => ({ get: jest.fn() }));
+jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 jest.mock('@/modules/Engine', () => {
   const actual = jest.requireActual('@/modules/Engine');
   return {
     ...actual,
     __esModule: true,
-    default: { submit: jest.fn().mockResolvedValue(undefined), openText: jest.fn() }
+    default: { submit: jest.fn().mockResolvedValue(undefined), openText: jest.fn(), getWebData: jest.fn() }
   };
 });
 
@@ -31,7 +32,7 @@ describe('Logs.vue', () => {
     jest.useFakeTimers();
     get.mockReset();
     (engine.openText as jest.Mock).mockReset();
-    (window as any).xray = { router: { devices_online: {} } };
+    (window as any).xray = { router: { devices_online: {} }, server: { b4sni_isRunning: false } };
   });
   afterEach(() => jest.useRealTimers());
 
@@ -161,7 +162,7 @@ describe('Logs.vue', () => {
 
     expect(rows(wrapper)).toHaveLength(4);
     expect(wrapper.find('td.message b').exists()).toBe(false);
-    const levels = wrapper.findAll('.log-levels button');
+    const levels = wrapper.findAll('.log-switch button');
     expect(levels.map((level) => level.find('b').text())).toEqual(['4', '3', '2', '1']);
     await levels[2].trigger('click');
     expect(rows(wrapper)).toEqual([expect.stringContaining('Error text'), expect.stringContaining('Warning text')]);
@@ -200,7 +201,7 @@ describe('Logs.vue', () => {
     expect(shown[1]).toContain('43 phone');
     expect(shown[2]).toMatch(/:00:04.*udp:203\.0\.113\.4:443 ×3$/);
 
-    await wrapper.findAll('.log-levels button')[3].trigger('click');
+    await wrapper.findAll('.log-switch button')[3].trigger('click');
     expect(rows(wrapper)).toHaveLength(1);
     await wrapper.find('button.connection').trigger('click');
     expect(rows(wrapper)).toHaveLength(3);
@@ -271,6 +272,88 @@ describe('Logs.vue', () => {
     const wrapper = await open({ access: 'none' });
 
     expect(get).toHaveBeenLastCalledWith('/ext/xrayui/xray_error_partial.cab', expect.anything());
-    expect(wrapper.findAll('.log-tabs button')).toHaveLength(1);
+
+    get.mockClear();
+    await wrapper.findAll('.log-tabs button')[0].trigger('click');
+    await jest.advanceTimersByTimeAsync(10000);
+    expect(wrapper.text()).toContain('com.Logs.off');
+    expect(wrapper.find('input.toggle-follow').exists()).toBe(false);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  describe('SNI tab', () => {
+    const submit = engine.submit as jest.Mock;
+    const getWebData = engine.getWebData as jest.Mock;
+    const showSni = (wrapper: VueWrapper) => wrapper.findAll('.log-tabs button')[2].trigger('click');
+    const line = (domain: string) => ({ data: `10:00:00.000,TCP,192.168.1.2:5000,203.0.113.1:443,${domain}` });
+
+    beforeEach(() => {
+      getWebData.mockReset();
+      window.xray.server.b4sni_isRunning = true;
+    });
+
+    it('opens first when both Xray logs are off and never asks for them', async () => {
+      submit.mockClear();
+      getWebData.mockResolvedValue(line('first.example'));
+      const wrapper = await open({ access: 'none', error: undefined });
+      expect(wrapper.find('.log-tabs button.active').text()).toBe('com.Logs.sni');
+      expect(wrapper.text()).toContain('first.example');
+
+      getWebData.mockResolvedValue(line('second.example'));
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(wrapper.text()).toContain('second.example');
+      expect(submit).not.toHaveBeenCalled();
+      expect(get).not.toHaveBeenCalled();
+    });
+
+    it('stops refreshing while paused and drops a log that arrives after closing', async () => {
+      get.mockResolvedValue({ data: ACCESS_LOG });
+      getWebData.mockResolvedValue(line('first.example'));
+      const wrapper = await open();
+      await showSni(wrapper);
+      await flushPromises();
+      await wrapper.find('input.toggle-follow').trigger('click');
+      await jest.advanceTimersByTimeAsync(10000);
+      getWebData.mockClear();
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(getWebData).not.toHaveBeenCalled();
+
+      let arrive: (value: { data: string }) => void = () => undefined;
+      getWebData.mockImplementation(() => new Promise((resolve) => (arrive = resolve)));
+      await wrapper.find('input.toggle-follow').trigger('click');
+      await jest.advanceTimersByTimeAsync(3000);
+      expect(getWebData).toHaveBeenCalledTimes(1);
+      closeModal();
+      arrive(line('late.example'));
+      await flushPromises();
+      expect(wrapper.text()).not.toContain('late.example');
+    });
+
+    it('shows a log that does not exist yet as empty and reads it once while the capture is stopped', async () => {
+      window.xray.server.b4sni_isRunning = false;
+      getWebData.mockRejectedValue({ response: { status: 404 } });
+      const wrapper = await open({ access: 'none', error: 'none' });
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('com.SniLogs.empty_stopped');
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(getWebData).toHaveBeenCalledTimes(1);
+      expect(wrapper.find('input.toggle-follow').exists()).toBe(false);
+    });
+
+    it('loads an Xray log that was left before it arrived, even when paused meanwhile', async () => {
+      get.mockResolvedValue({ data: ACCESS_LOG });
+      getWebData.mockResolvedValue(line('first.example'));
+      const wrapper = mount(Logs, {
+        props: { logs: { access: '/a.log', error: 'none' } as any },
+        global: { stubs: { modal: ModalStub }, mocks: { $t: (key: string) => key } }
+      });
+      await wrapper.find('.actions input[type="button"]').trigger('click');
+      await showSni(wrapper);
+      await flushPromises();
+      await wrapper.find('input.toggle-follow').trigger('click');
+      await wrapper.findAll('.log-tabs button')[0].trigger('click');
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(rows(wrapper)).toHaveLength(6);
+    });
   });
 });

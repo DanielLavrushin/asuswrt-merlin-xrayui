@@ -4,21 +4,21 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-17
+
 ### Added
 
 - **Traffic statistics** in **General Options**. XRAYUI counts the traffic of every outbound, inbound and client that passes through Xray. A window on the main page shows it for today, the last 24 hours, or the last 7, 30 or 90 days.
 - **download JSON** in the window of the client **QR** button saves a complete configuration file for that client, to run Xray-core on a computer without copying each setting by hand. It works for VLESS, VMess, Shadowsocks and Hysteria clients.
+- **Interface** in **Transparent Proxy Settings** accepts names such as `wgc1`, so an outbound can be sent through a WireGuard or OpenVPN client of the router. It took only digits before. This field and **Outbound interface binding** of TUN inbounds suggest the router's network interfaces.
 - **Target strategy** and **Remote DNS** on WireGuard outbounds, with Xray-core 26.9.30 and later. These versions ignore **Domain strategy**, so names in a private network behind the WireGuard server did not resolve. The next **Apply** moves a saved value to **Target strategy**, unless 0.71.0 has already removed it, and a preference for IPv4 or IPv6 also to **Domain Strategy** in **Transparent Proxy Settings**. ([#469](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/469), [#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- **Interface** in **Transparent Proxy Settings** and **Outbound interface binding** of TUN inbounds suggest the router's network interfaces, such as `wgc1` for a WireGuard client. Any other name can be typed.
 
 ### Changed
 
 - **Xray Logs** and **SNI Logs** are one **Logs** window with tabs, search, filters and a pause button, newest entries first. The error log gives the entries of one connection one colour and lists the causes of an error line by line. An access log entry that no routing rule matched is marked **default** instead of **direct**.
-- Shadowsocks 2022 passwords that are too long are replaced with the key Xray made from them before, because Xray 26.9.30 and later do not start with them. Devices that use the old password keep working. The page shows unapplied changes until the next **Apply**, and servers from a **Subscription URL** are converted when Xray starts. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- **Apply** stops with a message when a Shadowsocks 2022 password is too short. With Xray 26.9.30 and later it also stops when two clients of such an inbound have the same email, because Xray does not start with that. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- Xray 26.9.30 and later do not start with a Shadowsocks 2022 password of the wrong length, and the one XRAYUI offered for `2022-blake3-aes-128-gcm` was too long. A password that is too long is replaced with the key Xray made from it before, so devices with the old password keep working. The page shows unapplied changes until the next **Apply** saves the key. **Apply** stops with a message when a password is too short or, with these versions, when two clients of an inbound have the same email. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - A fresh install gets Xray-core 26.11.9, the version this release was tested with. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- The hints of the XHTTP padding, session and sequence settings say that they must be the same on the server and the client. ([#473](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/473))
+- The transport settings explain two requirements. With Xray 26.9.30 and later the **xicmp** finalmask needs **IP Addresses** when the server address is a domain, and a warning says so. The hints of the XHTTP padding, session and sequence settings say that they must be the same on the server and the client. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472), [#473](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/473))
 
 ### Removed
 
@@ -26,19 +26,12 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Fixed
 
-- The password offered for Shadowsocks inbounds and their clients was too long for the 2022-blake3-aes-128-gcm method, and Xray 26.9.30 and later did not start with it. The hint of **Encryption Method** recommended the same length. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
+- Share links and QR codes of VLESS and VMess clients could be incomplete or wrong. They left out transport settings such as the path, the host and the gRPC service name, so clients of those inbounds could not connect. A missing server name or short ID became the word "undefined", and VLESS links could contain the Vision **Flow** on inbounds where it cannot work. Some apps, and the import in XRAYUI itself, could not read the VMess links. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
+- A browser tab left open on the XRAYUI page could use more and more memory until it crashed, when some browser extensions such as Stylus or IDM Integration Module were installed. Each request to the router opened a hidden page, and the extensions kept those pages in memory. A failed request went unnoticed that way, so **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost. ([#474](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/474))
+- Trojan and VMess links were read wrongly. Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work and auto-fallback could keep switching between them. The server address inside VMess links was not read. A VMess outbound with a **Subscription URL** therefore moved to the first VMess server in the subscription when Xray started, and one in the **Auto-fallback pool** could switch to a server that another outbound already used. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
 - Port hopping on a Hysteria outbound broke every connection with Xray 26.9.9 when **Hop Interval** was empty or 30 seconds, the default. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
-- Trojan links without a `security` parameter, as some subscriptions export them, were imported without TLS, so their servers did not work. Auto-fallback could keep switching between such servers. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
-- A VMess outbound with a **Subscription URL** moved to the first VMess server in the subscription when Xray started. In the **Auto-fallback pool**, a VMess outbound could switch to a server that another outbound already used. The server address inside VMess links was not read. ([#477](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/477))
-- A browser tab left open on the XRAYUI page could use more and more memory until it crashed, when some browser extensions such as Stylus or IDM Integration Module were installed. Each status check opened a hidden page, and the extensions kept those pages in memory. ([#474](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/474))
-- The **Interface** field in **Transparent Proxy Settings** accepted only digits, so an outbound could not be sent through a WireGuard or OpenVPN client such as `wgc1`. A name written into the configuration by hand was shown as empty.
-- Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
-- Share links and QR codes of VLESS and VMess clients left out transport settings such as the path, the host and the gRPC service name, so clients of those inbounds could not connect. An inbound without a server name or a short ID put the word "undefined" into the link. Some apps, and the import in XRAYUI itself, could not read the VMess links.
-- The window of the client **QR** button forgot a changed **Server Address**, such as a DDNS name, and went back to the WAN IP address each time it was opened.
-- The client **QR** button was also shown on VMess outbounds, where its link had no port.
-- When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
-- The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
-- Starting or stopping **SNI Logs** reloaded the page, and changes that had not been applied were lost. The window also showed times in UTC, cleared the selected domains at every refresh and created a separate rule for each domain when several were added to a new rule.
+- Starting or stopping **SNI Logs** reloaded the page, and changes that had not been applied were lost. The window also showed times in UTC, cleared the selected domains at every refresh and created a separate rule for each domain when several were added to a new rule. **SNI Logs** and **Xray Logs** could ask the router for the log again before the previous request had finished, which added load on the router.
+- The window of the client **QR** button forgot a changed **Server Address**, such as a DDNS name, each time it was opened. The button was also shown on VMess outbounds, where its link had no port.
 - A `policy` section written into the configuration by hand was ignored while **Check connection to xray server** or **Check clients online status** was on.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))
@@ -1528,7 +1521,8 @@ All notable changes to XRAYUI are documented in this file.
 
 - Wireless devices could not connect when Xray was enabled in client mode.
 
-[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.71.0...HEAD
+[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.72.0...HEAD
+[0.72.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.2...v0.71.0
 [0.70.2]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.1...v0.70.2
 [0.70.1]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.0...v0.70.1

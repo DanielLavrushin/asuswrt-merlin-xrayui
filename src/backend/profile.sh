@@ -4,6 +4,8 @@
 change_config_profile() {
     update_loading_progress "Changing XRAY configuration profile..." 0
 
+    traffic_collect
+
     local payload=$(reconstruct_payload)
     local profile=$(echo "$payload" | jq -r '.profile')
 

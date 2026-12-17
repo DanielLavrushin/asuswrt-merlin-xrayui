@@ -3,10 +3,13 @@
   <loading />
   <main-form />
   <asus-footer />
+  <datalist id="xrayui-interfaces">
+    <option v-for="name in interfaces" :key="name" :value="name"></option>
+  </datalist>
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, onMounted, provide } from 'vue';
+  import { computed, defineComponent, ref, onMounted, provide } from 'vue';
   import TopBanner from './components/asus/TopBanner.vue';
   import Loading from './components/asus/Loading.vue';
   import AsusFooter from './components/asus/Footer.vue';
@@ -14,6 +17,9 @@
 
   import engine, { EngineResponseConfig, SubmitActions } from '@modules/Engine';
   import { setCoreVersion } from '@modules/CoreVersion';
+  import { XrayProtocol } from '@modules/CommonObjects';
+  import { XrayTunInboundObject } from '@modules/InboundObjects';
+  import xrayConfig from '@modules/XrayConfig';
 
   export default defineComponent({
     name: 'App',
@@ -25,6 +31,10 @@
     },
     setup() {
       const uiResponse = ref(new EngineResponseConfig());
+      const interfaces = computed(() => {
+        const ownTuns = xrayConfig.inbounds.filter((i) => i.protocol === XrayProtocol.TUN).map((i) => (i.settings as XrayTunInboundObject | undefined)?.name || 'xray0');
+        return uiResponse.value.xray?.interfaces?.filter((name) => !ownTuns.includes(name));
+      });
       window.scrollTo = () => {};
 
       onMounted(async () => {
@@ -62,7 +72,8 @@
       provide('uiResponse', uiResponse);
 
       return {
-        engine
+        engine,
+        interfaces
       };
     }
   });
@@ -95,6 +106,9 @@
     background: #596e74;
     border: 1px solid #929ea1;
     color: #ffffff;
+  }
+  input[list]::-webkit-calendar-picker-indicator {
+    opacity: 1;
   }
 
   input::placeholder,

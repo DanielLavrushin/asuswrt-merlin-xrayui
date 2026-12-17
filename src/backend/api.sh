@@ -121,6 +121,21 @@ api_write_config() {
   },"
   fi
 
+  local policy_block broken_inbounds
+  broken_inbounds=$(core_inbounds_broken_by_counters)
+  policy_block=$(
+    jq -c --arg traffic "${traffic_stats:-false}" --arg broken "$broken_inbounds" '
+      any(.inbounds[]?; IN(.protocol; $broken | split("\n")[])) as $skip_inbounds
+      | (.policy | objects // {}) * {levels: {"0": {}}}
+      | .levels |= map_values((. // {}) + {statsUserUplink: true, statsUserDownlink: true})
+      | if $traffic == "true" then
+          .system = ((.system // {}) + {statsInboundUplink: true, statsInboundDownlink: true, statsOutboundUplink: true, statsOutboundDownlink: true})
+        else . end
+      | if $skip_inbounds then del(.system.statsInboundUplink, .system.statsInboundDownlink) else . end
+    ' "$XRAY_CONFIG_FILE" 2>/dev/null
+  )
+  [ -n "$policy_block" ] || policy_block='{"levels":{"0":{"statsUserUplink":true,"statsUserDownlink":true}}}'
+
   cat >"$xray_api_config" <<EOF
 {
   "api": {
@@ -140,11 +155,7 @@ api_write_config() {
     }
   ],
   "stats": {},
-  "policy": {
-    "levels": {
-      "0": { "statsUserUplink": true, "statsUserDownlink": true }
-    }
-  },
+  "policy": $policy_block,
   $observatory_block
   "metrics": { "tag": "sys:metrics_out" }
 }
@@ -155,6 +166,7 @@ api_get_connected_clients() {
   load_xrayui_config
   api_addr=$(api_get_listen_address)
   stats_json="$ADDON_SHARE_DIR/xray_stats.json"
+  previous_json="$ADDON_SHARE_DIR/xray_stats_previous.json"
   out_json="$XRAYUI_CLIENTS_FILE"
 
   : >"$out_json"
@@ -164,23 +176,25 @@ api_get_connected_clients() {
     return
   fi
 
+  [ -f "$previous_json" ] || echo '{}' >"$previous_json"
   if ! xray api statsquery \
     -s "$api_addr" \
-    -pattern 'user>>>' \
-    -reset >"$stats_json" 2>/dev/null; then
+    -pattern 'user>>>' >"$stats_json" 2>/dev/null; then
     log_error "StatsService unreachable on $api_addr"
     echo "[]" >"$out_json"
     return
   fi
 
-  jq -r '
-        (.stat // [])
-        | map(select((.value // 0) | tonumber > 0))
+  jq -r --slurpfile previous "$previous_json" '
+        (($previous[0].stat // []) | map({(.name): .value}) | add // {}) as $before
+        | (.stat // [])
+        | map(select(((.value // 0) | tonumber > 0) and .value != $before[.name]))
         | map(.name | split(">>>")[1])
         | unique
         | map({ ip:"", email:[.] })
     ' "$stats_json" >"$out_json"
 
+  mv -f "$stats_json" "$previous_json"
 }
 
 api_fetch_metrics() {
@@ -284,7 +298,7 @@ EOF
 }
 
 api_config_required() {
-  [ "$check_connection" = "true" ] || [ "$clients_check" = "true" ] || api_balancers_need_observatory
+  [ "$check_connection" = "true" ] || [ "$clients_check" = "true" ] || [ "${traffic_stats:-false}" = "true" ] || api_balancers_need_observatory
 }
 
 api_apply_configuration() {
@@ -295,7 +309,7 @@ api_apply_configuration() {
     return
   fi
 
-  if [ "$check_connection" != "true" ] && [ "$clients_check" != "true" ]; then
+  if [ "$check_connection" != "true" ] && [ "$clients_check" != "true" ] && [ "${traffic_stats:-false}" != "true" ]; then
     api_write_observatory_config
     return
   fi
@@ -303,7 +317,7 @@ api_apply_configuration() {
   local filter
   api_write_config
 
-  if [ "$check_connection" = "true" ]; then
+  if [ "$check_connection" = "true" ] || [ "${traffic_stats:-false}" = "true" ]; then
     filter='
             .routing.rules //= [] |
             (.routing.rules | map(.name=="sys:metrics") | any) as $has |

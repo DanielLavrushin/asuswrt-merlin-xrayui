@@ -86,6 +86,8 @@ cron_subscription_refresh_add() { :; }
 cron_subscription_fallback_add() { :; }
 cron_ipset_save_add() { :; }
 cron_watchdog_add() { :; }
+cron_traffic_add() { :; }
+traffic_collect() { ev "traffic_collect"; }
 with_restart_lock() { "$@"; }
 restart_lock_acquire() { :; }
 restart_lock_release() { :; }
@@ -97,6 +99,7 @@ failover_config_unlock() { :; }
 backup_xray_config() { :; }
 subscription_curl() { cat "$RS_STATE/sub/${1##*/}" 2>/dev/null; }
 subscription_local_addresses() { :; }
+ip() { [ "$*" = "-o addr show scope global" ] && cat "$RS_STATE/ip_addr" 2>/dev/null; }
 if [ -n "${RS_EXT_PRINTF:-}" ]; then
     printf() { "$RS_EXT_PRINTF" "$@"; }
     echo() { "$RS_EXT_ECHO" "$@"; }

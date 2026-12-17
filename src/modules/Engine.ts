@@ -233,6 +233,7 @@ export class EngineResponseConfig {
     ipsec: string;
     debug: boolean;
     clients_check: boolean;
+    traffic_stats?: boolean;
     test: string;
     uptime: number;
     ui_version: string;
@@ -241,6 +242,7 @@ export class EngineResponseConfig {
     profile: string;
     profiles: string[];
     backups: string[];
+    interfaces?: string[];
     github_proxy: string;
     dnsmasq: boolean;
     logs_max_size: number;
@@ -308,6 +310,7 @@ export enum SubmitActions {
   fetchXrayLogs = 'xrayui_configuration_logs_fetch',
   updateLogsLevel = 'xrayui_configuration_logs_changeloglevel',
   checkConnectionStatus = 'xrayui_connectionstatus',
+  trafficStats = 'xrayui_trafficstats',
   initResponse = 'xrayui_configuration_initresponse',
   generalOptionsApply = 'xrayui_configuration_applygeneraloptions',
   xrayVersionSwitch = 'xrayui_configuration_xrayversionswitch',

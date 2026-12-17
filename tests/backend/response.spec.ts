@@ -303,6 +303,16 @@ const scenarios: Record<string, Scenario> = {
     dirs: ['opt/etc'],
     links: { 'opt/etc/xray': 'store/xray' }
   },
+  'network interfaces': {
+    steps: ['respond'],
+    files: {
+      ip_addr:
+        '22: eth0    inet 203.0.113.7/26 brd 203.0.113.63 scope global eth0\\       valid_lft forever preferred_lft forever\n' +
+        '32: br0    inet 192.168.1.1/24 brd 192.168.1.255 scope global br0\\       valid_lft forever preferred_lft forever\n' +
+        '32: br0    inet6 2001:db8::1/64 scope global \\       valid_lft forever preferred_lft forever\n' +
+        '41: wgc4    inet 10.2.0.2/32 scope global wgc4\\       valid_lft forever preferred_lft forever\n'
+    }
+  },
   'custom geodata files': {
     steps: ['tagfiles'],
     files: { 'share/data/b.dat': '', 'share/data/a.dat': '', 'share/data/my list.dat': '' },
@@ -624,6 +634,16 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(r.response.xray?.profile).toBe('config.json');
     });
 
+    it('lists each interface that has an address once', async () => {
+      const r = await get('network interfaces');
+      expect(r.response.xray?.interfaces).toEqual(['eth0', 'br0', 'wgc4']);
+    });
+
+    it('returns an empty interface list when ip prints nothing', async () => {
+      const r = await get('missing directories');
+      expect(r.response.xray?.interfaces).toEqual([]);
+    });
+
     it('writes a complete response without calling find', async () => {
       for (const name of ['profiles and backups', 'symlinked profile directory', 'empty directories', 'missing directories']) {
         const r = await get(name);
@@ -742,6 +762,8 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       const r = await get('stop a running daemon');
       expect(r.events).toContain('kill -TERM pidfile=gone');
       expect(r.events).not.toContain('kill -9 pidfile=gone');
+      expect(r.events.indexOf('traffic_collect')).toBeLessThan(r.events.indexOf('kill -TERM pidfile=gone'));
+      expect(r.events).toContain('traffic_collect');
       expect(r.events.slice(-3)).toEqual(['cleanup_firewall', 'stop rc=0', 'pidfile gone']);
     });
 
@@ -1065,6 +1087,8 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(config.log.loglevel).toBe('info');
       expect(config.routing.rules).toHaveLength(BIG_RULES.length);
       expect(finalProgress(r)).toEqual(['PROGRESS: General settings applied.|100']);
+      expect(r.events).toContain('traffic_collect');
+      expect(r.events.indexOf('traffic_collect')).toBeLessThan(r.events.indexOf('SET: traffic_stats=false'));
     });
 
     it('applies a config whose DNS rule domains grow it past 128 KiB', async () => {

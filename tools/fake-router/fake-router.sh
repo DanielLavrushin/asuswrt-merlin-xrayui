@@ -27,6 +27,11 @@ lock() {
     flock 9
 }
 
+lock_cache() {
+    exec 8>"${XDG_RUNTIME_DIR:-/tmp}/xrayui-fake-router.lock"
+    flock 8
+}
+
 require_own() {
     [ "$(owner)" = "$root" ] || die "$name is not running for $root. Start it with: $0 up"
 }
@@ -42,7 +47,7 @@ firmware() {
     echo "Copying the firmware web files from $router to $cache"
     rm -rf "$cache.new"
     mkdir -p "$cache.new"
-    ssh "$router" 'tar -C / -cf - www usr/sbin/helper.sh usr/sbin/cru' >"$cache.new/firmware.tar" || die "could not read the firmware files from $router"
+    ssh "$router" 'tar -C / -cf - www usr/sbin/helper.sh usr/sbin/cru' >"$cache.new/firmware.tar" 8>&- 9>&- || die "could not read the firmware files from $router"
     tar -xf "$cache.new/firmware.tar" -C "$cache.new"
     rm "$cache.new/firmware.tar"
     sed -i '/url: *"user[0-9]*\.asp"/d' "$cache.new/www/require/modules/menuTree.js"
@@ -71,6 +76,7 @@ up() {
         return
     fi
     [ -f "$root/dist/xrayui" ] || die "$root/dist is missing. Run: pnpm run build"
+    lock_cache
     [ -f "$cache/usr/sbin/helper.sh" ] || firmware
     core=$(sed -n 's/^XRAYUI_TESTED_CORE="\(.*\)"/\1/p' "$root/src/backend/_globals.sh")
     built=$(docker build -q --label "$label.image" --build-arg "XRAY_CORE=$core" -t "$image:$core" -f "$here/Dockerfile" "$here/..")
@@ -88,6 +94,7 @@ up() {
         -v "$cache/usr/sbin/helper.sh:/usr/sbin/helper.sh:ro" \
         -v "$cache/usr/sbin/cru:/usr/sbin/cru:ro" \
         "$built" >/dev/null || die "$name could not be created"
+    exec 8>&-
     wait_ready "and .loading == null"
     url
 }
@@ -168,6 +175,9 @@ log)
     docker exec "$name" cat /tmp/syslog.log
     docker logs "$name"
     ;;
-firmware) firmware ;;
+firmware)
+    lock_cache
+    firmware
+    ;;
 *) die "usage: $0 up | down | reboot | url | list | sh [command] | client laptop|phone <command> | log | firmware" ;;
 esac

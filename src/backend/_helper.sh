@@ -754,6 +754,14 @@ core_supports_ss_plain_cipher() {
     return 0
 }
 
+core_inbounds_broken_by_counters() {
+    local v
+    v=$(xrayui_core_version)
+    [ -z "$v" ] && return 0
+    version_ge "$v" "26.9.30" || echo "tun"
+    version_ge "$v" "26.4.13" || echo "hysteria"
+}
+
 get_or_create_hwid() {
     local hwid_file="$ADDON_SHARE_DIR/.hwid"
     if [ -f "$hwid_file" ]; then

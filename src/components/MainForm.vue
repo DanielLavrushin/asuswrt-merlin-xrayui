@@ -50,6 +50,7 @@
                                 <div v-if="unapplied" class="unapplied-changes">{{ $t('com.ClientStatus.unapplied_changes') }}</div>
                               </div>
                               <clients-online v-if="isAdvanced && enableClientsCheck"></clients-online>
+                              <traffic-stats v-if="enableTrafficStats"></traffic-stats>
                               <logs-manager
                                 ref="logsManager"
                                 v-if="isAdvanced"
@@ -102,6 +103,7 @@
   import TabMenu from './asus/TabMenu.vue';
   import SubMenu from './asus/SubMenu.vue';
   import SimpleMode from './SimpleMode.vue';
+  import TrafficStats from './TrafficStats.vue';
 
   export default defineComponent({
     name: 'MainForm',
@@ -121,7 +123,8 @@
       StreamSettingsModal,
       LogsManager,
       ReverseProxy,
-      SimpleMode
+      SimpleMode,
+      TrafficStats
     },
 
     setup() {
@@ -131,6 +134,7 @@
       const sniffingModal = ref();
       const logsManager = ref();
       const enableClientsCheck = ref<boolean>(false);
+      const enableTrafficStats = ref<boolean>(false);
       const mode = ref<string>(engine.getCookie('xrayui_mode') || 'advanced');
       const isAdvanced = computed(() => mode.value === 'advanced');
       const isSimple = computed(() => mode.value === 'simple');
@@ -141,6 +145,7 @@
           if (!newVal) return;
           if (newVal?.xray) {
             enableClientsCheck.value = newVal.xray.clients_check;
+            enableTrafficStats.value = !!newVal.xray.traffic_stats;
           }
         },
         { immediate: true }
@@ -216,6 +221,7 @@
       return {
         logsManager,
         enableClientsCheck,
+        enableTrafficStats,
         config,
         engine,
         transportModal,

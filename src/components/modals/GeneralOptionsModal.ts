@@ -22,6 +22,7 @@ export default function useGeneralOptions(cfg: XrayObject, ui: Ref<EngineRespons
     subscription_fallback_interval: ui.value?.xray?.subscription_fallback_interval ?? 5,
     probe_url: ui.value?.xray?.probe_url ?? 'https://www.google.com/generate_204',
     probe_interval: ui.value?.xray?.probe_interval ?? 30,
+    traffic_stats: ui.value?.xray?.traffic_stats ?? false,
     tun_routing: ui.value?.xray?.tun_routing ?? 'full',
     watchdog: ui.value?.xray?.watchdog ?? false,
     watchdog_interval: ui.value?.xray?.watchdog_interval ?? 2,

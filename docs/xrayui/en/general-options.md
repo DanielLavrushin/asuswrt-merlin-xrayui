@@ -80,6 +80,10 @@ Disabling this option makes it impossible for XRAYUI to show real configuration 
 
 If you use Xray as a server (clients connect via Xray apps), XRAYUI can periodically check whether clients are online. This improves visibility at the cost of a small amount of extra processing.
 
+### Traffic statistics
+
+Counts the traffic of every outbound, inbound and client and keeps the history for 90 days. The [Traffic Statistics](traffic-stats.md) guide describes the window and what is counted.
+
 ## DNS
 
 ![dns](../.vuepress/public/images/general-options/20250816173240.png)

@@ -916,7 +916,7 @@ export class XrayParsedUrlObject {
     this.protocol = protocol;
     const extraParams = {} as Record<string, string>;
 
-    if (protocol === XrayProtocol.VMESS) {
+    if (protocol === XrayProtocol.VMESS && !afterScheme.includes('@')) {
       const vmessJson = JSON.parse(atob(afterScheme.replaceAll(' ', ''))) as ParseJsonObject;
       this.server = vmessJson.add;
       this.port = parseInt(vmessJson.port, 10);

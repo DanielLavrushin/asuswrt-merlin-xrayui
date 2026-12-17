@@ -36,7 +36,7 @@
         <td>{{ client.email }}</td>
         <td v-if="securities.length">{{ client.security || 'auto' }}</td>
         <td>
-          <qr ref="modalQr" :client="client" :proxy="proxy"></qr>
+          <qr v-if="mode != 'outbound'" ref="modalQr" :client="client" :proxy="proxy"></qr>
           <button @click.prevent="editClient(client, index)" class="button_gen button_gen_small">&#8494;</button>
           <button @click.prevent="removeClient(client)" class="button_gen button_gen_small">&#10005;</button>
         </td>

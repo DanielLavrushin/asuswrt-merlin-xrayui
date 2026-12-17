@@ -205,7 +205,8 @@ const serveFile = (pathname, hasQuery, response) => {
 
 const appGet = (query, response) => {
   const result = {};
-  for (const [, name, argument] of (query.get('hook') ?? '').matchAll(/(\w+)\(([^)]*)\)/g)) {
+  for (const call of (query.get('hook') ?? '').split(')').slice(0, -1)) {
+    const [name, argument = ''] = call.replace(/^\W+/, '').split('(');
     if (!Object.hasOwn(FUNCTIONS, name)) onUnknown(name);
     const value = Object.hasOwn(FUNCTIONS, name) ? FUNCTIONS[name](...argument.split(',')) : '';
     try {

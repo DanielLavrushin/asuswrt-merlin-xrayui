@@ -61,6 +61,12 @@ install_hooks() {
     rm -f /tmp/install-hooks.sh
 }
 
+setup_log_rotation() {
+    sed '/^case "\$1" in$/,$d' /dist/xrayui >/tmp/functions.sh
+    (. /tmp/functions.sh && logrotate_setup)
+    rm -f /tmp/functions.sh
+}
+
 load_tproxy_modules() {
     iptables -t mangle -N FAKE_PROBE
     iptables -t mangle -A FAKE_PROBE -p tcp -j TPROXY --on-port 1 --tproxy-mark 1
@@ -102,13 +108,16 @@ ln -sf /dist/app.js /jffs/addons/xrayui/app.js
 ln -sf /dist/index.asp /jffs/addons/xrayui/index.asp
 install_hooks
 
+first_start=""
 if [ ! -f /opt/etc/xrayui.conf ]; then
+    first_start=y
     printf '%s\n' "geoip_url=" "geosite_url=" "logs_dir=/opt/share/xrayui/logs" "xray_sleep_time=1" >/opt/etc/xrayui.conf
 fi
 if [ ! -f /jffs/addons/custom_settings.txt ]; then
     printf '%s\n' "xray_startup y" "xray_version 1.0.0" >/jffs/addons/custom_settings.txt
 fi
 /jffs/scripts/xrayui service_event configuration generatedefaultconfig
+[ -z "$first_start" ] || setup_log_rotation
 
 busybox-router mkfifo /tmp/rc.fifo
 exec 3<>/tmp/rc.fifo

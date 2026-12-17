@@ -1,0 +1,4 @@
+#!/bin/sh
+grep -qxF -- "$1" /tmp/lab-gaps 2>/dev/null && exit
+echo "$1" >>/tmp/lab-gaps
+logger -t lab-gap "no stand-in for $1"

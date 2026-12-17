@@ -1,0 +1,7 @@
+#!/bin/sh
+for module do
+    case "$module" in
+    -*) ;;
+    *) grep -q "^$module " /proc/modules || exit 1 ;;
+    esac
+done

@@ -1,0 +1,15 @@
+#!/bin/sh
+store=/tmp/nvram.txt
+case "$1" in
+get)
+    grep -q "^$2=" "$store" || /opt/fake/gap "the nvram key $2"
+    sed -n "s/^$2=//p" "$store"
+    ;;
+set)
+    sed -i "/^${2%%=*}=/d" "$store"
+    printf '%s\n' "$2" >>"$store"
+    ;;
+unset) sed -i "/^$2=/d" "$store" ;;
+commit) cp "$store" /etc/nvram.txt ;;
+show) cat "$store" ;;
+esac

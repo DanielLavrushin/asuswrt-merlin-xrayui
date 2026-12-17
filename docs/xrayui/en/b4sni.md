@@ -1,158 +1,64 @@
-# B4SNI Logs - SNI Traffic Monitor
+# SNI Log
 
-## What is B4SNI Logs?
+The SNI log shows the domain names that devices connect to. A device sends the domain name in clear text at the start of almost every encrypted connection, in a field called SNI (Server Name Indication).
 
-B4SNI Logs is a network monitoring feature in `XRAYUI` that captures and displays `Server Name Indication` (SNI) information from your network traffic. SNI is the hostname that devices request when making HTTPS connections, allowing you to see which websites and services are being accessed through your network.
+The [access log](logs) lists only the connections that go through Xray. The SNI log covers all traffic that passes the router, including the traffic that bypasses Xray. It helps to find out which domains an app or a device uses and to add them to a [routing rule](routing).
 
-## How to Use
+[[toc]]
 
-### Starting the Monitor
+## Starting the capture
 
-1. Navigate to the **B4SNI Logs** section in your `XRAYUI` interface (very bottom of the main screen)
-   ![b4sni](../.vuepress/public/images/b4sni/20251025222843.png)
-2. Click the **start** button to begin capturing SNI data
-3. The button will change to **Stop** when the service is running
+The log is recorded only while the capture is running.
 
-### Viewing Logs
+1. Click **view logs** in the **Logs** section at the bottom of the main page. The section is shown in **advanced** mode.
+2. Go to the **SNI** tab.
+3. Click **start**.
 
-1. Click the **display** button to open the log viewer
-2. Logs will automatically refresh every 3 seconds while the window is open
+![SNI log by device](../.vuepress/public/images/b4sni/20261217010001.png)
 
-![snilogs](../.vuepress/public/images/b4sni/20260222195218.png)
+The capture continues after the window is closed, and the **Logs** section then shows **SNI capture is running**. It ends with the **stop** button or a restart of the router. The recorded entries stay in the log until they are cleared.
 
-### View Modes
+## Views
 
-The log viewer provides three different tabs to analyze your traffic:
+| View            | Contents                                                                              |
+| --------------- | ------------------------------------------------------------------------------------- |
+| **By Device**   | Devices, the most active first. A click on a device name shows the domains it opened. |
+| **By Domain**   | Domains, the most requested first, with the devices that opened them.                 |
+| **Live Stream** | Single connections, the newest first, with the address and the port of the server.    |
 
-#### By Device
+![SNI log by domain](../.vuepress/public/images/b4sni/20261217010002.png)
 
-Groups all captured domains by the LAN device that accessed them. Each device appears as a collapsible card showing:
+**Hits** is the number of connections. Times are in the time zone of the browser.
 
-- Device name (or IP address if unrecognized) and total hit count
-- A table of all domains accessed by that device
-- Per-domain hit count, protocol badges, and last seen time
-- **+ Rule** button on each domain row to quickly add it to a routing rule
+A device without a known name is shown by its address. Entries under the router's own internet address are the connections of the router itself, for example those of Xray to a proxy server. A device's connection that leaves the router directly, without a proxy, can be listed there a second time.
 
-Cards are sorted by total hits, so the most active devices appear first.
+The search field works in all views and covers the device, address, domain and port. The line below it sums up the entries found: TCP and UDP connections, the number of different domains, the most requested domain and the most active device.
 
-#### By Domain
+## Adding domains to a routing rule
 
-An aggregated table showing all captured domains across all devices, sorted by hit count:
+1. Click **+ Rule** next to a domain. For several domains, select their checkboxes and click **add selected to rule**. The checkbox of a device selects all its domains.
+2. Choose an existing rule, or **New rule** with a name and an outbound.
+3. Click **add**.
+4. Close the window and click **Apply** on the main page.
 
-| Column | Description |
-| --- | --- |
-| Domain | The SNI domain name |
-| Hits | Total number of connections to this domain |
-| Protocols | `TCP` (blue) and/or `UDP` (yellow) badges |
-| Devices | Tags showing which devices accessed this domain |
-| Last Seen | Timestamp of the most recent connection |
-| Action | **+ Rule** button to add the domain to a routing rule |
+The rule then covers the domain and all its subdomains. A new rule goes to the end of the list, and [rules are checked from top to bottom](routing), so it has to be moved up when an earlier rule matches the same traffic.
 
-Use the search box to filter domains by name.
+## Exporting and clearing
 
-#### Live Stream
+- **export CSV** saves the entries found in the current view as a table.
+- **raw data** opens the whole log as plain text in a new tab. Times there are in UTC.
+- **clear logs** deletes the recorded entries. A running capture continues.
 
-The real-time log view showing individual connection events in reverse chronological order. Each entry shows:
+The log holds about the last 1000 connections.
 
-| Field | Description |
-| --- | --- |
-| Time | When the connection was made (HH:MM:SS format) |
-| Protocol | Either `TCP` (blue badge) or `UDP` (yellow badge) |
-| Source | The device making the connection — shows device name if recognized, otherwise IP address, plus the port number |
-| Destination | The server being connected to (IP:port) |
-| SNI | The domain name being accessed (e.g., google.com, netflix.com) |
+::: warning Private data
+The log contains device addresses and the sites that were visited. They have to be removed before a file is published, for example in a GitHub issue.
+:::
 
-Use the per-column search boxes to filter by Protocol, Source, Destination, or SNI.
+## What the log does not show
 
-### Statistics Bar
-
-At the top of the log viewer, you'll see:
-
-- **Total**: Total number of connections logged
-- **TCP/UDP**: Breakdown by protocol type
-- **Unique SNI**: Number of different domains accessed
-- **Top Domain**: The most frequently accessed domain and its hit count
-- **Most Active Device**: The device with the most connections
-
-### Adding Domains to Routing Rules
-
-You can add domains directly from SNI logs to your Xray routing rules without leaving the log viewer:
-
-1. Click the **+ Rule** button next to any domain
-2. A popover will appear listing your existing routing rules
-3. Select an existing rule to add the domain to, **or** choose **New rule** and provide a rule name and outbound tag
-4. Click **Confirm** to add the domain
-
-#### Bulk Selection
-
-In the **By Device** and **By Domain** views, you can select multiple domains at once:
-
-- Use the checkbox next to each domain to select it individually
-- In **By Device** view, use the device-level checkbox to select all domains for a device
-- In **By Domain** view, use the top checkbox to select all visible domains
-- When domains are selected, a bulk action bar appears — click **Add selected to rule** to add them all at once
-
-### Managing Logs
-
-- **Clear Logs**: Click to remove all captured logs and start fresh
-- **Export CSV**: Download the current view as a spreadsheet file. The exported columns depend on the active tab:
-  - **Live Stream**: Time, Protocol, Source IP, Source Port, Device, Dest IP, Dest Port, SNI
-  - **By Domain**: Domain, Hits, Protocols, Devices, First Seen, Last Seen
-  - **By Device**: Device, IP, Domain, Hits, Protocols
-- **Raw**: View the raw log file in a new browser tab
-
-### Stopping the Monitor
-
-Click the **stop** button when you're done monitoring to conserve system resources.
-
-### Privacy Note
-
-B4SNI Logs only captures the domain names (SNI), not the actual content of your internet traffic. It's like seeing the address on an envelope without opening the letter.
-
-## Troubleshooting
-
-### No Logs Appearing
-
-- Make sure the service is started (`start` button clicked)
-- Wait a few seconds for traffic to be captured
-- Try refreshing the page
-- Check if there's actual network activity
-
-### Device Names Not Showing
-
-- Device names only appear for recognized devices on your network
-- New devices may take time to be identified
-- Guest devices might only show IP addresses
-
-### Service Won't Start
-
-- Another monitoring service might be running
-- Try stopping and starting again
-- Refresh the XRAYUI interface
-
-### Logs Growing Too Large
-
-- The system automatically limits log file size and rotates logs
-- Use "Clear Logs" periodically to start fresh
-- Export important logs before clearing
-
-## Frequently Asked Questions
-
-**Q: Does this slow down my internet?**
-
-A: No, B4SNI Logs operates passively and doesn't impact network performance.
-
-**Q: Can I see what people are browsing?**
-A: You can see domain names (like youtube.com) but not specific pages or content.
-
-**Q: How long are logs kept?**
-
-A: Logs are kept until you clear them or restart the service. The system automatically manages file size.
-
-**Q: Can I monitor specific devices only?**
-
-A: All traffic is monitored, but you can use the **By Device** tab to focus on a specific device, or use filters in **Live Stream** to view traffic from a particular source.
-
-**Q: Can I add monitored domains to routing rules?**
-
-A: Yes! Use the **+ Rule** button on any domain row, or select multiple domains and use bulk add. This lets you quickly build routing rules based on real traffic you observe.
+- **Pages and their content.** Only the domain name is sent in clear text.
+- **Connections opened before the capture started.** The name is sent once, at the start. Reopening the app or the page creates a new connection.
+- **Connections without a domain name**, such as plain HTTP or apps that connect straight to an IP address.
+- **Names hidden by ECH** (Encrypted Client Hello). The log then shows a common name of the provider, such as `cloudflare-ech.com`, instead of the site.
+- **Traffic inside a VPN app on the device.** At most the connection to the VPN server is visible.

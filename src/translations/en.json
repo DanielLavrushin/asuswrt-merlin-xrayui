@@ -916,9 +916,45 @@
       "ago_day": "{0}d ago"
     },
     "Logs": {
-      "title": "Xray Logs",
+      "title": "Logs",
       "display": "view logs",
-      "type": "Log type to load"
+      "type": "Log type to load",
+      "access": "Access log",
+      "error": "Error log",
+      "sni": "SNI",
+      "off": "This log is turned off. It can be enabled in General options, on the Logs tab.",
+      "live": "live",
+      "paused": "paused",
+      "pause": "pause",
+      "resume": "resume",
+      "search": "Search by device, address, domain or text",
+      "all_source": "All sources",
+      "all_inbound": "All inbounds",
+      "all_outbound": "All outbounds",
+      "all_level": "All levels",
+      "level_from": "{0} and above",
+      "shown": "Entries: {0} of {1}",
+      "clear_filters": "clear filters",
+      "time": "Time",
+      "source": "Source",
+      "target": "Target",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "level": "Level",
+      "message": "Message",
+      "rule": "rule",
+      "rule_hint": "A routing rule chose this outbound",
+      "default": "default",
+      "default_hint": "No routing rule matched, so the first outbound was used",
+      "cached": "from cache",
+      "loading": "Loading the log...",
+      "empty": "The log is empty",
+      "no_match": "No entries match the filters",
+      "failed": "The log could not be loaded from the router.",
+      "connection": "Connection",
+      "connection_hint": "Show only this connection",
+      "component": "Component",
+      "repeated": "Repeated {0} times since {1}"
     },
     "FakeDns": {
       "label": "Fake DNS Settings",
@@ -1115,11 +1151,7 @@
       "note_inbound": "Downloads over UDP, such as QUIC video, are not counted for an inbound in TPROXY mode."
     },
     "SniLogs": {
-      "title": "SNI Logs",
-      "display": "display",
       "clear_logs": "clear logs",
-      "no_logs": "No SNI logs available",
-      "total": "total",
       "unique_sni": "unique SNI",
       "export_csv": "export CSV",
       "raw": "raw data",
@@ -1140,7 +1172,16 @@
       "added_to_rule": "Added to \"{0}\"",
       "no_rules_available": "No routing rules defined. Create a new one.",
       "top_domain": "top",
-      "most_active": "most active"
+      "most_active": "most active",
+      "running": "SNI capture is running",
+      "stopped": "SNI capture is stopped",
+      "about": "Domain names of the connections that pass the router, including those that bypass Xray.",
+      "earlier": "The entries are from an earlier capture.",
+      "switch_failed": "The router did not start or stop the capture.",
+      "empty": "No domain names captured yet",
+      "empty_stopped": "The log is empty. Starting the capture records the domain names that devices connect to.",
+      "selected": "Selected: {0}",
+      "select_all": "Select all"
     }
   }
 }

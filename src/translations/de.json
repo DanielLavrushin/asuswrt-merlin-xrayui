@@ -571,11 +571,7 @@
       "note_inbound": "Downloads über UDP, etwa QUIC-Videos, werden bei einem Eingang im TPROXY-Modus nicht gezählt."
     },
     "SniLogs": {
-      "title": "SNI-Protokolle",
-      "display": "Anzeigen",
       "clear_logs": "Protokolle löschen",
-      "no_logs": "Keine SNI-Protokolle verfügbar",
-      "total": "Gesamt",
       "unique_sni": "Eindeutige SNI",
       "export_csv": "CSV exportieren",
       "raw": "Rohdaten",

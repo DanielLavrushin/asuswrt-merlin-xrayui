@@ -1,1183 +1,469 @@
 <template>
-  <div class="formfontdesc">
-    <div class="log-card">
-      <header class="log-card-bar">
-        <h3>{{ $t('com.SniLogs.title') }}</h3>
-        <div class="actions">
-          <input class="button_gen button_gen_small" type="button" v-if="!isb4sniRunning" :value="$t('labels.start')" @click.prevent="start()" />
-          <input class="button_gen button_gen_small" type="button" v-if="isb4sniRunning" :value="$t('labels.stop')" @click.prevent="stop()" />
-          <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.display')" @click.prevent="display()" />
-        </div>
-      </header>
-
-      <modal ref="sniModal" :width="modal_width" :title="$t('com.SniLogs.title')">
-        <div class="logs-shell">
-          <!-- Tab navigation -->
-          <div class="go-tabs-nav sni-tabs">
-            <button v-for="(tab, idx) in tabs" :key="idx" :class="{ active: currentTab.n === tab.n }" @click="currentTab = tab">
-              {{ tab.t }}
-            </button>
-          </div>
-
-          <!-- Stats bar -->
-          <div class="stats-bar" v-if="stats">
-            <div class="stat-item">
-              <span class="stat-label">{{ $t('com.SniLogs.total') }}:</span>
-              <span class="stat-value">{{ stats.total }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">TCP:</span>
-              <span class="stat-value">{{ stats.tcp }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">UDP:</span>
-              <span class="stat-value">{{ stats.udp }}</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">{{ $t('com.SniLogs.unique_sni') }}:</span>
-              <span class="stat-value">{{ stats.uniqueSni }}</span>
-            </div>
-            <div class="stat-item" v-if="stats.topDomain">
-              <span class="stat-label">{{ $t('com.SniLogs.top_domain') }}:</span>
-              <span class="stat-value" :title="stats.topDomain">{{ stats.topDomain }} ({{ stats.topHits }})</span>
-            </div>
-            <div class="stat-item" v-if="stats.activeDevice">
-              <span class="stat-label">{{ $t('com.SniLogs.most_active') }}:</span>
-              <span class="stat-value">{{ stats.activeDevice }}</span>
-            </div>
-          </div>
-
-          <!-- ======================== BY DEVICE VIEW ======================== -->
-          <div v-show="currentTab.n === 'device'" class="view-device">
-            <div class="bulk-bar" v-if="selectedDomains.length > 0">
-              <span>{{ selectedDomains.length }} selected</span>
-              <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.add_selected_to_rule')" @click.prevent="openPopoverBulk($event)" />
-            </div>
-
-            <div class="device-list">
-              <div v-for="group in deviceGroups" :key="group.ip" class="device-card">
-                <div class="device-header" @click="toggleDevice(group.ip)">
-                  <span class="expand-icon">{{ expandedDevices.has(group.ip) ? '&#9660;' : '&#9654;' }}</span>
-                  <span class="device-name">{{ group.name }}</span>
-                  <span class="device-ip">{{ group.ip }}</span>
-                  <span class="device-stats">
-                    {{ group.domains.length }} {{ $t('com.SniLogs.domains_count') }} &middot; {{ group.totalHits }} {{ $t('com.SniLogs.hits') }}
-                  </span>
-                </div>
-
-                <div v-show="expandedDevices.has(group.ip)" class="device-domains">
-                  <table class="modern-table compact">
-                    <thead>
-                      <tr>
-                        <th class="col-checkbox"><input type="checkbox" @change="toggleDeviceSelectAll(group, ($event.target as HTMLInputElement).checked)" /></th>
-                        <th>{{ $t('com.SniLogs.domain') }}</th>
-                        <th>{{ $t('com.SniLogs.hits') }}</th>
-                        <th>{{ $t('com.SniLogs.protocols') }}</th>
-                        <th>{{ $t('com.SniLogs.last_seen') }}</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="d in group.domains" :key="d.domain">
-                        <td class="col-checkbox"><input type="checkbox" v-model="d.selected" /></td>
-                        <td class="sni-cell"><span class="sni-domain" :title="d.domain">{{ d.domain }}</span></td>
-                        <td>{{ d.devices.get(group.ip)?.hits || d.hits }}</td>
-                        <td>
-                          <span v-for="p in d.protocols" :key="p" :class="['badge', p.toLowerCase()]">{{ p }}</span>
-                        </td>
-                        <td class="time-cell">{{ d.lastSeen }}</td>
-                        <td>
-                          <input class="button_gen button_gen_small btn-add-rule" type="button" :value="$t('com.SniLogs.add_to_rule')" @click.stop="openPopover(d.domain, $event)" />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="deviceGroups.length === 0" class="empty-message">
-              {{ $t('com.SniLogs.no_logs') }}
-            </div>
-          </div>
-
-          <!-- ======================== BY DOMAIN VIEW ======================== -->
-          <div v-show="currentTab.n === 'domain'" class="view-domain">
-            <div class="bulk-bar" v-if="selectedDomains.length > 0">
-              <span>{{ selectedDomains.length }} selected</span>
-              <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.add_selected_to_rule')" @click.prevent="openPopoverBulk($event)" />
-            </div>
-
-            <div class="table-wrapper">
-              <table class="modern-table">
-                <thead>
-                  <tr>
-                    <th class="col-checkbox"><input type="checkbox" @change="toggleSelectAll(($event.target as HTMLInputElement).checked)" /></th>
-                    <th>
-                      <input v-model.trim="filters.sni" :placeholder="'&#128270; ' + $t('com.SniLogs.domain')" />
-                    </th>
-                    <th>{{ $t('com.SniLogs.hits') }}</th>
-                    <th>{{ $t('com.SniLogs.protocols') }}</th>
-                    <th>{{ $t('com.SniLogs.devices') }}</th>
-                    <th>{{ $t('com.SniLogs.last_seen') }}</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="d in filteredDomainList" :key="d.domain">
-                    <td class="col-checkbox"><input type="checkbox" v-model="d.selected" /></td>
-                    <td class="sni-cell"><span class="sni-domain" :title="d.domain">{{ d.domain }}</span></td>
-                    <td>{{ d.hits }}</td>
-                    <td>
-                      <span v-for="p in d.protocols" :key="p" :class="['badge', p.toLowerCase()]">{{ p }}</span>
-                    </td>
-                    <td class="devices-cell">
-                      <span v-for="[ip, dev] in d.devices" :key="ip" class="device-tag" :title="ip">
-                        {{ dev.name }} ({{ dev.hits }})
-                      </span>
-                    </td>
-                    <td class="time-cell">{{ d.lastSeen }}</td>
-                    <td>
-                      <input class="button_gen button_gen_small btn-add-rule" type="button" :value="$t('com.SniLogs.add_to_rule')" @click.stop="openPopover(d.domain, $event)" />
-                    </td>
-                  </tr>
-                  <tr v-if="filteredDomainList.length === 0">
-                    <td colspan="7" class="empty-message">
-                      {{ $t('com.SniLogs.no_logs') }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- ======================== LIVE STREAM VIEW ======================== -->
-          <div v-show="currentTab.n === 'live'" class="view-live">
-            <div class="table-wrapper">
-              <table class="modern-table">
-                <thead>
-                  <tr>
-                    <th>Time</th>
-                    <th>
-                      <input v-model.trim="filters.protocol" placeholder="&#128270; protocol" />
-                    </th>
-                    <th>
-                      <input v-model.trim="filters.source" placeholder="&#128270; source" />
-                    </th>
-                    <th>
-                      <input v-model.trim="filters.destination" placeholder="&#128270; destination" />
-                    </th>
-                    <th>
-                      <input v-model.trim="filters.sni" placeholder="&#128270; SNI" />
-                    </th>
-                    <th></th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  <tr v-for="(log, idx) in filteredLogs" :key="idx" :class="[log.protocol?.toLowerCase()]">
-                    <td class="time-cell">{{ log.time }}</td>
-                    <td class="protocol-cell">
-                      <span :class="['badge', log.protocol?.toLowerCase()]">
-                        <b :class="log.protocol === 'TCP' ? 'i-tcp' : 'i-udp'"></b>
-                        {{ log.protocol }}
-                      </span>
-                    </td>
-                    <td class="source-cell">
-                      <div class="address-info">
-                        <a v-if="log.sourceDevice" class="device" :title="log.source">
-                          {{ log.sourceDevice }}
-                        </a>
-                        <span v-else>{{ log.sourceIp }}</span>
-                        <span class="port">:{{ log.sourcePort }}</span>
-                      </div>
-                    </td>
-                    <td class="destination-cell">
-                      <div class="address-info">
-                        <span>{{ log.destinationIp }}</span>
-                        <span class="port">:{{ log.destinationPort }}</span>
-                      </div>
-                    </td>
-                    <td class="sni-cell">
-                      <div class="sni-wrapper" :title="log.sni">
-                        <span class="sni-domain">{{ log.sni || '-' }}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <input v-if="log.sni" class="button_gen button_gen_small btn-add-rule" type="button" :value="$t('com.SniLogs.add_to_rule')" @click.stop="openPopover(log.sni, $event)" />
-                    </td>
-                  </tr>
-
-                  <tr v-if="parsedLogs.length === 0">
-                    <td colspan="6" class="empty-message">
-                      {{ $t('com.SniLogs.no_logs') }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Add-to-Rule Popover -->
-        <Teleport to="body">
-          <div v-if="popoverTarget" class="rule-popover" :style="popoverStyle" @click.stop>
-            <div class="popover-header">
-              <span class="popover-domain" :title="popoverTarget">{{ popoverTarget }}</span>
-              <button class="close-btn-small" @click="closePopover">&times;</button>
-            </div>
-
-            <div v-if="ruleAddedMessage" class="popover-success">{{ ruleAddedMessage }}</div>
-
-            <div v-else class="popover-body">
-              <div v-if="availableRules.length" class="existing-rules">
-                <label v-for="r in availableRules" :key="r.idx" class="rule-option" :class="{ selected: selectedRuleIdx === r.idx }" @click="selectedRuleIdx = r.idx">
-                  <input type="radio" :value="r.idx" v-model="selectedRuleIdx" />
-                  <span class="rule-name">{{ r.name }}</span>
-                  <span class="rule-outbound">{{ r.outboundTag }}</span>
-                </label>
-              </div>
-              <div v-else class="no-rules-hint">{{ $t('com.SniLogs.no_rules_available') }}</div>
-
-              <div class="new-rule-section">
-                <label class="rule-option" :class="{ selected: selectedRuleIdx === -1 }" @click="selectedRuleIdx = -1">
-                  <input type="radio" :value="-1" v-model="selectedRuleIdx" />
-                  {{ $t('com.SniLogs.create_new_rule') }}
-                </label>
-                <div v-if="selectedRuleIdx === -1" class="new-rule-fields">
-                  <input type="text" v-model="newRuleName" :placeholder="$t('com.SniLogs.rule_name')" class="input-small" />
-                  <select v-model="selectedOutbound" class="input_option input-small">
-                    <option v-for="tag in outboundTags" :key="tag" :value="tag">{{ tag }}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="popover-actions">
-                <input class="button_gen button_gen_small" type="button" :value="$t('labels.add')" @click.prevent="confirmAddToRule" :disabled="!canAdd" />
-                <input class="button_gen button_gen_small" type="button" :value="$t('labels.cancel')" @click.prevent="closePopover" />
-              </div>
-            </div>
-          </div>
-        </Teleport>
-
-        <template v-slot:footer>
-          <div class="modal-footer">
-            <div class="footer-left">
-              <span class="log-count" v-if="currentTab.n === 'live'">{{ filteredLogs.length }} / {{ parsedLogs.length }} logs</span>
-              <span class="log-count" v-else-if="currentTab.n === 'domain'">{{ filteredDomainList.length }} {{ $t('com.SniLogs.domains_count') }}</span>
-              <span class="log-count" v-else>{{ deviceGroups.length }} {{ $t('com.SniLogs.devices') }}</span>
-              <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.clear_logs')" @click.prevent="clearLogs()" />
-            </div>
-            <div class="footer-right">
-              <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.raw')" @click.prevent="engine.openText(logsContent)" />
-              <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.export_csv')" @click.prevent="exportCsv()" />
-              <input class="button_gen button_gen_small" type="button" :value="$t('labels.close')" @click.prevent="sniModal.close" />
-            </div>
-          </div>
-        </template>
-      </modal>
+  <div class="sni-logs">
+    <div class="log-filters">
+      <span :class="['log-state', { live: running }]">{{ $t(running ? 'com.SniLogs.running' : 'com.SniLogs.stopped') }}</span>
+      <input
+        class="button_gen button_gen_small toggle-capture"
+        type="button"
+        :value="$t(running ? 'labels.stop' : 'labels.start')"
+        :disabled="isSwitching"
+        @click.prevent="toggleCapture()"
+      />
+      <span class="sni-note">{{ $t(!running && entries.length ? 'com.SniLogs.earlier' : 'com.SniLogs.about') }}</span>
+      <div class="sni-actions">
+        <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.export_csv')" :disabled="!filteredEntries.length" @click.prevent="exportCsv()" />
+        <input class="button_gen button_gen_small clear-log" type="button" :value="$t('com.SniLogs.clear_logs')" :disabled="!entries.length" @click.prevent="clearLog()" />
+      </div>
     </div>
+
+    <div v-if="hasSwitchFailed" class="log-failed" role="alert">{{ $t('com.SniLogs.switch_failed') }}</div>
+
+    <div class="log-filters">
+      <input type="search" v-model="search" :placeholder="$t('com.Logs.search')" :aria-label="$t('com.Logs.search')" />
+      <div class="log-switch">
+        <button v-for="name in VIEWS" :key="name" type="button" :class="{ active: view === name }" :aria-pressed="view === name" @click="view = name">
+          {{ $t('com.SniLogs.tab_' + name) }}
+        </button>
+      </div>
+      <span class="log-count">{{ $t('com.Logs.shown', [filteredEntries.length, entries.length]) }}</span>
+      <input v-if="search" class="button_gen button_gen_small clear-filters" type="button" :value="$t('com.Logs.clear_filters')" @click.prevent="search = ''" />
+    </div>
+
+    <div v-if="filteredEntries.length" class="log-filters sni-stats">
+      <span>TCP: <b>{{ filteredEntries.filter((entry) => entry.type === 'TCP').length }}</b></span>
+      <span>UDP: <b>{{ filteredEntries.filter((entry) => entry.type === 'UDP').length }}</b></span>
+      <span>{{ $t('com.SniLogs.unique_sni') }}: <b>{{ domains.length }}</b></span>
+      <span>{{ $t('com.SniLogs.top_domain') }}: <b>{{ domains[0].domain }} ({{ domains[0].hits }})</b></span>
+      <span>{{ $t('com.SniLogs.most_active') }}: <b>{{ deviceGroups[0].name }}</b></span>
+    </div>
+
+    <div v-if="selected.size" class="log-filters sni-selected">
+      <span>{{ $t('com.SniLogs.selected', [selected.size]) }}</span>
+      <input class="button_gen button_gen_small" type="button" :value="$t('com.SniLogs.add_selected_to_rule')" @click.stop="openPopover(Array.from(selected), $event)" />
+    </div>
+
+    <div class="table-wrapper" tabindex="0">
+      <table v-if="filteredEntries.length && view === 'live'" class="log-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ $t('com.Logs.time') }}</th>
+            <th scope="col">{{ $t('com.Logs.source') }}</th>
+            <th scope="col">{{ $t('com.Logs.target') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="entry in filteredEntries" :key="entry.key">
+            <td class="time">{{ entry.time }}</td>
+            <td>
+              {{ entry.source }}
+              <span v-if="entry.source !== entry.source_ip" class="detail">{{ entry.source_ip }}</span>
+            </td>
+            <td>
+              <span :class="['badge', entry.type.toLowerCase()]">{{ entry.type }}</span>
+              {{ entry.domain }}<span class="detail">:{{ entry.target_port }}</span>{{ ' ' }}
+              <span class="detail">{{ entry.target_ip }}</span>
+            </td>
+            <td><input class="button_gen button_gen_small add-rule" type="button" :value="$t('com.SniLogs.add_to_rule')" @click.stop="openPopover([entry.domain], $event)" /></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table v-else-if="filteredEntries.length" class="log-table">
+        <thead>
+          <tr>
+            <th class="check">
+              <input type="checkbox" :aria-label="$t('com.SniLogs.select_all')" :checked="areSelected(domains)" @change="setSelected(domains, $event)" />
+            </th>
+            <th scope="col" class="domain">{{ $t('com.SniLogs.domain') }}</th>
+            <th scope="col">{{ $t('com.SniLogs.hits') }}</th>
+            <th scope="col">{{ $t('com.SniLogs.protocols') }}</th>
+            <th v-if="view === 'by_domain'" scope="col">{{ $t('com.SniLogs.devices') }}</th>
+            <th scope="col">{{ $t('com.SniLogs.last_seen') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody v-for="group in view === 'by_domain' ? [{ ip: '', name: '', hits: 0, domains }] : deviceGroups" :key="group.ip">
+          <tr v-if="group.ip" class="group">
+            <td class="check"><input type="checkbox" :aria-label="group.name" :checked="areSelected(group.domains)" @change="setSelected(group.domains, $event)" /></td>
+            <td colspan="5">
+              <button type="button" class="toggle-device" :aria-expanded="expanded.has(group.ip)" @click="expanded.delete(group.ip) || expanded.add(group.ip)">
+                {{ expanded.has(group.ip) ? '▼' : '▶' }} {{ group.name }}
+              </button>
+              {{ ' ' }}
+              <span v-if="group.name !== group.ip" class="detail">{{ group.ip }}</span>
+              <span class="detail group-total">{{ $t('com.SniLogs.domains_count') }}: {{ group.domains.length }} · {{ $t('com.SniLogs.hits') }}: {{ group.hits }}</span>
+            </td>
+          </tr>
+          <template v-if="!group.ip || expanded.has(group.ip)">
+            <tr v-for="item in group.domains" :key="item.domain">
+              <td class="check"><input type="checkbox" :aria-label="item.domain" :checked="selected.has(item.domain)" @change="setSelected([item], $event)" /></td>
+              <td class="domain">{{ item.domain }}</td>
+              <td>{{ item.hits }}</td>
+              <td class="tight"><span v-for="type in item.protocols" :key="type" :class="['badge', type.toLowerCase()]">{{ type }}</span></td>
+              <td v-if="view === 'by_domain'">
+                <span v-for="[ip, device] in item.devices" :key="ip" class="badge device" :title="ip">{{ device.name }} ({{ device.hits }})</span>
+              </td>
+              <td class="time">{{ item.last_seen }}</td>
+              <td><input class="button_gen button_gen_small add-rule" type="button" :value="$t('com.SniLogs.add_to_rule')" @click.stop="openPopover([item.domain], $event)" /></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+
+      <p v-else-if="state === 'loading'" class="log-empty">{{ $t('com.Logs.loading') }}</p>
+      <p v-else-if="entries.length" class="log-empty">{{ $t('com.Logs.no_match') }}</p>
+      <p v-else-if="state === 'ready'" class="log-empty">{{ $t(running ? 'com.SniLogs.empty' : 'com.SniLogs.empty_stopped') }}</p>
+    </div>
+
+    <Teleport to="body">
+      <div v-if="popoverDomains.length" class="rule-popover" :style="{ top: popoverPosition.top + 'px', left: popoverPosition.left + 'px' }" @click.stop>
+        <div class="popover-header">
+          <span class="popover-domain" :title="popoverDomains.join('\n')">{{ popoverDomains.length > 1 ? $t('com.SniLogs.selected', [popoverDomains.length]) : popoverDomains[0] }}</span>
+          <button class="close-btn-small" type="button" :aria-label="$t('labels.close')" @click="closePopover">&times;</button>
+        </div>
+
+        <div v-if="ruleAddedMessage" class="popover-success">{{ ruleAddedMessage }}</div>
+
+        <div v-else class="popover-body">
+          <div v-if="availableRules.length" class="existing-rules">
+            <label v-for="r in availableRules" :key="r.idx" class="rule-option" :class="{ selected: selectedRuleIdx === r.idx }">
+              <input type="radio" :value="r.idx" v-model="selectedRuleIdx" />
+              <span class="rule-name">{{ r.name }}</span>
+              <span class="rule-outbound">{{ r.outboundTag }}</span>
+            </label>
+          </div>
+          <div v-else class="no-rules-hint">{{ $t('com.SniLogs.no_rules_available') }}</div>
+
+          <div class="new-rule-section">
+            <label class="rule-option" :class="{ selected: selectedRuleIdx === -1 }">
+              <input type="radio" :value="-1" v-model="selectedRuleIdx" />
+              {{ $t('com.SniLogs.create_new_rule') }}
+            </label>
+            <div v-if="selectedRuleIdx === -1" class="new-rule-fields">
+              <input type="text" v-model="newRuleName" :placeholder="$t('com.SniLogs.rule_name')" class="input-small" />
+              <select v-model="selectedOutbound" class="input_option input-small">
+                <option v-for="tag in outboundTags" :key="tag" :value="tag">{{ tag }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="popover-actions">
+            <input class="button_gen button_gen_small confirm-rule" type="button" :value="$t('labels.add')" @click.prevent="confirmAddToRule" :disabled="!canAdd" />
+            <input class="button_gen button_gen_small" type="button" :value="$t('labels.cancel')" @click.prevent="closePopover" />
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, reactive, onUnmounted, nextTick } from 'vue';
-  import Modal from '@main/Modal.vue';
-  import engine, { SubmitActions } from '@modules/Engine';
-  import { createPoller, Poller } from '@/modules/Polling';
+  import { ref, computed, reactive, onDeactivated, onUnmounted, nextTick } from 'vue';
+  import axios from 'axios';
+  import engine, { SubmitActions } from '@/modules/Engine';
   import xrayConfig from '@/modules/XrayConfig';
   import { XrayRoutingRuleObject, XrayRoutingObject } from '@/modules/CommonObjects';
   import { useI18n } from 'vue-i18n';
 
-  const { t } = useI18n();
-
-  // ─── Interfaces ───────────────────────────────────────────────
-  interface SniLogEntry {
+  interface SniEntry {
+    key: number;
     time: string;
-    protocol: string;
-    sourceIp: string;
-    sourcePort: string;
+    type: string;
     source: string;
-    sourceDevice?: string;
-    destinationIp: string;
-    destinationPort: string;
-    sni: string;
-    raw?: string;
+    source_ip: string;
+    source_port: string;
+    target_ip: string;
+    target_port: string;
+    domain: string;
+    text: string;
   }
 
-  interface AggregatedDomain {
+  interface SniDomain {
     domain: string;
     hits: number;
     protocols: Set<string>;
-    devices: Map<string, { name: string; ip: string; hits: number }>;
-    firstSeen: string;
-    lastSeen: string;
-    selected: boolean;
+    devices: Map<string, { name: string; hits: number }>;
+    first_seen: string;
+    last_seen: string;
   }
 
-  interface DeviceGroup {
-    ip: string;
-    name: string;
-    domains: AggregatedDomain[];
-    totalHits: number;
-  }
+  const props = defineProps<{ content: string; state: 'loading' | 'ready' | 'failed'; deviceName: (ip: string) => string | undefined }>();
+  const search = defineModel<string>('search', { required: true });
+  const running = defineModel<boolean>('running', { required: true });
+  const emit = defineEmits<{ reload: [] }>();
 
-  // ─── Constants & State ────────────────────────────────────────
-  const sniModal = ref();
-  const modal_width = ref('70%');
-  const logsContent = ref('');
-  let logsPoller: Poller | undefined;
+  const { t } = useI18n();
 
-  const tabs = [
-    { n: 'device', t: t('com.SniLogs.tab_by_device') },
-    { n: 'domain', t: t('com.SniLogs.tab_by_domain') },
-    { n: 'live', t: t('com.SniLogs.tab_live') }
-  ];
-  const currentTab = ref(tabs[0]);
+  const VIEWS = ['by_device', 'by_domain', 'live'] as const;
+  const view = ref<(typeof VIEWS)[number]>('by_device');
+  const expanded = reactive(new Set<string>());
+  const selected = reactive(new Set<string>());
 
-  const filters = reactive({
-    protocol: '',
-    source: '',
-    destination: '',
-    sni: ''
-  });
+  const LINE_RE =
+    /^(?<time>\d\d:\d\d:\d\d)\.\d+,(?<type>TCP|UDP),(?<source_ip>[^,]+):(?<source_port>\d+),(?<target_ip>[^,]+):(?<target_port>\d+),(?<domain>.*\S)\s*$/;
 
-  const expandedDevices = ref<Set<string>>(new Set());
-
-  const isb4sniRunning = computed(() => {
-    return window.xray?.server?.b4sni_isRunning;
-  });
-
-  // ─── Device Resolution ────────────────────────────────────────
-  const devices = computed(() => {
-    if (!window.xray?.router?.devices_online) return {};
-    const pairs = Object.values(window.xray.router.devices_online).flatMap((device: any) => [
-      ...(device.ip ? [[device.ip, device]] : []),
-      ...(device.ip6 ? [[device.ip6, device]] : []),
-      ...(device.ip6_prefix ? [[device.ip6_prefix, device]] : [])
-    ]);
-    return Object.fromEntries(pairs);
-  });
-
-  // ─── Log Parsing ──────────────────────────────────────────────
-  const isValidSniLogLine = (line: string): boolean => {
-    const parts = line.split(',');
-    if (parts.length < 5) return false;
-    const [timestamp, protocol, source, destination] = parts;
-    if (!timestamp || !timestamp.match(/^\d{1,2}:\d{2}:\d{2}\.\d{3}$/)) return false;
-    if (!protocol || !['TCP', 'UDP'].includes(protocol.toUpperCase())) return false;
-    if (!source || !source.includes(':')) return false;
-    if (!destination || !destination.includes(':')) return false;
-    return true;
-  };
-
-  const parsedLogs = computed<SniLogEntry[]>(() => {
-    if (!logsContent.value) return [];
-    return logsContent.value
+  const entries = computed<SniEntry[]>(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return props.content
       .split('\n')
-      .filter((line) => line.trim())
-      .filter(isValidSniLogLine)
-      .map((line) => {
-        const parts = line.split(',');
-        const [timestamp, protocol, source, destination, ...sniParts] = parts;
-        const sni = sniParts.join(',');
-        const lastColonIndex = source.lastIndexOf(':');
-        const sourceIp = source.substring(0, lastColonIndex);
-        const sourcePort = source.substring(lastColonIndex + 1);
-        const destColonIndex = destination.lastIndexOf(':');
-        const destinationIp = destination.substring(0, destColonIndex);
-        const destinationPort = destination.substring(destColonIndex + 1);
-        const formattedTime = timestamp.split('.')[0];
-        const deviceInfo = devices.value[sourceIp];
-        const deviceName = deviceInfo?.nickName?.trim() || deviceInfo?.name;
-        return {
-          raw: line,
-          time: formattedTime,
-          protocol: protocol?.toUpperCase(),
-          sourceIp,
-          sourcePort,
-          source,
-          sourceDevice: deviceName,
-          destinationIp,
-          destinationPort,
-          sni: sni?.trim()
-        };
+      .flatMap((line, key) => {
+        const groups = line.match(LINE_RE)?.groups as Omit<SniEntry, 'key' | 'source' | 'text'> | undefined;
+        if (!groups) return [];
+        const time = new Date(`${today}T${groups.time}Z`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+        const source = props.deviceName(groups.source_ip) || groups.source_ip;
+        const { type, source_ip, source_port, target_ip, target_port, domain } = groups;
+        return [{ ...groups, key, time, source, text: `${time} ${type} ${source} ${source_ip}:${source_port} ${domain}:${target_port} ${target_ip}:${target_port}`.toLowerCase() }];
       })
       .reverse();
   });
 
-  const filteredLogs = computed<SniLogEntry[]>(() => {
-    return parsedLogs.value.filter((log) => {
-      const protocolMatch = !filters.protocol || log.protocol?.toLowerCase().includes(filters.protocol.toLowerCase());
-      const sourceMatch =
-        !filters.source ||
-        log.sourceIp?.toLowerCase().includes(filters.source.toLowerCase()) ||
-        log.sourceDevice?.toLowerCase().includes(filters.source.toLowerCase()) ||
-        log.sourcePort?.includes(filters.source);
-      const destMatch = !filters.destination || log.destinationIp?.toLowerCase().includes(filters.destination.toLowerCase()) || log.destinationPort?.includes(filters.destination);
-      const sniMatch = !filters.sni || log.sni?.toLowerCase().includes(filters.sni.toLowerCase());
-      return protocolMatch && sourceMatch && destMatch && sniMatch;
-    });
+  const filteredEntries = computed(() => {
+    const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    return entries.value.filter((entry) => terms.every((term) => entry.text.includes(term)));
   });
 
-  // ─── Aggregation ──────────────────────────────────────────────
-  const aggregatedDomains = computed<Map<string, AggregatedDomain>>(() => {
-    const map = new Map<string, AggregatedDomain>();
-    // parsedLogs is reversed (newest first), iterate in original order for firstSeen/lastSeen
-    const logs = parsedLogs.value;
-    for (let i = logs.length - 1; i >= 0; i--) {
-      const log = logs[i];
-      if (!log.sni) continue;
-      let entry = map.get(log.sni);
-      if (!entry) {
-        entry = {
-          domain: log.sni,
-          hits: 0,
-          protocols: new Set(),
-          devices: new Map(),
-          firstSeen: log.time,
-          lastSeen: log.time,
-          selected: false
-        };
-        map.set(log.sni, entry);
-      }
-      entry.hits++;
-      entry.protocols.add(log.protocol);
-      entry.lastSeen = log.time;
-      const deviceKey = log.sourceIp;
-      const existing = entry.devices.get(deviceKey);
-      if (existing) {
-        existing.hits++;
-      } else {
-        entry.devices.set(deviceKey, {
-          name: log.sourceDevice || log.sourceIp,
-          ip: log.sourceIp,
-          hits: 1
-        });
-      }
+  const summarize = (list: SniEntry[]): SniDomain[] => {
+    const summary = new Map<string, SniDomain>();
+    for (const { domain, time, type, source, source_ip } of list) {
+      const item = summary.get(domain) ?? { domain, hits: 0, protocols: new Set<string>(), devices: new Map(), first_seen: time, last_seen: time };
+      item.hits++;
+      item.protocols.add(type);
+      item.devices.set(source_ip, { name: source, hits: (item.devices.get(source_ip)?.hits ?? 0) + 1 });
+      item.first_seen = time;
+      summary.set(domain, item);
     }
-    return map;
-  });
-
-  const domainList = computed<AggregatedDomain[]>(() => {
-    return [...aggregatedDomains.value.values()].sort((a, b) => b.hits - a.hits);
-  });
-
-  const filteredDomainList = computed<AggregatedDomain[]>(() => {
-    if (!filters.sni) return domainList.value;
-    const q = filters.sni.toLowerCase();
-    return domainList.value.filter((d) => d.domain.toLowerCase().includes(q));
-  });
-
-  const deviceGroups = computed<DeviceGroup[]>(() => {
-    const groups = new Map<string, DeviceGroup>();
-    for (const log of parsedLogs.value) {
-      if (!log.sni) continue;
-      const key = log.sourceIp;
-      let group = groups.get(key);
-      if (!group) {
-        group = {
-          ip: log.sourceIp,
-          name: log.sourceDevice || log.sourceIp,
-          domains: [],
-          totalHits: 0
-        };
-        groups.set(key, group);
-      }
-      group.totalHits++;
-    }
-    for (const group of groups.values()) {
-      group.domains = [...aggregatedDomains.value.values()]
-        .filter((d) => d.devices.has(group.ip))
-        .sort((a, b) => {
-          const aHits = a.devices.get(group.ip)?.hits || 0;
-          const bHits = b.devices.get(group.ip)?.hits || 0;
-          return bHits - aHits;
-        });
-    }
-    return [...groups.values()].sort((a, b) => b.totalHits - a.totalHits);
-  });
-
-  // ─── Stats ────────────────────────────────────────────────────
-  const stats = computed(() => {
-    if (!parsedLogs.value.length) return null;
-    const tcpCount = parsedLogs.value.filter((l) => l.protocol === 'TCP').length;
-    const udpCount = parsedLogs.value.filter((l) => l.protocol === 'UDP').length;
-    const uniqueSni = aggregatedDomains.value.size;
-    let topDomain = '';
-    let topHits = 0;
-    for (const d of aggregatedDomains.value.values()) {
-      if (d.hits > topHits) {
-        topHits = d.hits;
-        topDomain = d.domain;
-      }
-    }
-    let activeDevice = '';
-    let activeHits = 0;
-    for (const g of deviceGroups.value) {
-      if (g.totalHits > activeHits) {
-        activeHits = g.totalHits;
-        activeDevice = g.name;
-      }
-    }
-    return {
-      total: parsedLogs.value.length,
-      tcp: tcpCount,
-      udp: udpCount,
-      uniqueSni,
-      topDomain: topDomain.length > 30 ? topDomain.substring(0, 27) + '...' : topDomain,
-      topHits,
-      activeDevice,
-      activeHits
-    };
-  });
-
-  // ─── Selection ────────────────────────────────────────────────
-  const selectedDomains = computed(() => {
-    return [...aggregatedDomains.value.values()].filter((d) => d.selected);
-  });
-
-  const toggleSelectAll = (selected: boolean) => {
-    for (const d of filteredDomainList.value) {
-      d.selected = selected;
-    }
+    return Array.from(summary.values()).sort((a, b) => b.hits - a.hits);
   };
 
-  const toggleDeviceSelectAll = (group: DeviceGroup, selected: boolean) => {
-    for (const d of group.domains) {
-      d.selected = selected;
+  const domains = computed(() => summarize(filteredEntries.value));
+
+  const deviceGroups = computed(() => {
+    const devices = new Map<string, SniEntry[]>();
+    for (const entry of filteredEntries.value) {
+      const list = devices.get(entry.source_ip);
+      if (list) list.push(entry);
+      else devices.set(entry.source_ip, [entry]);
     }
+    return Array.from(devices, ([ip, list]) => ({ ip, name: list[0].source, hits: list.length, domains: summarize(list) })).sort((a, b) => b.hits - a.hits);
+  });
+
+  const areSelected = (items: SniDomain[]) => items.every((item) => selected.has(item.domain));
+  const setSelected = (items: SniDomain[], event: Event) => {
+    const isChecked = (event.target as HTMLInputElement).checked;
+    items.forEach((item) => (isChecked ? selected.add(item.domain) : selected.delete(item.domain)));
   };
 
-  const toggleDevice = (ip: string) => {
-    if (expandedDevices.value.has(ip)) {
-      expandedDevices.value.delete(ip);
-    } else {
-      expandedDevices.value.add(ip);
-    }
+  const isSwitching = ref(false);
+  const hasSwitchFailed = ref(false);
+
+  const readCaptureState = async () => {
+    const page = await axios.get<string>(window.location.pathname, { responseType: 'text', timeout: 10000, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+    return /b4sni_isRunning: parseInt\('[1-9]/.test(page.data);
   };
 
-  // ─── Add-to-Rule Popover ──────────────────────────────────────
-  const popoverTarget = ref<string | null>(null);
-  const popoverBulkMode = ref(false);
+  const toggleCapture = async () => {
+    const wanted = !running.value;
+    let isRunning = running.value;
+    isSwitching.value = true;
+    hasSwitchFailed.value = false;
+    try {
+      await engine.submit(wanted ? SubmitActions.b4sniStart : SubmitActions.b4sniStop);
+      for (let attempt = 0; attempt < 10 && isRunning !== wanted; attempt++) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, 1000));
+        isRunning = await readCaptureState();
+      }
+    } catch (error) {
+      console.error('Error switching the SNI capture:', error);
+    }
+    running.value = isRunning;
+    window.xray.server.b4sni_isRunning = isRunning;
+    hasSwitchFailed.value = isRunning !== wanted;
+    isSwitching.value = false;
+    emit('reload');
+  };
+
+  const clearLog = async () => {
+    selected.clear();
+    await engine.submit(SubmitActions.b4sniClearLogs);
+    emit('reload');
+  };
+
+  const popoverDomains = ref<string[]>([]);
   const popoverPosition = reactive({ top: 0, left: 0 });
   const newRuleName = ref('');
   const selectedOutbound = ref('');
-  const selectedRuleIdx = ref<number>(-1);
+  const selectedRuleIdx = ref(-1);
   const ruleAddedMessage = ref('');
+  let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const popoverStyle = computed(() => ({
-    top: popoverPosition.top + 'px',
-    left: popoverPosition.left + 'px'
-  }));
-
-  const availableRules = computed(() => {
-    const rules = xrayConfig.routing?.rules ?? [];
-    return rules
+  const availableRules = computed(() =>
+    (xrayConfig.routing?.rules ?? [])
       .filter((r) => !r.isSystem() && r.enabled !== false)
-      .map((r) => ({
-        idx: r.idx,
-        name: r.name || `Rule #${r.idx + 1}`,
-        outboundTag: r.outboundTag || '',
-        rule: r
-      }));
-  });
+      .map((r) => ({ idx: r.idx, name: r.name || `Rule #${r.idx + 1}`, outboundTag: r.outboundTag || '', rule: r }))
+  );
 
-  const outboundTags = computed(() => {
-    return xrayConfig.outbounds
+  const outboundTags = computed(() =>
+    xrayConfig.outbounds
       .filter((o) => !o.isSystem())
       .map((o) => o.tag)
-      .filter((tag): tag is string => !!tag);
-  });
+      .filter((tag): tag is string => !!tag)
+  );
 
-  const canAdd = computed(() => {
-    if (selectedRuleIdx.value === -1) {
-      return !!(newRuleName.value && selectedOutbound.value);
-    }
-    return selectedRuleIdx.value >= 0;
-  });
-
-  const handleClickOutside = (e: MouseEvent) => {
-    if (popoverTarget.value && !(e.target as HTMLElement).closest('.rule-popover')) {
-      closePopover();
-    }
-  };
-
-  const openPopover = (domain: string, event: MouseEvent) => {
-    const rect = (event.target as HTMLElement).getBoundingClientRect();
-    popoverPosition.top = rect.bottom + 4;
-    popoverPosition.left = Math.min(rect.left, window.innerWidth - 300);
-    popoverTarget.value = domain;
-    popoverBulkMode.value = false;
-    selectedRuleIdx.value = availableRules.value.length > 0 ? availableRules.value[0].idx : -1;
-    newRuleName.value = '';
-    selectedOutbound.value = outboundTags.value[0] || '';
-    ruleAddedMessage.value = '';
-    setTimeout(() => document.addEventListener('click', handleClickOutside), 0);
-    nextTick(() => {
-      const popoverEl = document.querySelector('.rule-popover');
-      if (popoverEl) {
-        const popRect = popoverEl.getBoundingClientRect();
-        if (popRect.bottom > window.innerHeight) {
-          popoverPosition.top = rect.top - popRect.height - 4;
-        }
-      }
-    });
-  };
-
-  const openPopoverBulk = (event: MouseEvent) => {
-    const rect = (event.target as HTMLElement).getBoundingClientRect();
-    popoverPosition.top = rect.bottom + 4;
-    popoverPosition.left = Math.min(rect.left, window.innerWidth - 300);
-    popoverTarget.value = `${selectedDomains.value.length} domains`;
-    popoverBulkMode.value = true;
-    selectedRuleIdx.value = availableRules.value.length > 0 ? availableRules.value[0].idx : -1;
-    newRuleName.value = '';
-    selectedOutbound.value = outboundTags.value[0] || '';
-    ruleAddedMessage.value = '';
-    setTimeout(() => document.addEventListener('click', handleClickOutside), 0);
-  };
+  const canAdd = computed(() => selectedRuleIdx.value >= 0 || !!(newRuleName.value && selectedOutbound.value));
 
   const closePopover = () => {
-    popoverTarget.value = null;
-    popoverBulkMode.value = false;
-    ruleAddedMessage.value = '';
-    document.removeEventListener('click', handleClickOutside);
+    clearTimeout(closeTimer);
+    popoverDomains.value = [];
+    document.removeEventListener('click', closePopover);
   };
 
-  const addDomainToRule = (domain: string): string | null => {
-    const domainEntry = `domain:${domain}`;
-    if (selectedRuleIdx.value >= 0) {
-      const ruleInfo = availableRules.value.find((r) => r.idx === selectedRuleIdx.value);
-      if (ruleInfo) {
-        if (!ruleInfo.rule.domain) ruleInfo.rule.domain = [];
-        if (!ruleInfo.rule.domain.includes(domainEntry)) {
-          ruleInfo.rule.domain.push(domainEntry);
-        }
-        return ruleInfo.name;
-      }
-    } else if (selectedRuleIdx.value === -1 && newRuleName.value && selectedOutbound.value) {
-      const newRule = new XrayRoutingRuleObject();
-      newRule.name = newRuleName.value;
-      newRule.outboundTag = selectedOutbound.value;
-      newRule.domain = [domainEntry];
-      newRule.network = 'tcp,udp';
-      newRule.enabled = true;
-      newRule.type = 'field';
-      if (!xrayConfig.routing) {
-        xrayConfig.routing = new XrayRoutingObject();
-      }
-      if (!xrayConfig.routing.rules) {
-        xrayConfig.routing.rules = [];
-      }
-      newRule.idx = xrayConfig.routing.rules.length;
-      xrayConfig.routing.rules.push(newRule);
-      return newRuleName.value;
-    }
-    return null;
+  const openPopover = async (names: string[], event: MouseEvent) => {
+    const rect = (event.target as HTMLElement).getBoundingClientRect();
+    clearTimeout(closeTimer);
+    popoverPosition.top = rect.bottom + 4;
+    popoverPosition.left = Math.min(rect.left, window.innerWidth - 300);
+    popoverDomains.value = names;
+    selectedRuleIdx.value = availableRules.value[0]?.idx ?? -1;
+    newRuleName.value = '';
+    selectedOutbound.value = outboundTags.value[0] || '';
+    ruleAddedMessage.value = '';
+    document.addEventListener('click', closePopover);
+    await nextTick();
+    const height = document.querySelector('.rule-popover')?.getBoundingClientRect().height ?? 0;
+    if (popoverPosition.top + height > window.innerHeight) popoverPosition.top = Math.max(0, rect.top - height - 4);
+  };
+
+  const createRule = () => {
+    const rule = new XrayRoutingRuleObject();
+    rule.name = newRuleName.value;
+    rule.outboundTag = selectedOutbound.value;
+    rule.network = 'tcp,udp';
+    rule.enabled = true;
+    rule.type = 'field';
+    xrayConfig.routing ??= new XrayRoutingObject();
+    xrayConfig.routing.rules ??= [];
+    rule.idx = xrayConfig.routing.rules.length;
+    xrayConfig.routing.rules.push(rule);
+    return rule;
   };
 
   const confirmAddToRule = () => {
-    if (popoverBulkMode.value) {
-      let ruleName: string | null = null;
-      const domainsToAdd = selectedDomains.value.map((d) => d.domain);
-      for (const domain of domainsToAdd) {
-        ruleName = addDomainToRule(domain);
-      }
-      if (ruleName) {
-        ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [ruleName]);
-        for (const d of selectedDomains.value) {
-          d.selected = false;
-        }
-      }
-    } else if (popoverTarget.value) {
-      const ruleName = addDomainToRule(popoverTarget.value);
-      if (ruleName) {
-        ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [ruleName]);
-      }
-    }
-    setTimeout(closePopover, 1200);
+    const rule = selectedRuleIdx.value === -1 ? createRule() : availableRules.value.find((r) => r.idx === selectedRuleIdx.value)?.rule;
+    if (!rule) return;
+    rule.domain = Array.from(new Set([...(rule.domain ?? []), ...popoverDomains.value.map((domain) => `domain:${domain}`)]));
+    popoverDomains.value.forEach((domain) => selected.delete(domain));
+    ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [rule.name || `Rule #${rule.idx + 1}`]);
+    closeTimer = setTimeout(closePopover, 1200);
   };
 
-  // ─── Service Controls ─────────────────────────────────────────
-  const fetchLogs = async () => {
-    try {
-      const response = await engine.getWebData<string>('b4sni', { responseType: 'text', timeout: 10000 });
-      if (logsPoller) logsContent.value = response.data;
-    } catch (error) {
-      console.error('Error fetching SNI logs:', error);
-      logsContent.value = '';
-    }
-  };
-
-  const start = async () => {
-    await engine.executeWithLoadingProgress(async () => {
-      await engine.submit(SubmitActions.b4sniStart, null, 1000);
-    });
-  };
-
-  const stop = async () => {
-    await engine.executeWithLoadingProgress(async () => {
-      await engine.submit(SubmitActions.b4sniStop, null, 1000);
-    });
-  };
-
-  const clearLogs = async () => {
-    logsContent.value = '';
-    await engine.submit(SubmitActions.b4sniClearLogs);
-    await fetchLogs();
-  };
-
-  const display = () => {
-    sniModal.value.show(() => {
-      logsPoller?.stop();
-      logsPoller = undefined;
-      logsContent.value = '';
-      closePopover();
-    });
-    logsPoller?.stop();
-    logsPoller = createPoller(fetchLogs, 3000);
-    logsPoller.start();
-  };
-
-  // ─── CSV Export ───────────────────────────────────────────────
-  const downloadCsv = (headers: string[], rows: (string | number)[][], prefix: string) => {
-    const csv = [headers.join(','), ...rows.map((row) => row.map((cell) => `"${cell}"`).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const CSV = {
+    by_device: () => [
+      ['Device', 'IP', 'Domain', 'Hits', 'Protocols'],
+      ...deviceGroups.value.flatMap((group) => group.domains.map((item) => [group.name, group.ip, item.domain, item.hits, Array.from(item.protocols).join('/')]))
+    ],
+    by_domain: () => [
+      ['Domain', 'Hits', 'Protocols', 'Devices', 'First Seen', 'Last Seen'],
+      ...domains.value.map((item) => [
+        item.domain,
+        item.hits,
+        Array.from(item.protocols).join('/'),
+        Array.from(item.devices.values(), (device) => device.name).join('; '),
+        item.first_seen,
+        item.last_seen
+      ])
+    ],
+    live: () => [
+      ['Time', 'Protocol', 'Source IP', 'Source Port', 'Device', 'Dest IP', 'Dest Port', 'SNI'],
+      ...filteredEntries.value.map((entry) => [
+        entry.time,
+        entry.type,
+        entry.source_ip,
+        entry.source_port,
+        entry.source === entry.source_ip ? '' : entry.source,
+        entry.target_ip,
+        entry.target_port,
+        entry.domain
+      ])
+    ]
   };
 
   const exportCsv = () => {
-    if (currentTab.value.n === 'live') {
-      const headers = ['Time', 'Protocol', 'Source IP', 'Source Port', 'Device', 'Dest IP', 'Dest Port', 'SNI'];
-      const rows = filteredLogs.value.map((log) => [log.time, log.protocol, log.sourceIp, log.sourcePort, log.sourceDevice || '', log.destinationIp, log.destinationPort, log.sni]);
-      downloadCsv(headers, rows, 'sni-logs-live');
-    } else if (currentTab.value.n === 'domain') {
-      const headers = ['Domain', 'Hits', 'Protocols', 'Devices', 'First Seen', 'Last Seen'];
-      const rows = filteredDomainList.value.map((d) => [d.domain, d.hits, [...d.protocols].join('/'), [...d.devices.values()].map((dv) => dv.name).join('; '), d.firstSeen, d.lastSeen]);
-      downloadCsv(headers, rows, 'sni-logs-domains');
-    } else {
-      const headers = ['Device', 'IP', 'Domain', 'Hits', 'Protocols'];
-      const rows: (string | number)[][] = [];
-      for (const g of deviceGroups.value) {
-        for (const d of g.domains) {
-          const deviceHits = d.devices.get(g.ip)?.hits || 0;
-          rows.push([g.name, g.ip, d.domain, deviceHits, [...d.protocols].join('/')]);
-        }
-      }
-      downloadCsv(headers, rows, 'sni-logs-devices');
-    }
+    const csv = CSV[view.value]().map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+    const url = URL.createObjectURL(new Blob([csv.join('\n')], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sni-logs-${view.value.replace('_', '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  onUnmounted(() => {
-    logsPoller?.stop();
-    document.removeEventListener('click', handleClickOutside);
-  });
+  onDeactivated(closePopover);
+  onUnmounted(closePopover);
 </script>
 
 <style scoped lang="scss">
-  .log-card {
-    background: #475a5f;
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-    margin-bottom: 1rem;
-  }
-
-  .log-card-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem 1rem;
-    background: #475a5f;
-
-    h3 {
-      margin: 0;
-      font-weight: 600;
-      color: #fff;
+  .sni-logs {
+    .table-wrapper {
+      height: calc(100vh - 370px);
     }
-
-    .actions {
-      display: flex;
-      gap: 1rem;
-      align-items: center;
+    .sni-note,
+    .sni-stats {
+      color: #b8c4c7;
     }
-  }
-
-  /* ── Tab Navigation ────────────────────────────────────────── */
-  .sni-tabs {
-    display: flex;
-    background: #4d595d;
-    padding: 0 4px;
-    border-radius: 4px 4px 0 0;
-
-    button {
-      min-width: 90px;
-      padding: 6px 14px;
-      color: #e0e0e0;
-      font-size: 13px;
-      border: 1px solid #000;
-      border-bottom: none;
-      background: linear-gradient(#2b393f 0%, #1c242a 100%);
-      border-radius: 4px 4px 0 0;
-      margin-right: 2px;
-      cursor: pointer;
-
-      &.active {
-        background: linear-gradient(#3477aa 0%, #215c9f 100%);
-        color: #fff;
-        border-color: #1e3d58 #1e3d58 #19232b;
-        z-index: 2;
-      }
-
-      &:hover:not(.active) {
-        filter: brightness(1.15);
-      }
-    }
-  }
-
-  /* ── Stats Bar ─────────────────────────────────────────────── */
-  .stats-bar {
-    display: flex;
-    gap: 2rem;
-    padding: 0.75rem 1rem;
-    background: #3a484c;
-    border-bottom: 1px solid #2a3438;
-    flex-wrap: wrap;
-
-    .stat-item {
+    .sni-actions {
       display: flex;
       gap: 0.5rem;
-      align-items: center;
-
-      .stat-label {
-        color: #999;
-        font-size: 0.875rem;
-      }
-
-      .stat-value {
-        color: #fff;
-        font-weight: 600;
-      }
-    }
-  }
-
-  /* ── Shared Table Styles ───────────────────────────────────── */
-  .table-wrapper {
-    max-height: 60vh;
-    overflow: auto;
-  }
-
-  .modern-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-family: 'JetBrains Mono', monospace;
-    color: #fafafa;
-    min-width: 900px;
-
-    &.compact {
-      min-width: auto;
-
-      th,
-      td {
-        padding: 0.4rem 0.5rem;
-      }
-    }
-
-    thead {
-      position: sticky;
-      background-color: #475a5f;
-      top: 0;
-      z-index: 10;
-
-      th {
-        text-align: left;
-        padding: 0.5rem;
-        font-weight: 600;
-
-        input {
-          width: 100%;
-          padding: 0.4rem;
-          border: 1px solid #475a5f;
-          border-radius: 4px;
-          background: #21333e;
-          color: #eee;
-          font-size: 0.875rem;
-          box-sizing: border-box;
-
-          &::placeholder {
-            color: #888;
-          }
-        }
-      }
-    }
-
-    tbody {
-      tr {
-        transition: background 0.15s;
-
-        &:nth-child(odd) {
-          background: #596d74;
-        }
-
-        &:hover {
-          background: #21333e;
-        }
-
-        &.tcp {
-          border-left: 3px solid #4cc2ff;
-        }
-
-        &.udp {
-          border-left: 3px solid #ffd166;
-        }
-
-        td {
-          padding: 0.6rem 0.5rem;
-          white-space: nowrap;
-          vertical-align: middle;
-
-          &.time-cell {
-            font-size: 0.875rem;
-            color: #ccc;
-          }
-
-          &.empty-message {
-            text-align: center;
-            padding: 2rem;
-            color: #888;
-          }
-        }
-      }
-    }
-  }
-
-  .col-checkbox {
-    width: 30px;
-    text-align: center;
-  }
-
-  .address-info {
-    display: flex;
-    align-items: center;
-
-    .device {
-      color: #00ff7f;
-      text-decoration: none;
-      font-weight: 500;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-
-    .port {
-      color: #999;
-      font-size: 0.875rem;
-    }
-  }
-
-  .sni-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .sni-cell .sni-domain {
-    max-width: 300px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    display: inline-block;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    border-radius: 4px;
-    padding: 0.125rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    margin-right: 0.25rem;
-
-    &.tcp {
-      background: rgba(76, 194, 255, 0.15);
-      color: #4cc2ff;
-    }
-
-    &.udp {
-      background: rgba(255, 209, 102, 0.15);
-      color: #ffd166;
-    }
-  }
-
-  .i-tcp::before {
-    content: '↯';
-  }
-
-  .i-udp::before {
-    content: '☄';
-  }
-
-  /* ── By Device View ────────────────────────────────────────── */
-  .view-device {
-    .device-list {
-      max-height: 60vh;
-      overflow-y: auto;
-      padding: 0.5rem;
-    }
-  }
-
-  .device-card {
-    border: 1px solid #3a484c;
-    border-radius: 6px;
-    margin-bottom: 0.5rem;
-    overflow: hidden;
-  }
-
-  .device-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 0.75rem;
-    background: #3a484c;
-    cursor: pointer;
-
-    &:hover {
-      background: #445558;
-    }
-
-    .expand-icon {
-      color: $c_yellow;
-      width: 1rem;
-      text-align: center;
-      font-size: 0.75rem;
-    }
-
-    .device-name {
-      color: #00ff7f;
-      font-weight: 600;
-    }
-
-    .device-ip {
-      color: #999;
-      font-size: 0.875rem;
-    }
-
-    .device-stats {
-      color: #ccc;
-      font-size: 0.8rem;
       margin-left: auto;
     }
-  }
-
-  .device-domains {
-    max-height: 300px;
-    overflow-y: auto;
-  }
-
-  /* ── By Domain View ────────────────────────────────────────── */
-  .devices-cell {
-    max-width: 200px;
-    white-space: normal !important;
-  }
-
-  .device-tag {
-    display: inline-block;
-    background: rgba(0, 255, 127, 0.1);
-    color: #00ff7f;
-    border-radius: 3px;
-    padding: 0.1rem 0.4rem;
-    font-size: 0.75rem;
-    margin-right: 0.25rem;
-    margin-bottom: 0.15rem;
-  }
-
-  /* ── Bulk Selection Bar ────────────────────────────────────── */
-  .bulk-bar {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.5rem 0.75rem;
-    background: rgba(255, 204, 0, 0.1);
-    border-bottom: 1px solid $c_yellow;
-    color: $c_yellow;
-    font-size: 0.875rem;
-  }
-
-  /* ── + Rule Button ─────────────────────────────────────────── */
-  .btn-add-rule {
-    font-size: 0.7rem !important;
-    padding: 0.15rem 0.4rem !important;
-    white-space: nowrap;
-  }
-
-  /* ── Footer ────────────────────────────────────────────────── */
-  .modal-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 1rem;
-
-    .footer-left {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-
-      .log-count {
-        color: #999;
-        font-size: 0.875rem;
+    .sni-stats {
+      column-gap: 1.5rem;
+      padding-top: 0;
+      b {
+        color: #fff;
       }
     }
-
-    .footer-right {
-      display: flex;
-      gap: 0.5rem;
+    .sni-selected {
+      background: #4a4526;
     }
-  }
-
-  .logs-shell {
-    background: #475a5f;
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  .empty-message {
-    text-align: center;
-    padding: 2rem;
-    color: #888;
-  }
-
-  /* ── Scrollbar Styling ─────────────────────────────────────── */
-  .table-wrapper::-webkit-scrollbar,
-  .device-list::-webkit-scrollbar,
-  .device-domains::-webkit-scrollbar {
-    height: 8px;
-    width: 8px;
-  }
-
-  .table-wrapper::-webkit-scrollbar-thumb,
-  .device-list::-webkit-scrollbar-thumb,
-  .device-domains::-webkit-scrollbar-thumb {
-    background: #21333e;
-    border-radius: 4px;
-  }
-
-  .table-wrapper::-webkit-scrollbar-track,
-  .device-list::-webkit-scrollbar-track,
-  .device-domains::-webkit-scrollbar-track {
-    background: #475a5f;
+    .check {
+      width: 1.5rem;
+      padding-right: 0;
+    }
+    .group {
+      background: #3a484c;
+      td {
+        border-bottom-color: #21333e;
+      }
+    }
+    .group-total {
+      float: right;
+    }
+    .toggle-device {
+      padding: 0;
+      border: none;
+      background: none;
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .add-rule {
+      white-space: nowrap;
+    }
+    .domain {
+      width: 100%;
+      overflow-wrap: anywhere;
+    }
+    td > .badge {
+      margin-right: 0.25rem;
+    }
+    .badge.device {
+      color: #fff;
+    }
   }
 </style>
 
-<!-- Popover styles need to be unscoped since they are teleported to body -->
 <style lang="scss">
   .rule-popover {
     position: fixed;
@@ -1295,6 +581,7 @@
         border: 1px solid #475a5f;
         border-radius: 3px;
         color: #eee;
+        font-family: inherit;
         font-size: 0.8rem;
         width: 100%;
         box-sizing: border-box;

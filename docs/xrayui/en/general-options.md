@@ -233,9 +233,7 @@ Keep hook scripts short and idempotent. Use them for firewall-specific adjustmen
 
 ![logs](../.vuepress/public/images/general-options/20250816173339.png)
 
-These settings control how XRAYUI exposes **Xray** logs. When enabled, a **Logs** section appears at the bottom of the main page.
-
-![logs section](../.vuepress/public/images/general-options/20250816173602.png)
+These settings control the logs of **Xray**. The logs are shown in the **Logs** section at the bottom of the main page. The options and the log window are described in [Logs](logs).
 
 ### Enable dnsmasq logs
 

@@ -53,10 +53,9 @@
                               <traffic-stats v-if="enableTrafficStats"></traffic-stats>
                               <logs-manager
                                 ref="logsManager"
-                                v-if="isAdvanced && (config.log?.access != 'none' || config.log?.error != 'none')"
-                                v-model:logs="config.log!"
+                                v-if="isAdvanced"
+                                :logs="config.log"
                               ></logs-manager>
-                              <sni-logs v-if="isAdvanced"></sni-logs>
                               <version></version>
                             </div>
                           </td>
@@ -104,7 +103,6 @@
   import TabMenu from './asus/TabMenu.vue';
   import SubMenu from './asus/SubMenu.vue';
   import SimpleMode from './SimpleMode.vue';
-  import SniLogs from './SniLogs.vue';
   import TrafficStats from './TrafficStats.vue';
 
   export default defineComponent({
@@ -126,7 +124,6 @@
       LogsManager,
       ReverseProxy,
       SimpleMode,
-      SniLogs,
       TrafficStats
     },
 

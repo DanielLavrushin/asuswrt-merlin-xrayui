@@ -429,7 +429,7 @@ Networks: tcp
 Включите логи: General Options → Logs → **Access logs**, уровень `info` или `debug`.
 
 ```bash
-tail -f /tmp/log/xray_access.log
+tail -f /opt/share/xrayui/logs/xray_access.log
 ```
 
 > [!note]

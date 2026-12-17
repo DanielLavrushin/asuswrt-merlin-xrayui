@@ -12,6 +12,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Changed
 
+- **Xray Logs** and **SNI Logs** are one **Logs** window with tabs, search, filters and a pause button, newest entries first. The error log gives the entries of one connection one colour and lists the causes of an error line by line. An access log entry that no routing rule matched is marked **default** instead of **direct**.
 - Shadowsocks 2022 passwords that are too long are replaced with the key Xray made from them before, because Xray 26.9.30 and later do not start with them. Devices that use the old password keep working. The page shows unapplied changes until the next **Apply**, and servers from a **Subscription URL** are converted when Xray starts. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - **Apply** stops with a message when a Shadowsocks 2022 password is too short. With Xray 26.9.30 and later it also stops when two clients of such an inbound have the same email, because Xray does not start with that. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
 - The **xicmp** finalmask shows a warning when the server address is a domain and **IP Addresses** is empty. Every connection fails that way with Xray 26.9.30 and later. ([#472](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/472))
@@ -33,6 +34,7 @@ All notable changes to XRAYUI are documented in this file.
 - Share links and QR codes of VLESS clients could contain the Vision **Flow** on inbounds where it cannot work, such as WebSocket or inbounds without TLS or REALITY. ([#478](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/pull/478))
 - When a request to the router failed, **Apply**, **General Options** and the geodata editor could reload the page without a message, and the changes were lost.
 - The **Xray Logs** window asked the router for the log again before the previous request had finished, which added load on the router. **SNI Logs** did the same when the router was slow to answer.
+- Starting or stopping **SNI Logs** reloaded the page, and changes that had not been applied were lost. The window also showed times in UTC, cleared the selected domains at every refresh and created a separate rule for each domain when several were added to a new rule.
 - A `policy` section written into the configuration by hand was ignored while **Check connection to xray server** or **Check clients online status** was on.
 - Choosing a file that is not a readable image for a QR code import showed no error.
 - The button that deletes a **UDP noise** entry and the hint of the REALITY **Private key** showed an internal name instead of text. ([#471](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/471))

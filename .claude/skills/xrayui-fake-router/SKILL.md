@@ -27,14 +27,14 @@ tools/fake-router/fake-router.sh up   # prints the page URL, about 5 s
 
 | Command | What |
 | --- | --- |
-| `up` | Starts the router, or prints the URL of the one already running. One that was stopped, by a PC restart for example, starts again with its `/jffs` and `/opt`. |
+| `up` | Starts the router, or prints the URL of the one already running. One that was stopped, by a PC restart for example, starts again with its `/jffs` and `/opt`. Creating a router also deletes the lab images no router uses. |
 | `list` | All fake routers, stopped ones too: name, state, port, owner. |
 | `url` | The page URL. The port changes with every `down`, `up` and `reboot`. |
 | `sh '<command>'` | Runs a command on the router. A script goes in with `sh sh -s < script.sh`. |
 | `client laptop '<command>'` | Runs a command on a LAN device (`laptop` 192.168.50.10, `phone` 192.168.50.11). It is created on first use and gets its DNS and route from the router. |
 | `reboot` | Restarts the router: `/jffs`, `/opt` and committed nvram survive; `/tmp`, `/var`, cron jobs, rules and clients do not. |
 | `log` | Syslog and the web server's output. |
-| `down` | Deletes the router with all its state, and the lab images no router uses. |
+| `down` | Deletes the router with all its state. The image stays for the next `up`. |
 
 The name comes from the worktree directory, and that is the reservation: `up`, `sh` and `down`
 refuse a router that another checkout holds. Never remove another session's container with

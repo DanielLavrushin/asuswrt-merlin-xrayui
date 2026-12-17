@@ -103,6 +103,7 @@ up() {
         -v "$cache/usr/sbin/helper.sh:/usr/sbin/helper.sh:ro" \
         -v "$cache/usr/sbin/cru:/usr/sbin/cru:ro" \
         "$built" >/dev/null || die "$name could not be created"
+    docker image prune -af --filter "label=$label.image" >/dev/null || true
     exec 8>&-
     wait_ready "and .loading == null"
     url
@@ -156,7 +157,6 @@ down)
     require_own
     remove_clients
     docker rm -f "$name" >/dev/null
-    docker image prune -f --filter "label=$label.image" >/dev/null
     ;;
 reboot)
     require_own

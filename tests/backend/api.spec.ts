@@ -297,6 +297,22 @@ describeIf.each(SHELLS)('api.sh under %s', (_name, shell) => {
     expect(r.apiConfig?.policy.system).toEqual(counted ? { ...outbound, statsInboundUplink: true, statsInboundDownlink: true } : outbound);
   });
 
+  it.each([
+    ['26.9.9', 'true', false],
+    ['26.9.9', 'false', false],
+    ['26.9.30', 'false', true]
+  ])('with Xray "%s", a TUN inbound and the traffic statistics set to %s keeps inbound counters of the configuration: %s', (core, traffic, kept) => {
+    const inbound = { statsInboundUplink: true, statsInboundDownlink: true };
+    const config = { inbounds: [{ tag: 'in', protocol: 'tun' }], outbounds: [{ tag: 'p-a' }], policy: { system: { ...inbound, overrideAccessLogDest: true } } };
+    const env = { RS_CHECK_CONNECTION: 'true', RS_TRAFFIC_STATS: traffic, RS_CORE_VERSION: core };
+    const r = run(shell, { steps: ['apply'], env, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+    expect(r.apiConfig?.policy.system).toEqual({
+      overrideAccessLogDest: true,
+      ...(kept && inbound),
+      ...(traffic === 'true' && { statsOutboundUplink: true, statsOutboundDownlink: true })
+    });
+  });
+
   it('keeps the metrics rule out when only the clients check is on', () => {
     const config = { outbounds: [{ tag: 'p-a' }], routing: { rules: [{ name: 'sys:metrics' }, { name: 'mine' }] } };
     const r = run(shell, { steps: ['apply'], env: { RS_CHECK_CONNECTION: 'false', RS_CLIENTS_CHECK: 'true' }, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });

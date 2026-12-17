@@ -140,7 +140,7 @@ cron)
         cron_watchdog_run
         ;;
     traffic_stats)
-        traffic_collect
+        traffic_collect -n
         ;;
     ipset_save)
         load_xrayui_config
@@ -245,7 +245,7 @@ service_event)
         api_get_connection_status
         ;;
     trafficstats)
-        traffic_collect
+        traffic_collect -n
         ;;
     regenerate)
         case "$3" in

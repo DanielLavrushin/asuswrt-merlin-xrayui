@@ -121,17 +121,17 @@ api_write_config() {
   },"
   fi
 
-  local policy_block broken_inbounds=""
-  [ "${traffic_stats:-false}" = "true" ] && broken_inbounds=$(core_inbounds_broken_by_counters)
+  local policy_block broken_inbounds
+  broken_inbounds=$(core_inbounds_broken_by_counters)
   policy_block=$(
     jq -c --arg traffic "${traffic_stats:-false}" --arg broken "$broken_inbounds" '
       any(.inbounds[]?; IN(.protocol; $broken | split("\n")[])) as $skip_inbounds
       | (.policy | objects // {}) * {levels: {"0": {}}}
       | .levels |= map_values((. // {}) + {statsUserUplink: true, statsUserDownlink: true})
       | if $traffic == "true" then
-          .system = ((.system // {}) + {statsOutboundUplink: true, statsOutboundDownlink: true}
-            + (if $skip_inbounds then {} else {statsInboundUplink: true, statsInboundDownlink: true} end))
+          .system = ((.system // {}) + {statsInboundUplink: true, statsInboundDownlink: true, statsOutboundUplink: true, statsOutboundDownlink: true})
         else . end
+      | if $skip_inbounds then del(.system.statsInboundUplink, .system.statsInboundDownlink) else . end
     ' "$XRAY_CONFIG_FILE" 2>/dev/null
   )
   [ -n "$policy_block" ] || policy_block='{"levels":{"0":{"statsUserUplink":true,"statsUserDownlink":true}}}'

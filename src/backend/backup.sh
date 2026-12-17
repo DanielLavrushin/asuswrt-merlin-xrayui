@@ -144,7 +144,7 @@ backup_restore_configuration() {
         return 1
     fi
 
-    unset profile
+    unset profile traffic_stats
     load_xrayui_config
 
     if [ ! -f "$XRAY_CONFIG_FILE" ]; then

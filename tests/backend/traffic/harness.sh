@@ -49,6 +49,16 @@ XRAY_CONFIG_FILE="$TR_STATE/opt/etc/xray/config.json"
 XRAYUI_TRAFFIC_FILE="$TR_STATE/share/xray_traffic.json"
 running=""
 
+if [ -n "${TR_BUSY:-}" ]; then
+    (
+        flock 9
+        : >"$TR_STATE/busy"
+        sleep "$TR_BUSY"
+        ev "other collection done"
+    ) 9>"$TRAFFIC_LOCKFILE" &
+    while [ ! -f "$TR_STATE/busy" ]; do :; done
+fi
+
 for step do
     IFS=, read -r hour pid_now start vars_now started_with <<EOT
 $step

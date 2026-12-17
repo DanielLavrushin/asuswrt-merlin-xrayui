@@ -32,12 +32,12 @@ Pointing at a bar shows the traffic of that hour or day. Clicking a name in the 
 - Outbounds, inbounds and clients with a name. Xray has no counters for single LAN devices or websites.
 - Long connections through a direct outbound or with XTLS Vision are added when they close. A large download can therefore appear in one bar at its end. A connection that is still open when Xray restarts is not added.
 - Xray has no counter for downloads over UDP, such as QUIC video, on an inbound in TPROXY mode. The **Outbounds** list includes them.
-- With older Xray-core versions the **Inbounds** list is incomplete. Before 26.10.21 it misses UDP traffic of SOCKS inbounds. Before 26.9.30 it stays empty while the configuration has a TUN inbound.
+- With older Xray-core versions the **Inbounds** list is incomplete. Before 26.10.21 it misses UDP traffic of SOCKS inbounds. Before 26.9.30 it stays empty while the configuration has a TUN inbound, and before 26.4.13 also with a Hysteria inbound.
 - Traffic that goes through a chain of outbounds counts for each of them. The sum of the **Outbounds** list is then higher than the real traffic.
 - The requests of [Check connection to xray server](general-options.md#check-connection-to-xray-server) count for the outbounds they go through.
 
 ## History
 
-The history survives a restart of Xray and of the router. After a router reboot or a power failure, up to the last 10 minutes can be missing.
+The history survives a restart of Xray and of the router. After a router reboot, a power failure or a crash of Xray, up to the last 10 minutes can be missing.
 
 Turning the option off stops the counting and keeps the history. A renamed outbound, inbound or client starts a new row, and the old row stays until its days are older than 90. The history is not part of a backup.

@@ -45,7 +45,7 @@ traffic_collect() {
 
   (
     if which flock >/dev/null 2>&1; then
-      flock -n 9 || exit 0
+      flock "$@" 9 || exit 0
     fi
     traffic_store
   ) 9>"$TRAFFIC_LOCKFILE"

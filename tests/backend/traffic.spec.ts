@@ -12,6 +12,7 @@ const which = (bin: string): string | undefined => {
 const BUSYBOX = process.platform === 'linux' ? which('busybox') : undefined;
 const SHELLS: [string, string[]][] = [...(BUSYBOX ? [['busybox sh', [BUSYBOX, 'sh']] as [string, string[]]] : []), ['sh', ['sh']]];
 const describeIf = which('jq') !== undefined ? describe : describe.skip;
+const itWithFlock = which('flock') !== undefined ? it : it.skip;
 
 type Counters = Record<string, [number, number]>;
 interface Bucket {
@@ -160,6 +161,20 @@ describeIf.each(SHELLS)('traffic.sh under %s', (_name, shell) => {
 
     expect(r.events).toEqual(['curl', 'SET: profile=other.json', 'restart', 'collect rc=0']);
     expect(r.stored?.days).toEqual({ '2026-12-16': { outbound: { proxy: [10, 200] } } });
+  });
+
+  itWithFlock('waits for a collection that is already running instead of skipping its own', () => {
+    const r = run(shell, { steps: ['2026-12-16T22,42,100,a'], vars: { a: { outbound: { proxy: [10, 200] } } }, env: { TR_BUSY: '0.5' } });
+
+    expect(r.events).toEqual(['other collection done', 'curl', 'collect rc=0']);
+    expect(r.stored?.days).toEqual({ '2026-12-16': { outbound: { proxy: [10, 200] } } });
+  });
+
+  itWithFlock('skips a periodic collection while another one is running', () => {
+    const r = run(shell, { steps: ['2026-12-16T22,42,100,a'], vars: { a: { outbound: { proxy: [10, 200] } } }, env: { TR_BUSY: '0.5', TR_ACTION: 'traffic_collect -n' } });
+
+    expect(r.events).toEqual(['collect rc=0', 'other collection done']);
+    expect(r.stored).toBeUndefined();
   });
 
   it('does not ask an Xray that was started before the option was turned on', () => {

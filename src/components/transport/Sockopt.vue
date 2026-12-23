@@ -89,6 +89,56 @@
             <span class="hint-color">{{ keepAliveDefault }}</span>
           </td>
         </tr>
+        <tr v-if="proxyType === 'inbound'">
+          <th>
+            {{ $t('com.SockOpt.label_v6only') }}
+            <hint v-html="$t('com.SockOpt.hint_v6only')"></hint>
+          </th>
+          <td>
+            <input type="checkbox" v-model="sockopt.v6only" />
+            <span class="hint-color">default: false</span>
+          </td>
+        </tr>
+        <tr v-if="supportsHappyEyeballs">
+          <th>
+            {{ $t('com.SockOpt.label_he_delay') }}
+            <hint v-html="$t('com.SockOpt.hint_he_delay')"></hint>
+          </th>
+          <td>
+            <input type="number" min="0" class="input_6_table" v-model.number="tryDelayMs" />
+            <span class="hint-color">default: 0 = off</span>
+          </td>
+        </tr>
+        <tr v-if="happyEyeballs">
+          <th>
+            {{ $t('com.SockOpt.label_he_ipv6') }}
+            <hint v-html="$t('com.SockOpt.hint_he_ipv6')"></hint>
+          </th>
+          <td>
+            <input type="checkbox" v-model="happyEyeballs.prioritizeIPv6" />
+            <span class="hint-color">default: false</span>
+          </td>
+        </tr>
+        <tr v-if="happyEyeballs">
+          <th>
+            {{ $t('com.SockOpt.label_he_interleave') }}
+            <hint v-html="$t('com.SockOpt.hint_he_interleave')"></hint>
+          </th>
+          <td>
+            <input type="number" min="0" class="input_6_table" v-model.number="happyEyeballs.interleave" />
+            <span class="hint-color">default: 1</span>
+          </td>
+        </tr>
+        <tr v-if="happyEyeballs">
+          <th>
+            {{ $t('com.SockOpt.label_he_concurrent') }}
+            <hint v-html="$t('com.SockOpt.hint_he_concurrent')"></hint>
+          </th>
+          <td>
+            <input type="number" min="1" class="input_6_table" v-model.number="happyEyeballs.maxConcurrentTry" />
+            <span class="hint-color">default: 4</span>
+          </td>
+        </tr>
         <tr>
           <th>
             {{ $t('com.SockOpt.label_dealer_proxy') }}
@@ -109,6 +159,7 @@
 <script lang="ts">
   import { computed, defineComponent, ref, watch } from 'vue';
   import { XraySockoptObject, XrayStreamSettingsObject } from '@/modules/CommonObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import Hint from '@main/Hint.vue';
   import xrayConfig from '@modules/XrayConfig';
   export default defineComponent({
@@ -142,8 +193,20 @@
       const keepAliveMin = computed(() => (props.proxyType === 'outbound' ? -1 : 0));
       const keepAliveDefault = computed(() => (props.proxyType === 'outbound' ? 'default: 45 s, -1 = off' : 'default: off'));
 
+      const supportsHappyEyeballs = computed(() => props.proxyType === 'outbound' && coreSupports('happyEyeballs'));
+      const happyEyeballs = computed(() => (supportsHappyEyeballs.value && Number(sockopt.value.happyEyeballs?.tryDelayMs) > 0 ? sockopt.value.happyEyeballs : undefined));
+      const tryDelayMs = computed({
+        get: () => sockopt.value.happyEyeballs?.tryDelayMs,
+        set: (value) => {
+          sockopt.value.happyEyeballs = { ...sockopt.value.happyEyeballs, tryDelayMs: value };
+        }
+      });
+
       return {
         sockopt,
+        supportsHappyEyeballs,
+        happyEyeballs,
+        tryDelayMs,
         keepAliveMin,
         keepAliveMax: XraySockoptObject.keepAliveMax,
         keepAliveDefault,

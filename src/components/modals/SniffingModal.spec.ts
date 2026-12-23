@@ -2,6 +2,7 @@ import { mount, shallowMount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
 import SniffingModal from '@modal/SniffingModal.vue';
 import { XraySniffingObject } from '@/modules/CommonObjects';
+import { setCoreVersion } from '@/modules/CoreVersion';
 
 describe('SniffingModal.vue', () => {
   let sniff: XraySniffingObject;
@@ -128,5 +129,27 @@ describe('SniffingModal.vue', () => {
     const badge = wrapper.find('a');
     expect(badge.exists()).toBe(true);
     expect(badge.text()).toBe('items: 2');
+  });
+
+  it('manage excluded IPs list', async () => {
+    sniff.ipsExcluded = ['10.0.0.0/8'];
+    wrapper.vm.manage_ips_exclude();
+    await nextTick();
+    expect(wrapper.vm.ipsExcludedContent).toBe('10.0.0.0/8');
+
+    wrapper.vm.ipsExcludedContent = ' 10.0.0.0/8 \n\ngeoip:private\r';
+    wrapper.vm.modalIps.close();
+    expect(wrapper.vm.sniffing.ipsExcluded).toEqual(['10.0.0.0/8', 'geoip:private']);
+  });
+
+  it('offers excluded IPs only when the core supports them', async () => {
+    const label = 'com.SniffingModal.label_ips_excluded';
+    expect(wrapper.text()).toContain(label);
+    setCoreVersion('26.3.27');
+    await nextTick();
+    expect(wrapper.text()).not.toContain(label);
+    setCoreVersion('26.4.13');
+    await nextTick();
+    expect(wrapper.text()).toContain(label);
   });
 });

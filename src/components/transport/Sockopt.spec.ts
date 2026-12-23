@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import Sockopt from './Sockopt.vue';
 import { XrayStreamSettingsObject } from '@/modules/CommonObjects';
+import { setCoreVersion } from '@/modules/CoreVersion';
 
 jest.mock('@modules/XrayConfig', () => ({ __esModule: true, default: { outbounds: [] } }));
 
@@ -68,5 +69,36 @@ describe('Sockopt.vue', () => {
 
     expect(row(wrapper, 'com.SockOpt.label_tcp_keepalive_idle').find('input').attributes('max')).toBe('32767');
     expect(row(wrapper, 'com.SockOpt.label_tcp_keepalive_interval').find('input').attributes('max')).toBe('32767');
+  });
+
+  it('offers IPv6 only on inbounds and Happy Eyeballs only on outbounds', () => {
+    const inbound = mountSockopt('inbound').wrapper;
+    expect(row(inbound, 'com.SockOpt.label_v6only')).toBeDefined();
+    expect(row(inbound, 'com.SockOpt.label_he_delay')).toBeUndefined();
+    const outbound = mountSockopt('outbound').wrapper;
+    expect(row(outbound, 'com.SockOpt.label_v6only')).toBeUndefined();
+    expect(row(outbound, 'com.SockOpt.label_he_delay')).toBeDefined();
+  });
+
+  it('shows the other Happy Eyeballs settings once a delay is set', async () => {
+    const { wrapper, transport } = mountSockopt('outbound');
+    expect(row(wrapper, 'com.SockOpt.label_he_interleave')).toBeUndefined();
+
+    await row(wrapper, 'com.SockOpt.label_he_delay').find('input').setValue('250');
+    await row(wrapper, 'com.SockOpt.label_he_ipv6').find('input').setValue(true);
+    await row(wrapper, 'com.SockOpt.label_he_interleave').find('input').setValue('2');
+    await row(wrapper, 'com.SockOpt.label_he_concurrent').find('input').setValue('3');
+    expect(transport.sockopt!.happyEyeballs).toEqual({ tryDelayMs: 250, prioritizeIPv6: true, interleave: 2, maxConcurrentTry: 3 });
+
+    await row(wrapper, 'com.SockOpt.label_he_delay').find('input').setValue('');
+    expect(row(wrapper, 'com.SockOpt.label_he_interleave')).toBeUndefined();
+    expect(transport.sockopt!.normalize()).toBeUndefined();
+  });
+
+  it('hides Happy Eyeballs on cores without it', () => {
+    setCoreVersion('25.5.16');
+    expect(row(mountSockopt('outbound').wrapper, 'com.SockOpt.label_he_delay')).toBeUndefined();
+    setCoreVersion('25.6.7');
+    expect(row(mountSockopt('outbound').wrapper, 'com.SockOpt.label_he_delay')).toBeDefined();
   });
 });

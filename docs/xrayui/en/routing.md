@@ -148,6 +148,7 @@ Click **Add new rule**. Fill in the fields:
 | Field                   | Description                                 |
 | ----------------------- | ------------------------------------------- |
 | **Friendly Name**       | Descriptive name for the rule               |
+| **Rule tag**            | Optional unique name for the Xray API       |
 | **Outbound connection** | Where to send traffic: proxy, direct, block |
 | **Enabled**             | Toggle rule on/off                          |
 

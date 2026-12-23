@@ -34,10 +34,12 @@ export class XraySniffingObject {
   public routeOnly? = false;
   public destOverride?: string[] = [];
   public domainsExcluded?: string[] = [];
+  public ipsExcluded?: string[] = [];
 
   normalize(): this | undefined {
     this.destOverride = !this.destOverride || this.destOverride.length == 0 ? undefined : this.destOverride;
     this.domainsExcluded = !this.domainsExcluded || this.domainsExcluded.length == 0 ? undefined : this.domainsExcluded;
+    this.ipsExcluded = !this.ipsExcluded || this.ipsExcluded.length == 0 ? undefined : this.ipsExcluded;
     this.enabled = this.enabled ? this.enabled : undefined;
     this.metadataOnly = this.metadataOnly ? this.metadataOnly : undefined;
     this.routeOnly = this.routeOnly ? this.routeOnly : undefined;
@@ -661,6 +663,7 @@ export class XrayRoutingRuleObject {
   static readonly protocolOptions = ['http', 'tls', 'bittorrent'];
   public idx = 0;
   public name?: string;
+  public ruleTag?: string;
   public enabled? = true;
   public filtered? = false;
   public domain?: string[];
@@ -680,6 +683,7 @@ export class XrayRoutingRuleObject {
   public normalize() {
     this.filtered = undefined; // This property is used for filtering in the UI, not for backend processing.
     this.enabled = undefined;
+    this.ruleTag = this.ruleTag == '' ? undefined : this.ruleTag;
     delete (this as { domainMatcher?: string }).domainMatcher; // removed in Xray-core 25.8.29
     this.domain = this.domain?.length == 0 ? undefined : this.domain;
     this.ip = this.ip?.length == 0 ? undefined : this.ip;
@@ -835,6 +839,28 @@ export class XrayPeerObject {
   public keepAlive?: number;
 }
 
+export class XrayHappyEyeballsObject {
+  public tryDelayMs?: number;
+  public prioritizeIPv6?: boolean;
+  public interleave?: number;
+  public maxConcurrentTry?: number;
+
+  static normalize(source?: XrayHappyEyeballsObject): XrayHappyEyeballsObject | undefined {
+    const custom = (value: unknown, coreDefault: number) => {
+      const whole = value === '' || value === null ? NaN : Math.trunc(Number(value));
+      return whole >= 0 && whole !== coreDefault ? whole : undefined;
+    };
+    const tryDelayMs = custom(source?.tryDelayMs, 0);
+    if (!tryDelayMs) return undefined;
+    return {
+      tryDelayMs,
+      prioritizeIPv6: source?.prioritizeIPv6 || undefined,
+      interleave: custom(source?.interleave, 1),
+      maxConcurrentTry: custom(source?.maxConcurrentTry, 4)
+    };
+  }
+}
+
 export class XraySockoptObject {
   static readonly tproxyOptions = ['off', 'redirect', 'tproxy'];
   static readonly domainStrategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6', 'UseIPv4v6', 'UseIPv6v4'];
@@ -857,12 +883,16 @@ export class XraySockoptObject {
   public tcpcongestion?: string;
   public interface?: string;
   public tcpMptcp?: boolean;
+  public v6only?: boolean;
+  public happyEyeballs?: XrayHappyEyeballsObject;
 
   normalize = (): this | undefined => {
     this.mark = !this.mark && this.mark == 0 ? undefined : this.mark;
     this.interface = this.interface == '' ? undefined : this.interface;
     this.tproxy = this.tproxy == 'off' || this.tproxy == '' ? undefined : this.tproxy;
     this.tcpMptcp = !this.tcpMptcp ? undefined : this.tcpMptcp;
+    this.v6only = !this.v6only ? undefined : this.v6only;
+    this.happyEyeballs = XrayHappyEyeballsObject.normalize(this.happyEyeballs);
     // Xray-core 24.12.31 removed `tcpNoDelay`; configs saved by older XRAYUI versions still carry it.
     delete (this as { tcpNoDelay?: boolean }).tcpNoDelay;
     this.domainStrategy = this.domainStrategy == 'AsIs' ? undefined : this.domainStrategy;

@@ -324,6 +324,9 @@
       "alert_delete_rule_confirm": "Delete this rule?",
       "alert_ext_xrayui_in_ips": "Custom geodata lists (ext:xrayui:) contain only domains and cannot be used as IP lists: {entries}",
       "hint_friendly_name": "A friendly name for the rule.",
+      "label_rule_tag": "Rule tag",
+      "hint_rule_tag": "An optional unique name of the rule inside Xray. The Xray API uses it, for example `xray api rmrules` removes a rule by its tag.",
+      "alert_duplicate_rule_tag": "Another rule already has the tag {tag}. Xray does not start with duplicate rule tags.",
       "hint_outbound_tag": "The tag of the outbound proxy. This rule will take effect when the outbound connection matches the tag.",
       "hint_inbound_tags": "An array where each item represents an inbound proxy tag. This rule will take effect when the inbound connection matches any of the tags in the array.",
       "hint_users": "Apply this rule to specific users. This rule will take effect when the source user matches any of the email.",
@@ -608,7 +611,11 @@
       "hint_route_only": "Uses the sniffed domain name for routing only, keeping the target address as the IP address. The default value is `false`.This option requires `destOverride` to be enabled. <blockquote> When it is possible to ensure that the proxied connection can obtain correct DNS resolution, by using `routeOnly` and enabling `destOverride`, and setting the routing matching strategy `domainStrategy` to `AsIs`, it is possible to achieve domain and IP separation without DNS resolution throughout the process. The IP used when encountering an IP rule match is the original IP of the domain. </blockquote>",
       "hint_domains_excluded": "A list of domain names. If the traffic sniffing result matches a domain name in this list, the target address will not be reset. <blockquote> **Warning** Currently, `domainsExcluded` does not support domain name matching in the routing sense. This option may change in the future and cross-version compatibility is not guaranteed. </blockquote>",
       "modal_domains_title": "Manage excluded domains",
-      "modal_domains_desc": "If the traffic sniffing result matches a domain name in this list, the target address will not be reset."
+      "modal_domains_desc": "If the traffic sniffing result matches a domain name in this list, the target address will not be reset.",
+      "label_ips_excluded": "Excluded IPs",
+      "hint_ips_excluded": "A list of IP addresses, CIDR ranges or `geoip:` lists. Connections to these destinations are not sniffed.",
+      "modal_ips_title": "Manage excluded IPs",
+      "modal_ips_desc": "One IP address, CIDR range or geoip: list per line. Connections to these destinations are not sniffed."
     },
     "GeodatModal": {
       "modal_title": "Geodata Files Manager",
@@ -1052,6 +1059,16 @@
       "hint_tcp_keepalive_idle": "How many seconds a TCP connection may stay silent before the kernel starts checking that the other side is still there. <br/><br/>On an <b>inbound</b>, Xray leaves keepalive <b>off</b>, so connections from clients that vanished without closing them (a phone that lost signal, a client behind NAT) stay open for hours and keep using router memory. Set this, for example to <code>300</code>, together with the interval to close such connections. <br/><br/>On an <b>outbound</b>, Xray probes after 45 s by default; <code>-1</code> turns that off. <br/><br/>Empty or 0: Xray default.",
       "hint_tcp_keepalive_interval": "Seconds between keepalive probes once a connection went silent. After a few unanswered probes (the kernel's <code>tcp_keepalive_probes</code>: 5 on Asuswrt-Merlin, 9 on most Linux systems) the connection is closed, so with idle <code>300</code> and interval <code>30</code> a dead client is gone in under 10 minutes. <br/><br/>If only one of the two values is set, the other one comes from the operating system. <br/><br/>Empty or 0: Xray default.",
       "hint_tcpmptcp": "Enable or disable Multipath TCP.",
+      "label_v6only": "IPv6 only",
+      "hint_v6only": "The inbound accepts only IPv6 connections. The listen address must be empty, `0.0.0.0` or an IPv6 address: with any other IPv4 address the inbound fails to start.",
+      "label_he_delay": "Happy Eyeballs: delay, ms",
+      "hint_he_delay": "When a server name has several IP addresses, a connection to the next address starts after this delay, and the first one to succeed is used. RFC 8305 recommends 250. It applies to TCP only, requires a domain strategy other than `AsIs`, and has no effect together with a dialer proxy.",
+      "label_he_ipv6": "Happy Eyeballs: prefer IPv6",
+      "hint_he_ipv6": "Try IPv6 addresses before IPv4 addresses.",
+      "label_he_interleave": "Happy Eyeballs: interleave",
+      "hint_he_interleave": "How many addresses of one IP version are tried before switching to the other. With `0` all addresses of the preferred version come first.",
+      "label_he_concurrent": "Happy Eyeballs: parallel attempts",
+      "hint_he_concurrent": "The maximum number of connection attempts at the same time.",
       "hint_dealer_proxy": "An identifier for an outbound proxy. When the value is not empty, the specified outbound will be used to establish the connection. This option can be used to support chain forwarding of underlying transport protocols."
     },
     "Rtls": {

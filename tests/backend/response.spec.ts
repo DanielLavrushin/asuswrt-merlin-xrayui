@@ -500,6 +500,7 @@ const scenarios: Record<string, Scenario> = {
     links: { 'opt/etc/xray/config.json': 'store/real.json' }
   },
   'test button with a second profile': { steps: ['test_dispatch'] },
+  'test button during a restart': { steps: ['test_dispatch'], env: { RS_LOCK_RC: '1' } },
   'refused settings on 26.12.22': refusedConfig(FLAT_CORE),
   'refused settings on a core that does not run': refusedConfig({ RS_XRAY_MISSING: '1' }),
   'refused settings on 26.11.9': refusedConfig({ RS_XRAY_VERSION: '26.11.9' }),
@@ -1208,7 +1209,11 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     });
 
     it('converts the active profile before the test button tests it', async () => {
-      expect((await get('test button with a second profile')).events).toEqual(['migrate second.json', 'test second.json']);
+      expect((await get('test button with a second profile')).events).toEqual(['lock', 'migrate second.json', 'api second.json', 'unlock', 'test second.json']);
+    });
+
+    it('leaves the file to the action that holds the restart lock and still answers the test button', async () => {
+      expect((await get('test button during a restart')).events).toEqual(['lock', 'test second.json']);
     });
 
     it.each([

@@ -549,7 +549,6 @@ test_xray_config() {
     local output extra_cfg=""
 
     if api_config_required; then
-        [ -f "$(api_get_current_config)" ] || api_apply_configuration
         [ -f "$(api_get_current_config)" ] && extra_cfg="-c $(api_get_current_config)"
     fi
 

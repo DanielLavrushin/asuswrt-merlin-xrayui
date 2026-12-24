@@ -206,6 +206,12 @@ test_dispatch() {
     load_xrayui_config() { XRAY_CONFIG_FILE="$RS_STATE/opt/etc/xray/second.json"; }
     migrate_config_for_core() { ev "migrate ${XRAY_CONFIG_FILE##*/}"; }
     test_xray_config() { ev "test ${XRAY_CONFIG_FILE##*/}"; }
+    api_ensure_configuration() { ev "api ${XRAY_CONFIG_FILE##*/}"; }
+    restart_lock_try() {
+        ev "lock"
+        return "${RS_LOCK_RC:-0}"
+    }
+    restart_lock_release() { ev "unlock"; }
     (
         set -- service_event testconfig
         . "$RS_STATE/xrayui.$$.sh"

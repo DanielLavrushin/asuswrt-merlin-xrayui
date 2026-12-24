@@ -53,6 +53,7 @@ start() {
     if [ "$skip_test" = "true" ]; then
         log_info "Skipping Xray configuration test as per user settings."
     else
+        api_ensure_configuration
         test_xray_config
     fi
 

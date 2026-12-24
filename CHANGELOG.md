@@ -6,13 +6,16 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Changed
 
-- Outbounds are saved in the format that Xray-core 26.12.22 requires, when the installed version is 26.9.9 or later. With 26.12.22 and later, an older configuration is converted when Xray starts, and a backup of the previous file stays in `/opt/etc/xray`. XRAYUI 0.72.0 and earlier show these outbounds with an empty server address. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- Outbounds are saved in the format that Xray-core 26.12.22 requires, when the installed version is 26.9.9 or later. With 26.12.22 and later, an older configuration is converted when Xray starts, after a backup in `/opt/etc/xray`. These versions also get `localhost`, the resolver of the router, as the DNS server when the **Servers** list is empty. XRAYUI 0.72.0 and earlier show these outbounds with an empty server address. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- The **Reverse Proxy** section appears only with Xray-core older than 26.4.25, because newer versions have removed this feature. When Xray starts with a newer version, the settings of this section are removed from the configuration. A copy of the file that still has them stays in `/opt/etc/xray`, with `.reverse` at the end of its name.
 
 ### Fixed
 
 - Xray did not start after an update to Xray-core 26.12.22 when the configuration had a VLESS, VMess, Trojan, Shadowsocks, SOCKS or HTTP outbound. This version refuses the format in which XRAYUI saved their servers. Servers from subscriptions and the **Auto-fallback pool** had the same problem, as did the configuration files saved with **download JSON**. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- With Xray-core 26.12.22 and an empty **Servers** list in the **DNS** section, Xray could not resolve domain names itself. With the **Domain strategy** `IPIfNonMatch` or `IPOnDemand`, routing rules by IP address were skipped, so a connection could take the wrong outbound.
 - An outbound written by hand or imported in the short format, with the server address directly in `settings`, opened with an empty server address. ([#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
-- A transport changed from Hysteria to XHTTP kept the congestion control `brutal`, although the XHTTP settings do not show it. Xray-core 26.12.22 does not start with this value.
+- Xray-core 26.12.22 did not start with some rarer settings either: a Hysteria bandwidth from 512 to 524 kbps, such as `0.5 mbps`, an XHTTP **Max POST size (bytes)** range that begins with 0, or the congestion control `brutal` left over from Hysteria on an XHTTP transport.
+- Xray-core 26.4.25 and later did not start when the **Reverse Proxy** section had an entry.
 
 ## [0.72.0] - 2026-12-17
 

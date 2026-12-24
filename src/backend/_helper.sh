@@ -754,16 +754,14 @@ core_supports_ss_plain_cipher() {
     return 0
 }
 
-core_reads_nested_outbounds() {
+core_before() {
     local v
     xrayui_core_probe
     v=$(xrayui_core_version)
-    [ -z "$v" ] && return 1
-    version_ge "$v" "26.12.22" && return 1
-    return 0
+    [ -n "$v" ] && ! version_ge "$v" "$1"
 }
 
-FLAT_OUTBOUND_JQ='
+CORE_FORMAT_JQ='
     def nested_outbound:
         IN(.protocol; "vless", "vmess", "trojan", "shadowsocks", "socks", "http")
         and ((.settings | type) == "object")
@@ -775,13 +773,36 @@ FLAT_OUTBOUND_JQ='
                 | del(.vnext, .servers) + ($server | del(.users)) + ($server.users[0] // {})
             )
         else . end;
+    def brutal_bandwidth:
+        (tostring | ascii_downcase | explode) as $chars
+        | ([$chars[] | select(. >= 97)][0]) as $unit
+        | ([[$chars[] | select(. < 97 and . != 32)] | implode | tonumber?][0] // 0) as $value
+        | if ($unit == 107 and $value >= 512 and $value < 524.288)
+            or ($unit == 109 and $value >= 0.5 and $value < 0.524288)
+          then "525 kbps" else . end;
+    def post_size:
+        (tostring | split("-") | map(tonumber? // -1)) as $bounds
+        | if ($bounds | length) < 2 or ($bounds | max) == 0 or ($bounds | min) > 0 then .
+          elif ($bounds | min) < 0 then 1000000
+          else ($bounds | max) end;
+    def core_transport:
+        (.streamSettings | .. | objects | (select(has("brutalUp")).brutalUp, select(has("brutalDown")).brutalDown)) |= brutal_bandwidth
+        | (.streamSettings | .. | objects | select(has("scMaxEachPostBytes")).scMaxEachPostBytes) |= post_size
+        | del(.streamSettings | objects | select(.network | IN("xhttp", "splithttp")) | .finalmask | objects | .quicParams | objects
+            | select((.congestion | strings | ascii_downcase) == "brutal").congestion);
+    def core_outbound: flat_outbound | core_transport;
+    def core_config:
+        .inbounds[]? |= core_transport
+        | .outbounds[]? |= core_outbound
+        | if (.dns | type) == "object" and ((.dns.servers // []) | length) == 0
+          then .dns.servers = [{address: "localhost", tag: "sys:localhost"}] else . end;
 '
 
 outbound_for_core() {
-    if core_reads_nested_outbounds; then
+    if core_before "26.12.22"; then
         printf '%s' "$1"
     else
-        printf '%s' "$1" | jq -c "$FLAT_OUTBOUND_JQ flat_outbound"
+        printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ core_outbound"
     fi
 }
 

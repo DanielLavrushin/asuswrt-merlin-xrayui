@@ -194,16 +194,17 @@ migrate_outbounds() {
     (
         . "$RS_STATE/config.$$.sh"
         backup_xray_config() { ev "backup"; }
-        migrate_nested_outbounds_config
+        migrate_config_for_core
         ev "migrate rc=$?"
-        migrate_nested_outbounds_config
+        migrate_config_for_core
         ev "migrate again rc=$?"
+        [ ! -f "$XRAY_CONFIG_FILE.reverse" ] || ev "reverse copy: $(jq -c .reverse "$XRAY_CONFIG_FILE.reverse")"
     )
 }
 
 test_dispatch() {
     load_xrayui_config() { XRAY_CONFIG_FILE="$RS_STATE/opt/etc/xray/second.json"; }
-    migrate_nested_outbounds_config() { ev "migrate ${XRAY_CONFIG_FILE##*/}"; }
+    migrate_config_for_core() { ev "migrate ${XRAY_CONFIG_FILE##*/}"; }
     test_xray_config() { ev "test ${XRAY_CONFIG_FILE##*/}"; }
     (
         set -- service_event testconfig

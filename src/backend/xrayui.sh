@@ -187,7 +187,7 @@ service_event)
         ;;
     testconfig)
         load_xrayui_config
-        migrate_nested_outbounds_config
+        migrate_config_for_core
         test_xray_config true
         ;;
     update)

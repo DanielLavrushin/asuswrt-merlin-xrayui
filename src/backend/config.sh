@@ -28,18 +28,33 @@ update_xrayui_config() {
     fi
 }
 
-migrate_nested_outbounds_config() {
+migrate_config_for_core() {
     [ -f "$XRAY_CONFIG_FILE" ] || return 0
-    core_reads_nested_outbounds && return 0
-    jq -e "$FLAT_OUTBOUND_JQ any(.outbounds[]?; nested_outbound)" "$XRAY_CONFIG_FILE" >/dev/null 2>&1 || return 0
+    local filter="."
+    core_before "26.12.22" || filter="core_config"
+    if [ -n "$(xrayui_core_version)" ] && ! core_before "26.4.25"; then
+        filter="$filter | del(.reverse)"
+    fi
+    [ "$filter" = "." ] && return 0
+    local reverse_copy=""
+    jq -e "$CORE_FORMAT_JQ ($filter) != ." "$XRAY_CONFIG_FILE" >/dev/null 2>&1 || return 0
 
-    log_info "Converting outbound settings to the format of the installed Xray-core..."
+    log_info "Converting the configuration to the format of the installed Xray-core..."
     backup_xray_config
-    if ! jq_update_file "$XRAY_CONFIG_FILE" "$FLAT_OUTBOUND_JQ .outbounds |= map(flat_outbound)"; then
-        log_error "Failed to convert the outbound settings. The configuration was left unchanged."
+    if [ "$filter" != "core_config" ] && jq -e '.reverse // empty' "$XRAY_CONFIG_FILE" >/dev/null 2>&1; then
+        if ! cp -f "$XRAY_CONFIG_FILE" "$XRAY_CONFIG_FILE.reverse"; then
+            rm -f "$XRAY_CONFIG_FILE.reverse"
+            log_error "Failed to save a copy of the Reverse Proxy settings. The configuration was left unchanged."
+            return 1
+        fi
+        reverse_copy="$XRAY_CONFIG_FILE.reverse"
+    fi
+    if ! jq_update_file "$XRAY_CONFIG_FILE" "$CORE_FORMAT_JQ $filter"; then
+        log_error "Failed to convert the configuration. It was left unchanged."
         return 1
     fi
-    log_ok "Outbound settings converted: Xray-core 26.12.22 and later do not start with vnext and servers."
+    [ -n "$reverse_copy" ] && log_warn "The installed Xray-core has no Reverse Proxy section any more. Its settings were removed; a copy is in $reverse_copy."
+    log_ok "Configuration converted. Settings that the installed Xray-core refuses were replaced or removed."
 }
 
 generate_xray_config() {

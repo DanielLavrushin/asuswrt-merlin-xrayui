@@ -57,7 +57,9 @@ const CORE_FEATURES = {
   ss2022DuplicateEmails: { until: '26.9.30' },
   xicmpServerDomain: { until: '26.9.30' },
   tlsUseSystemCA: { since: '26.10.21' },
-  xhttpBrutalCongestion: { until: '26.12.22' }
+  xhttpBrutalCongestion: { until: '26.12.22' },
+  emptyDnsServers: { until: '26.12.22' },
+  legacyReverse: { until: '26.4.25' }
 } as const satisfies Record<string, CoreFeatureRule>;
 
 export type CoreFeature = keyof typeof CORE_FEATURES;

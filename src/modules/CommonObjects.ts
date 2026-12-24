@@ -264,6 +264,7 @@ export class XrayLogObject {
 
 export class XrayDnsObject {
   static readonly strategyOptions = ['UseIP', 'UseIPv4', 'UseIPv6'];
+  static readonly routerServer = { address: 'localhost', tag: 'sys:localhost' };
   public tag? = 'dnsQuery';
   public hosts?: Record<string, string | string[]> | undefined = {};
   public servers: (string | XrayDnsServerObject)[] | undefined = [];
@@ -309,6 +310,7 @@ export class XrayDnsServerObject {
   public expectIPs?: string[] = [];
   public skipFallback?: boolean;
   public clientIP?: string;
+  public tag?: string;
 
   public normalize?(): this | undefined {
     this.domains = this.domains?.length == 0 ? undefined : this.domains;

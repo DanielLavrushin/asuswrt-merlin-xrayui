@@ -82,7 +82,7 @@ import {
 } from './TransportObjects';
 import { XrayProtocol } from './Options';
 import * as DnsLeakProtection from './DnsLeakProtection';
-import { getCoreVersion } from './CoreVersion';
+import { coreSupports, getCoreVersion } from './CoreVersion';
 
 // Protocol → settings class mappings for deserialization
 const inboundSettingsMap: Record<string, new () => any> = {
@@ -577,6 +577,7 @@ export class Engine {
 
     if (config.dns) {
       config.dns.normalize();
+      if (!config.dns.servers && !coreSupports('emptyDnsServers')) config.dns.servers = [{ ...XrayDnsObject.routerServer }];
     }
 
     if (config.routing) {
@@ -867,7 +868,8 @@ export class Engine {
 
     if (config.dns) {
       config.dns = plainToInstance(XrayDnsObject, config.dns);
-      const dnsServers = config.dns?.servers;
+      config.dns.servers = config.dns.servers?.filter((server) => typeof server === 'string' || server.tag !== XrayDnsObject.routerServer.tag);
+      const dnsServers = config.dns.servers;
       if (dnsServers) {
         const rulesMap = new Map<number, XrayRoutingRuleObject>();
         [...(config.routing?.rules ?? []), ...(config.routing?.disabled_rules ?? [])].forEach((rule) => {

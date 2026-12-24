@@ -14,7 +14,7 @@ start() {
     watchdog_mark_desired
 
     migrate_tun_inbounds_config
-    migrate_nested_outbounds_config
+    migrate_config_for_core
 
     cleanup_stale_asdfiles
 

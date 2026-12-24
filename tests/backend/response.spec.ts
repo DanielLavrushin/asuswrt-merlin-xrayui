@@ -231,6 +231,43 @@ const FLAT_OUTBOUNDS = [
   { ...NESTED_OUTBOUNDS[7], settings: { ...NODE, password: 'secret' } },
   ...NESTED_OUTBOUNDS.slice(8)
 ];
+const xhttpStream = (scMaxEachPostBytes: unknown, download?: unknown) => ({
+  network: 'xhttp',
+  xhttpSettings: { path: '/x', extra: { scMaxEachPostBytes, downloadSettings: { address: 'down.example', xhttpSettings: { extra: { scMaxEachPostBytes: download } } } } }
+});
+const hysteria = (brutalUp: string, brutalDown: string) => ({ protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: { network: 'hysteria', finalmask: { quicParams: { congestion: 'brutal', brutalUp, brutalDown } } } });
+const REVERSE = { reverse: { bridges: [], portals: [{ tag: 'portal', domain: 'reverse.example' }] } };
+const REFUSED_CONFIG = {
+  inbounds: [
+    { tag: 'xhttp-in', protocol: 'vless', settings: { clients: [{ id: NODE_ID, reverse: { tag: 'r' } }] }, streamSettings: xhttpStream('0-500000', '0-0') },
+    { tag: 'hy-in', ...hysteria('512kbps', '525 kbps') }
+  ],
+  outbounds: [
+    { tag: 'xhttp', protocol: 'vless', settings: { ...NODE, id: NODE_ID, reverse: { tag: 'r' } }, streamSettings: xhttpStream('1000-2000', -5) },
+    { tag: 'half', ...hysteria('0.5 mbps', '100 mbps') },
+    { tag: 'always refused', ...hysteria('100 kbps', '512') },
+    { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } }
+  ],
+  dns: { tag: 'dnsQuery', hosts: { 'nas.example': '192.168.50.5' } }
+};
+const ACCEPTED_CONFIG = {
+  inbounds: [
+    { ...REFUSED_CONFIG.inbounds[0], streamSettings: xhttpStream(500000, '0-0') },
+    { tag: 'hy-in', ...hysteria('525 kbps', '525 kbps') }
+  ],
+  outbounds: [
+    { ...REFUSED_CONFIG.outbounds[0], streamSettings: xhttpStream('1000-2000', 1000000) },
+    { tag: 'half', ...hysteria('525 kbps', '100 mbps') },
+    REFUSED_CONFIG.outbounds[2],
+    { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } }
+  ],
+  dns: { ...REFUSED_CONFIG.dns, servers: [{ address: 'localhost', tag: 'sys:localhost' }] }
+};
+const refusedConfig = (env: Record<string, string>, config: object = { ...REFUSED_CONFIG, ...REVERSE }): Scenario => ({
+  steps: ['migrate_outbounds'],
+  env,
+  files: { 'opt/etc/xray/config.json': JSON.stringify(config) }
+});
 const NESTED_CONFIG = JSON.stringify({ log: { loglevel: 'warning' }, inbounds: [], outbounds: NESTED_OUTBOUNDS, routing: { rules: [] } });
 
 type Bin = 'host' | 'nobase64' | 'bare';
@@ -445,10 +482,11 @@ const scenarios: Record<string, Scenario> = {
     files: {
       'opt/etc/xray/config.json': JSON.stringify({
         inbounds: [],
-        outbounds: ['links', 'json'].map((tag) => ({ tag, protocol: 'vless', surl: `https://sub.example/${tag}`, settings: { ...NODE, id: 'old' } }))
+        outbounds: ['links', 'json', 'slow'].map((tag) => ({ tag, protocol: 'vless', surl: `https://sub.example/${tag}`, settings: { ...NODE, id: 'old' } }))
       }),
       'sub/links': NODE_LINKS.join('\n') + '\n',
-      'sub/json': JSON.stringify({ outbounds: [{ ...NESTED_OUTBOUNDS[0], tag: 'json' }] })
+      'sub/json': JSON.stringify({ outbounds: [{ ...NESTED_OUTBOUNDS[0], tag: 'json' }] }),
+      'sub/slow': JSON.stringify({ outbounds: [{ ...REFUSED_CONFIG.outbounds[1], tag: 'slow' }] })
     }
   },
   'nested config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
@@ -462,6 +500,12 @@ const scenarios: Record<string, Scenario> = {
     links: { 'opt/etc/xray/config.json': 'store/real.json' }
   },
   'test button with a second profile': { steps: ['test_dispatch'] },
+  'refused settings on 26.12.22': refusedConfig(FLAT_CORE),
+  'refused settings on a core that does not run': refusedConfig({ RS_XRAY_MISSING: '1' }),
+  'refused settings on 26.11.9': refusedConfig({ RS_XRAY_VERSION: '26.11.9' }),
+  'refused settings on 26.4.25': refusedConfig({ RS_XRAY_VERSION: '26.4.25' }),
+  'refused settings on 26.4.17': refusedConfig({ RS_XRAY_VERSION: '26.4.17' }),
+  'accepted settings on 26.12.22': refusedConfig(FLAT_CORE, ACCEPTED_CONFIG),
   'broken config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': '{"outbounds": [' } },
   'config update that emits two documents': { steps: ['update_file'], env: { RS_FILTER: '., .' }, files: { 'opt/etc/xray/config.json': CONFIG } },
   'config update through a symlink': {
@@ -1135,9 +1179,23 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     it('writes subscription servers in the flat form', async () => {
       const r = await get('subscriptions on a core without vnext');
       expect(r.events).toContain('process_subscriptions rc=0');
-      const [links, json] = saved(r).outbounds;
+      const [links, json, slow] = saved(r).outbounds;
       expect(links.settings).toEqual({ ...NODE, ...user });
       expect(json.settings).toEqual(FLAT_OUTBOUNDS[0].settings);
+      expect(slow.streamSettings).toEqual(ACCEPTED_CONFIG.outbounds[1].streamSettings);
+    });
+
+    it.each([
+      ['refused settings on 26.12.22', ACCEPTED_CONFIG],
+      ['refused settings on a core that does not run', { ...ACCEPTED_CONFIG, ...REVERSE }],
+      ['refused settings on 26.11.9', REFUSED_CONFIG],
+      ['refused settings on 26.4.25', REFUSED_CONFIG]
+    ])('replaces what the installed core refuses, once: %s', async (name, expected) => {
+      const r = await get(name);
+      expect(saved(r)).toEqual(expected);
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.filter((e) => e.startsWith('reverse copy'))).toEqual('reverse' in expected ? [] : [`reverse copy: ${JSON.stringify(REVERSE.reverse)}`]);
     });
 
     it.each(['nested config on a core without vnext', 'nested config on a core that does not run', 'nested config behind a symlink'])('converts the configuration once and keeps the rest of it: %s', async (name) => {
@@ -1155,6 +1213,8 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
 
     it.each([
       ['nested config on a core that reads vnext', NESTED_CONFIG],
+      ['refused settings on 26.4.17', JSON.stringify({ ...REFUSED_CONFIG, ...REVERSE })],
+      ['accepted settings on 26.12.22', JSON.stringify(ACCEPTED_CONFIG)],
       ['broken config on a core without vnext', '{"outbounds": [']
     ])('leaves the file alone: %s', async (name, content) => {
       const r = await get(name);

@@ -105,7 +105,7 @@
             <hint v-html="$t('com.SockOpt.hint_he_delay')"></hint>
           </th>
           <td>
-            <input type="number" min="0" class="input_6_table" v-model.number="tryDelayMs" />
+            <input type="number" min="0" :max="happyEyeballsMax" class="input_6_table" v-model.number="tryDelayMs" />
             <span class="hint-color">default: 0 = off</span>
           </td>
         </tr>
@@ -125,7 +125,7 @@
             <hint v-html="$t('com.SockOpt.hint_he_interleave')"></hint>
           </th>
           <td>
-            <input type="number" min="0" class="input_6_table" v-model.number="happyEyeballs.interleave" />
+            <input type="number" min="0" :max="happyEyeballsMax" class="input_6_table" v-model.number="happyEyeballs.interleave" />
             <span class="hint-color">default: 1</span>
           </td>
         </tr>
@@ -135,7 +135,7 @@
             <hint v-html="$t('com.SockOpt.hint_he_concurrent')"></hint>
           </th>
           <td>
-            <input type="number" min="1" class="input_6_table" v-model.number="happyEyeballs.maxConcurrentTry" />
+            <input type="number" min="1" :max="happyEyeballsMax" class="input_6_table" v-model.number="happyEyeballs.maxConcurrentTry" />
             <span class="hint-color">default: 4</span>
           </td>
         </tr>
@@ -158,7 +158,7 @@
 
 <script lang="ts">
   import { computed, defineComponent, ref, watch } from 'vue';
-  import { XraySockoptObject, XrayStreamSettingsObject } from '@/modules/CommonObjects';
+  import { XrayHappyEyeballsObject, XraySockoptObject, XrayStreamSettingsObject } from '@/modules/CommonObjects';
   import { coreSupports } from '@/modules/CoreVersion';
   import Hint from '@main/Hint.vue';
   import xrayConfig from '@modules/XrayConfig';
@@ -206,6 +206,7 @@
         sockopt,
         supportsHappyEyeballs,
         happyEyeballs,
+        happyEyeballsMax: XrayHappyEyeballsObject.max,
         tryDelayMs,
         keepAliveMin,
         keepAliveMax: XraySockoptObject.keepAliveMax,

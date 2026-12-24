@@ -90,6 +90,10 @@ describe('Sockopt.vue', () => {
     await row(wrapper, 'com.SockOpt.label_he_concurrent').find('input').setValue('3');
     expect(transport.sockopt!.happyEyeballs).toEqual({ tryDelayMs: 250, prioritizeIPv6: true, interleave: 2, maxConcurrentTry: 3 });
 
+    for (const label of ['delay', 'interleave', 'concurrent']) {
+      expect(row(wrapper, `com.SockOpt.label_he_${label}`).find('input').attributes('max')).toBe('4294967295');
+    }
+
     await row(wrapper, 'com.SockOpt.label_he_delay').find('input').setValue('');
     expect(row(wrapper, 'com.SockOpt.label_he_interleave')).toBeUndefined();
     expect(transport.sockopt!.normalize()).toBeUndefined();

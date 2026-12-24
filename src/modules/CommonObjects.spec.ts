@@ -510,6 +510,13 @@ describe('CommonObjects', () => {
       expect(happyEyeballs(custom)).toEqual(custom);
     });
 
+    it('caps happyEyeballs values that Xray cannot read', () => {
+      const max = 4294967295;
+      const largest = { tryDelayMs: max, interleave: max, maxConcurrentTry: max };
+      expect(happyEyeballs(largest)).toEqual(largest);
+      expect(happyEyeballs({ tryDelayMs: 1e21, interleave: max + 1, maxConcurrentTry: max + 1 })).toEqual(largest);
+    });
+
     it.each([undefined, 0, '', -5])('drops happyEyeballs without a delay (%p)', (tryDelayMs) => {
       expect(happyEyeballs({ tryDelayMs, prioritizeIPv6: true, interleave: 2 })).toBeUndefined();
     });

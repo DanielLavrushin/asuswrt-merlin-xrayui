@@ -840,6 +840,9 @@ export class XrayPeerObject {
 }
 
 export class XrayHappyEyeballsObject {
+  // Xray reads interleave and maxConcurrentTry as uint32; a larger value fails the whole config.
+  static readonly max = 4294967295;
+
   public tryDelayMs?: number;
   public prioritizeIPv6?: boolean;
   public interleave?: number;
@@ -847,7 +850,7 @@ export class XrayHappyEyeballsObject {
 
   static normalize(source?: XrayHappyEyeballsObject): XrayHappyEyeballsObject | undefined {
     const custom = (value: unknown, coreDefault: number) => {
-      const whole = value === '' || value === null ? NaN : Math.trunc(Number(value));
+      const whole = value === '' || value === null ? NaN : Math.min(Math.trunc(Number(value)), XrayHappyEyeballsObject.max);
       return whole >= 0 && whole !== coreDefault ? whole : undefined;
     };
     const tryDelayMs = custom(source?.tryDelayMs, 0);

@@ -129,6 +129,15 @@
         </tr>
         <tr>
           <th>
+            {{ $t('com.RulesModal.label_rule_tag') }}
+            <hint v-html="$t('com.RulesModal.hint_rule_tag')"></hint>
+          </th>
+          <td>
+            <input v-model.trim="ruleTag" type="text" class="input_25_table" />
+          </td>
+        </tr>
+        <tr>
+          <th>
             {{ $t('com.RulesModal.label_target_type') }}
             <hint v-html="$t('com.RulesModal.hint_target_type')"></hint>
           </th>
@@ -346,6 +355,7 @@
       const ips = ref<string>('');
       const domains = ref<string>('');
       const source = ref<string>('');
+      const ruleTag = ref<string>('');
 
       const outbounds = ref<string[]>([]);
       const inbounds = ref<string[]>([]);
@@ -489,6 +499,7 @@
         domains.value = '';
         ips.value = '';
         source.value = '';
+        ruleTag.value = '';
         currentRule.value.inboundTag = [];
         currentRule.value.protocol = [];
         currentRule.value.user = [];
@@ -501,6 +512,7 @@
         domains.value = rule.domain ? rule.domain.join('\n') : '';
         ips.value = rule.ip ? rule.ip.join('\n') : '';
         source.value = rule.source ? rule.source.join('\n') : '';
+        ruleTag.value = rule.ruleTag ?? '';
         targetType.value = rule.balancerTag ? 'balancer' : 'outbound';
         modalAdd.value?.show(() => {});
       };
@@ -540,6 +552,12 @@
           alert(t('com.RulesModal.alert_ext_xrayui_in_ips', { entries: customListsInIps.join(', ') }));
           return;
         }
+
+        if (ruleTag.value && allRules.value.some((r) => r !== currentRule.value && r.ruleTag === ruleTag.value)) {
+          alert(t('com.RulesModal.alert_duplicate_rule_tag', { tag: ruleTag.value }));
+          return;
+        }
+        newRule.ruleTag = ruleTag.value || undefined;
 
         newRule.sourcePort = currentRule.value.sourcePort;
         newRule.port = currentRule.value.port;
@@ -770,6 +788,7 @@
         ips,
         domains,
         source,
+        ruleTag,
         outbounds,
         inbounds,
         users,

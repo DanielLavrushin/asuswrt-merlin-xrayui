@@ -73,6 +73,24 @@
               </modal>
             </td>
           </tr>
+          <tr v-if="sniffing.enabled && supportsIpsExcluded">
+            <th>
+              {{ $t('com.SniffingModal.label_ips_excluded') }}
+              <hint v-html="$t('com.SniffingModal.hint_ips_excluded')"></hint>
+            </th>
+            <td>
+              <a v-if="sniffing.ipsExcluded">{{ $t('labels.items', [sniffing.ipsExcluded.length]) }}</a>
+              <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_ips_exclude" />
+              <modal width="500" ref="modalIps" :title="$t('com.SniffingModal.modal_ips_title')">
+                <div class="formfontdesc">
+                  <p>{{ $t('com.SniffingModal.modal_ips_desc') }}</p>
+                  <div class="textarea-wrapper">
+                    <textarea v-model="ipsExcludedContent" class="input_100" rows="8"></textarea>
+                  </div>
+                </div>
+              </modal>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -83,9 +101,10 @@
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, watch } from 'vue';
+  import { computed, defineComponent, ref, watch } from 'vue';
   import Modal from '@main/Modal.vue';
   import { XraySniffingObject } from '@/modules/CommonObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import { XrayInboundObject } from '@/modules/InboundObjects';
   import { IProtocolType } from '@/modules/Interfaces';
   import Hint from '@main/Hint.vue';
@@ -105,6 +124,9 @@
       const destOptions = XraySniffingObject.destOverrideOptions;
       const domainsExludedContent = ref<string>('');
       const modalDomains = ref();
+      const supportsIpsExcluded = computed(() => coreSupports('sniffingIpsExcluded'));
+      const ipsExcludedContent = ref<string>('');
+      const modalIps = ref();
       const modal = ref();
       const show = (inbound: XrayInboundObject<IProtocolType>) => {
         inbound.sniffing = sniffing.value = inbound.sniffing ?? new XraySniffingObject();
@@ -116,6 +138,17 @@
 
         modalDomains.value.show(() => {
           sniffing.value.domainsExcluded = domainsExludedContent.value.split('\n').filter((x) => x.trim() !== '');
+        });
+      };
+
+      const manage_ips_exclude = () => {
+        ipsExcludedContent.value = sniffing.value.ipsExcluded?.join('\n') ?? '';
+
+        modalIps.value.show(() => {
+          sniffing.value.ipsExcluded = ipsExcludedContent.value
+            .split('\n')
+            .map((x) => x.trim())
+            .filter((x) => x !== '');
         });
       };
 
@@ -154,9 +187,13 @@
         sniffing,
         destOptions,
         domainsExludedContent,
+        supportsIpsExcluded,
+        ipsExcludedContent,
         modal,
         modalDomains,
+        modalIps,
         manage_domains_exclude,
+        manage_ips_exclude,
         show,
         save
       };

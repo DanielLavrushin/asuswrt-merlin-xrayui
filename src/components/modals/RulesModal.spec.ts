@@ -128,3 +128,42 @@ describe('RulesModal reassigning an inbound', () => {
     expect(system.inboundTag).toEqual(['socks-in', 'tproxy-in']);
   });
 });
+
+describe('RulesModal rule tag', () => {
+  let alertSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => alertSpy.mockRestore());
+
+  const rule = (idx: number, ruleTag?: string, enabled = true) => Object.assign(new XrayRoutingRuleObject(), { idx, ruleTag, enabled, outboundTag: 'proxy' });
+
+  const edit = (ruleTag: string, disabled: XrayRoutingRuleObject[] = []) => {
+    const wrapper = shallowMount(RulesModal, {
+      props: { rules: [rule(0, 'ads'), rule(1, 'video')], disabled_rules: disabled },
+      global: { stubs: { modal: ModalStub, hint: true, draggable: true, teleport: true }, mocks: { $t: (k: string) => k } }
+    });
+    const vm = wrapper.vm as unknown as { rules: XrayRoutingRuleObject[]; ruleTag: string; editRule: (r: XrayRoutingRuleObject) => void; saveRule: () => void };
+    vm.editRule(vm.rules[0]);
+    expect(vm.ruleTag).toBe('ads');
+    vm.ruleTag = ruleTag;
+    vm.saveRule();
+    return vm.rules.map((r) => r.ruleTag);
+  };
+
+  it('keeps, changes and removes the tag of a rule', () => {
+    expect(edit('ads')).toEqual(['ads', 'video']);
+    expect(edit('banners')).toEqual(['banners', 'video']);
+    expect(edit('')).toEqual([undefined, 'video']);
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('refuses a tag that another rule has, disabled rules included', () => {
+    expect(edit('video')).toEqual(['ads', 'video']);
+    expect(edit('games', [rule(2, 'games', false)])).toEqual(['ads', 'video']);
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+    expect(alertSpy).toHaveBeenCalledWith('com.RulesModal.alert_duplicate_rule_tag');
+  });
+});

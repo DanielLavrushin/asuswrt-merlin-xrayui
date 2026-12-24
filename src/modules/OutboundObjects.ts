@@ -74,6 +74,7 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
         this.settings = (this.settings as any).normalize();
       }
       if (coreSupports('flatOutbound')) flattenOutboundSettings(this);
+      else moveAccountFieldsToUser(this);
     }
 
     return isObjectEmpty(this) ? undefined : this;
@@ -89,7 +90,8 @@ const NESTED_OUTBOUND_KEYS: Record<string, 'vnext' | 'servers' | undefined> = {
   [XrayProtocol.HTTP]: 'servers'
 };
 const OUTBOUND_USER_FIELDS = ['id', 'encryption', 'flow', 'security', 'user', 'pass', 'email', 'level'];
-const OUTBOUND_SERVER_FIELDS = ['address', 'port', 'method', 'password', 'uot'];
+const OUTBOUND_SERVER_FIELDS = ['address', 'port', 'method', 'password', 'uot', 'uotVersion', 'ivCheck'];
+const OUTBOUND_ACCOUNT_FIELDS = ['testpre', 'testseed', 'experiments'];
 
 interface OutboundLike {
   protocol: string;
@@ -108,6 +110,17 @@ export function nestOutboundSettings(outbound: OutboundLike): void {
     ...omit(settings, 'vnext', 'servers', OUTBOUND_SERVER_FIELDS, OUTBOUND_USER_FIELDS),
     [key]: [usersInServer ? { ...server, ...user } : { ...server, users: isObjectEmpty(user) ? [] : [user] }]
   };
+}
+
+function moveAccountFieldsToUser(outbound: OutboundLike): void {
+  const settings = outbound.settings as Record<string, any> | undefined;
+  const user = settings?.vnext?.[0]?.users?.[0];
+  if (!settings || !user) return;
+
+  OUTBOUND_ACCOUNT_FIELDS.forEach((field) => {
+    user[field] ??= settings[field];
+    delete settings[field];
+  });
 }
 
 export function flattenOutboundSettings(outbound: OutboundLike): void {

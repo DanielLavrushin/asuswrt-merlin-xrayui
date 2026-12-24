@@ -11,7 +11,7 @@ const vlessUser = { id: ID, encryption: 'none', flow: 'xtls-rprx-vision', email:
 const vmessUser = { id: ID, security: 'auto', email: 'me' };
 const account = { user: 'name', pass: 'secret' };
 const trojan = { ...server, password: 'secret', email: 'me' };
-const shadowsocks = { ...server, method: 'aes-256-gcm', password: 'secret', email: 'me' };
+const shadowsocks = { ...server, method: 'aes-256-gcm', password: 'secret', email: 'me', uotVersion: 2, ivCheck: true };
 
 const cases: [string, object, object][] = [
   ['vless', { vnext: [{ ...server, users: [vlessUser] }] }, { ...server, ...vlessUser }],
@@ -80,6 +80,27 @@ describe('outbound settings on disk and in the forms (#485, #493)', () => {
     ['http', { ...server, headers: { 'X-Key': 'v' } }]
   ])('keeps settings of a %s outbound that have no field in the form', (protocol, flat) => {
     expect(save(load(protocol, flat))).toEqual(flat);
+  });
+
+  describe.each([
+    ['vless', vlessUser, { testpre: 2, testseed: [900, 500, 900, 256] }],
+    ['vmess', vmessUser, { experiments: 'NoTerminationSignal' }]
+  ])('fields of a %s user that the form does not show', (protocol, user, hidden) => {
+    const flat = { ...server, ...user, ...hidden };
+    const nested = { vnext: [{ ...server, users: [{ ...user, ...hidden }] }] };
+
+    it.each([
+      ['26.7.28', nested],
+      ['26.12.22', flat]
+    ])('are saved where core %s reads them, also after the client table replaced the user', (core, expected) => {
+      setCoreVersion(core);
+      const config = load(protocol, flat);
+      expect(save(config)).toEqual(expected);
+
+      (config.outbounds[0].settings as unknown as { vnext: { users: object[] }[] }).vnext[0].users = [{ ...user }];
+      expect(save(config)).toEqual(expected);
+      expect(save(load(protocol, nested))).toEqual(expected);
+    });
   });
 
   it('never leaves vnext or servers behind', () => {

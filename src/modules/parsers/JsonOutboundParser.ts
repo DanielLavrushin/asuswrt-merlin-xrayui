@@ -4,6 +4,7 @@ import { migrateSplitHttpToXhttp, XrayStreamGrpcSettingsObject, XrayStreamHttpSe
 import { migrateRawToTcp } from '../CommonObjects';
 import { XrayProtocol } from '../Options';
 import {
+  nestOutboundSettings,
   XrayDnsOutboundObject,
   XrayHttpOutboundObject,
   XrayLoopbackOutboundObject,
@@ -18,6 +19,7 @@ import {
 
 const parseJsonOutbound = (source: XrayOutboundObject<IProtocolType>): XrayOutboundObject<IProtocolType> | null => {
   let outbound: XrayOutboundObject<IProtocolType> | null = null;
+  nestOutboundSettings(source);
 
   switch (source.protocol) {
     case XrayProtocol.VMESS:

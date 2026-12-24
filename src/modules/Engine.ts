@@ -10,6 +10,7 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { gzip } from 'pako';
 import { xrayConfig, XrayObject } from './XrayConfig';
 import {
+  nestOutboundSettings,
   XrayBlackholeOutboundObject,
   XrayLoopbackOutboundObject,
   XrayDnsOutboundObject,
@@ -812,6 +813,7 @@ export class Engine {
       if (JSON.stringify(proxy.settings ?? null) !== loaded.settings || poolStreamKey(proxy.streamSettings) !== loaded.stream) return;
 
       const sockopt = proxy.streamSettings?.sockopt;
+      nestOutboundSettings(current);
       const rotated = deserializeProxy(current, outboundSettingsMap, XrayOutboundObject);
       proxy.settings = rotated.settings;
       proxy.streamSettings = transformStreamSettings(rotated.streamSettings, true);
@@ -839,6 +841,7 @@ export class Engine {
     });
 
     config.outbounds.forEach((proxy, index) => {
+      nestOutboundSettings(proxy);
       proxy = deserializeProxy(proxy, outboundSettingsMap, XrayOutboundObject);
       proxy.streamSettings = transformStreamSettings(proxy.streamSettings, true);
       config.outbounds[index] = proxy;

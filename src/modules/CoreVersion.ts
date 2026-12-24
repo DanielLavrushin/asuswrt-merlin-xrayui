@@ -33,6 +33,7 @@ const CORE_FEATURES = {
   pinnedPeerCertSha256: { since: '26.3.27' },
   verifyPeerCertByName: { since: '26.3.27' },
   tlsPingCertHash: { since: '26.2.4' },
+  flatOutbound: { since: '26.9.9' },
   tunInbound: { since: '26.1.13' },
   tunGateway: { since: '26.4.13' },
   tunAutoRoute: { since: '26.6.27' },
@@ -55,7 +56,8 @@ const CORE_FEATURES = {
   wgDomainStrategy: { until: '26.9.30' },
   ss2022DuplicateEmails: { until: '26.9.30' },
   xicmpServerDomain: { until: '26.9.30' },
-  tlsUseSystemCA: { since: '26.10.21' }
+  tlsUseSystemCA: { since: '26.10.21' },
+  xhttpBrutalCongestion: { until: '26.12.22' }
 } as const satisfies Record<string, CoreFeatureRule>;
 
 export type CoreFeature = keyof typeof CORE_FEATURES;

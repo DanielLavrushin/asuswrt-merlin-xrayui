@@ -40,6 +40,14 @@ describe('Engine.keepRotatedOutbounds', () => {
     expect(proxy.subPool.active).toBe(B);
   });
 
+  it('adopts a switch that the router wrote in the flat form', async () => {
+    const config = await loadPage();
+    get.mockResolvedValueOnce({ data: configWith({ ...outbound('', '', B), settings: { address: '2.2.2.2', port: 443, id: 'b', encryption: 'none' } }) });
+    await engine.keepRotatedOutbounds(config);
+
+    expect(JSON.parse(JSON.stringify(config.outbounds[0].settings))).toEqual({ vnext: [{ address: '2.2.2.2', port: 443, users: [{ id: 'b', encryption: 'none' }] }] });
+  });
+
   it('keeps a top-level edit such as mux', async () => {
     const config = await loadPage();
     (config.outbounds[0] as any).mux = { enabled: true, concurrency: 8 };

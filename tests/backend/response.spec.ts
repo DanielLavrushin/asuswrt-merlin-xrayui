@@ -197,6 +197,42 @@ const POOL_SWITCH = {
   'share/xray_subscriptions.json': JSON.stringify({ vless: [POOL_A, POOL_B] })
 };
 
+const FLAT_CORE = { RS_XRAY_VERSION: '26.12.22' };
+const NODE = { address: 'node.example', port: 443 };
+const NODE_ID = '11111111-2222-3333-4444-555555555555';
+const NODE_LINKS = [
+  `vless://${NODE_ID}@node.example:443?type=tcp&security=tls&flow=xtls-rprx-vision#A`,
+  vmessLink(vmessNode('node.example', 'ws', 'B')),
+  'trojan://secret@node.example:443#C',
+  `ss://${Buffer.from('aes-256-gcm:secret').toString('base64')}@node.example:443#D`
+];
+const NESTED_OUTBOUNDS = [
+  { tag: 'vless', protocol: 'vless', settings: { vnext: [{ ...NODE, users: [{ id: NODE_ID, encryption: 'none' }] }], reverse: { tag: 'r' } }, surl: 'https://sub.example/a', streamSettings: { network: 'tcp' } },
+  { tag: 'vmess', protocol: 'vmess', settings: { vnext: [{ ...NODE, users: [{ id: NODE_ID, security: 'auto' }] }] } },
+  { tag: 'trojan', protocol: 'trojan', settings: { servers: [{ ...NODE, password: 'secret' }] }, subPool: { enabled: true, active: 'x' } },
+  { tag: 'ss', protocol: 'shadowsocks', settings: { servers: [{ ...NODE, method: 'aes-256-gcm', password: 'secret' }] } },
+  { tag: 'socks', protocol: 'socks', settings: { servers: [{ ...NODE, users: [{ user: 'u', pass: 'p' }] }] } },
+  { tag: 'http', protocol: 'http', settings: { servers: [NODE] } },
+  { tag: 'opened by an older XRAYUI', protocol: 'vless', settings: { vnext: [{ users: [] }], ...NODE, id: NODE_ID } },
+  { tag: 'empty list', protocol: 'trojan', settings: { servers: [], ...NODE, password: 'secret' } },
+  { tag: 'flat', protocol: 'vless', settings: { ...NODE, id: NODE_ID } },
+  { tag: 'direct', protocol: 'freedom', settings: { domainStrategy: 'UseIP' } },
+  { tag: 'dns', protocol: 'dns' },
+  { tag: 'wg', protocol: 'wireguard', settings: { address: ['10.0.0.2/32'], peers: [] } }
+];
+const FLAT_OUTBOUNDS = [
+  { ...NESTED_OUTBOUNDS[0], settings: { ...NODE, id: NODE_ID, encryption: 'none', reverse: { tag: 'r' } } },
+  { ...NESTED_OUTBOUNDS[1], settings: { ...NODE, id: NODE_ID, security: 'auto' } },
+  { ...NESTED_OUTBOUNDS[2], settings: { ...NODE, password: 'secret' } },
+  { ...NESTED_OUTBOUNDS[3], settings: { ...NODE, method: 'aes-256-gcm', password: 'secret' } },
+  { ...NESTED_OUTBOUNDS[4], settings: { ...NODE, user: 'u', pass: 'p' } },
+  { ...NESTED_OUTBOUNDS[5], settings: NODE },
+  { ...NESTED_OUTBOUNDS[6], settings: { ...NODE, id: NODE_ID } },
+  { ...NESTED_OUTBOUNDS[7], settings: { ...NODE, password: 'secret' } },
+  ...NESTED_OUTBOUNDS.slice(8)
+];
+const NESTED_CONFIG = JSON.stringify({ log: { loglevel: 'warning' }, inbounds: [], outbounds: NESTED_OUTBOUNDS, routing: { rules: [] } });
+
 type Bin = 'host' | 'nobase64' | 'bare';
 
 interface Scenario {
@@ -401,6 +437,32 @@ const scenarios: Record<string, Scenario> = {
       'sub/vmess': VMESS_POOL.join('\n') + '\n'
     }
   },
+  'node links on a core that reads vnext': { steps: ['parse_settings'], env: { RS_XRAY_VERSION: '26.11.9' }, files: { pool: NODE_LINKS.join('\n') + '\n' } },
+  'node links on a core without vnext': { steps: ['parse_settings'], env: FLAT_CORE, files: { pool: NODE_LINKS.join('\n') + '\n' } },
+  'subscriptions on a core without vnext': {
+    steps: ['subs'],
+    env: FLAT_CORE,
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({
+        inbounds: [],
+        outbounds: ['links', 'json'].map((tag) => ({ tag, protocol: 'vless', surl: `https://sub.example/${tag}`, settings: { ...NODE, id: 'old' } }))
+      }),
+      'sub/links': NODE_LINKS.join('\n') + '\n',
+      'sub/json': JSON.stringify({ outbounds: [{ ...NESTED_OUTBOUNDS[0], tag: 'json' }] })
+    }
+  },
+  'nested config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config on a core that does not run': { steps: ['migrate_outbounds'], env: { RS_XRAY_MISSING: '1' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config on a core that reads vnext': { steps: ['migrate_outbounds'], env: { RS_XRAY_VERSION: '26.11.9' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config behind a symlink': {
+    steps: ['migrate_outbounds'],
+    env: FLAT_CORE,
+    files: { 'store/real.json': NESTED_CONFIG },
+    dirs: ['opt/etc/xray'],
+    links: { 'opt/etc/xray/config.json': 'store/real.json' }
+  },
+  'test button with a second profile': { steps: ['test_dispatch'] },
+  'broken config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': '{"outbounds": [' } },
   'config update that emits two documents': { steps: ['update_file'], env: { RS_FILTER: '., .' }, files: { 'opt/etc/xray/config.json': CONFIG } },
   'config update through a symlink': {
     steps: ['update_file'],
@@ -1052,6 +1114,53 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     expect(wrapped.settings).toEqual({ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` });
     expect(other.settings).toEqual({ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' });
     expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });
+  });
+
+  describe('cores that refuse vnext and servers (#485, #493)', () => {
+    const user = { id: NODE_ID, encryption: 'none', flow: 'xtls-rprx-vision' };
+    const saved = (r: Result) => JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}');
+
+    it('reads links into the form of the installed core', async () => {
+      const [nested, flat] = await Promise.all(['node links on a core that reads vnext', 'node links on a core without vnext'].map(async (name) => (await get(name)).events.map((e) => JSON.parse(e))));
+      expect(nested[0]).toEqual({ vnext: [{ ...NODE, users: [user] }] });
+      expect(flat[0]).toEqual({ ...NODE, ...user });
+      expect(nested[1].vnext[0]).toMatchObject(NODE);
+      expect(flat[1]).toEqual({ ...NODE, ...nested[1].vnext[0].users[0] });
+      expect(flat[2]).toEqual(nested[2].servers[0]);
+      expect(flat[2]).toMatchObject({ ...NODE, password: 'secret' });
+      expect(flat[3]).toEqual(nested[3].servers[0]);
+      expect(flat[3]).toMatchObject({ ...NODE, method: 'aes-256-gcm', password: 'secret' });
+    });
+
+    it('writes subscription servers in the flat form', async () => {
+      const r = await get('subscriptions on a core without vnext');
+      expect(r.events).toContain('process_subscriptions rc=0');
+      const [links, json] = saved(r).outbounds;
+      expect(links.settings).toEqual({ ...NODE, ...user });
+      expect(json.settings).toEqual(FLAT_OUTBOUNDS[0].settings);
+    });
+
+    it.each(['nested config on a core without vnext', 'nested config on a core that does not run', 'nested config behind a symlink'])('converts the configuration once and keeps the rest of it: %s', async (name) => {
+      const r = await get(name);
+      expect(saved(r)).toEqual({ ...JSON.parse(NESTED_CONFIG), outbounds: FLAT_OUTBOUNDS });
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate rc=0');
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.some((e) => e.startsWith('ERROR'))).toBe(false);
+    });
+
+    it('converts the active profile before the test button tests it', async () => {
+      expect((await get('test button with a second profile')).events).toEqual(['migrate second.json', 'test second.json']);
+    });
+
+    it.each([
+      ['nested config on a core that reads vnext', NESTED_CONFIG],
+      ['broken config on a core without vnext', '{"outbounds": [']
+    ])('leaves the file alone: %s', async (name, content) => {
+      const r = await get(name);
+      expect(r.read('opt/etc/xray/config.json')).toBe(content);
+      expect(r.events).toEqual(['migrate rc=0', 'migrate again rc=0']);
+    });
   });
 
   describe('jq_update_file', () => {

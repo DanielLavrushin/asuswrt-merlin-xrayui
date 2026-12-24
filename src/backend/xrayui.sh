@@ -186,6 +186,8 @@ service_event)
         remove_loading_progress
         ;;
     testconfig)
+        load_xrayui_config
+        migrate_nested_outbounds_config
         test_xray_config true
         ;;
     update)

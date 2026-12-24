@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import engine from './Engine';
 import { buildClientConfig, SharedClient, SharedInbound, xicmpLacksAddress } from './ClientConfig';
+import { setCoreVersion } from './CoreVersion';
 import { XrayObject } from './XrayConfig';
 
 const ADDRESS = 'home.example.com';
@@ -47,7 +48,7 @@ describe('buildClientConfig', () => {
     expect(outbound).toEqual({
       tag: 'proxy',
       protocol: 'vless',
-      settings: { vnext: [{ address: ADDRESS, port: 443, users: [{ id: ID, encryption: 'none', flow: 'xtls-rprx-vision' }] }] },
+      settings: { address: ADDRESS, port: 443, id: ID, encryption: 'none', flow: 'xtls-rprx-vision' },
       streamSettings: {
         security: 'reality',
         realitySettings: { serverName: 'www.example.com', publicKey: 'PUBLIC_KEY', shortId: 'a1b2', fingerprint: 'firefox' }
@@ -71,7 +72,7 @@ describe('buildClientConfig', () => {
       { id: ID }
     );
 
-    expect(outbound.settings.vnext[0].users).toEqual([{ id: ID }]);
+    expect(outbound.settings).toEqual({ address: ADDRESS, port: 443, id: ID });
     expect(outbound.streamSettings).toMatchObject({ network, ...transport });
     expect(outbound.streamSettings.tlsSettings).toEqual({ serverName: 'proxy.example.com', alpn: ['http/1.1'], fingerprint: 'firefox' });
     expect(JSON.stringify(config)).not.toMatch(/cert|ECH_SERVER_KEYS/);
@@ -90,7 +91,7 @@ describe('buildClientConfig', () => {
   it('leaves out the flow of a client added in the page without one', () => {
     const { outbound } = build({ protocol: 'vless', settings: { clients: [] }, streamSettings: { network: 'tcp', security: 'reality', realitySettings: reality } }, { id: ID, flow: 'none' });
 
-    expect(outbound.settings.vnext[0].users).toEqual([{ id: ID, encryption: 'none' }]);
+    expect(outbound.settings).toEqual({ address: ADDRESS, port: 443, id: ID, encryption: 'none' });
   });
 
   it('keeps the mKCP masks that must match on both sides', () => {
@@ -107,6 +108,14 @@ describe('buildClientConfig', () => {
     expect(outbound.streamSettings.finalmask).toEqual({ udp: [{ type: 'xicmp', settings: { dgram: true } }] });
   });
 
+  it('writes the flat form whatever core the router runs', () => {
+    setCoreVersion('26.7.28');
+    const { outbound } = build({ protocol: 'vless', settings: { clients: [] } }, { id: ID });
+    setCoreVersion('0.0.0');
+
+    expect(outbound.settings).toEqual({ address: ADDRESS, port: 443, id: ID, encryption: 'none' });
+  });
+
   it('needs an IP address for xicmp, and only for xicmp', () => {
     const inbound = (type: string) => hydrate({ protocol: 'hysteria', port: 443, settings: {}, streamSettings: { network: 'hysteria', finalmask: { udp: [{ type, settings: {} }] } } });
 
@@ -119,7 +128,7 @@ describe('buildClientConfig', () => {
     const method = '2022-blake3-aes-256-gcm';
     const { outbound } = build({ protocol: 'shadowsocks', settings: { method, password: 'SERVER+/=', clients: [{ password: 'CLIENT@=' }] } }, { password: 'CLIENT@=' });
 
-    expect(outbound.settings.servers).toEqual([expect.objectContaining({ address: ADDRESS, port: 443, method, password: 'SERVER+/=:CLIENT@=' })]);
+    expect(outbound.settings).toMatchObject({ address: ADDRESS, port: 443, method, password: 'SERVER+/=:CLIENT@=' });
   });
 
   it('moves the Hysteria password to the transport and leaves out the server bandwidth', () => {

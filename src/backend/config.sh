@@ -28,6 +28,20 @@ update_xrayui_config() {
     fi
 }
 
+migrate_nested_outbounds_config() {
+    [ -f "$XRAY_CONFIG_FILE" ] || return 0
+    core_reads_nested_outbounds && return 0
+    jq -e "$FLAT_OUTBOUND_JQ any(.outbounds[]?; nested_outbound)" "$XRAY_CONFIG_FILE" >/dev/null 2>&1 || return 0
+
+    log_info "Converting outbound settings to the format of the installed Xray-core..."
+    backup_xray_config
+    if ! jq_update_file "$XRAY_CONFIG_FILE" "$FLAT_OUTBOUND_JQ .outbounds |= map(flat_outbound)"; then
+        log_error "Failed to convert the outbound settings. The configuration was left unchanged."
+        return 1
+    fi
+    log_ok "Outbound settings converted: Xray-core 26.12.22 and later do not start with vnext and servers."
+}
+
 generate_xray_config() {
     # Validate base configuration
     if [ ! -f "$XRAY_CONFIG_FILE" ]; then

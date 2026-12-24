@@ -647,6 +647,22 @@ describe('CommonObjects', () => {
     });
   });
 
+  describe('brutal congestion left over from a Hysteria transport', () => {
+    afterEach(() => setCoreVersion('0.0.0'));
+
+    it.each([
+      ['26.12.22', 'xhttp', 'brutal', undefined],
+      ['26.12.22', 'xhttp', 'force-brutal', 'force-brutal'],
+      ['26.12.22', 'hysteria', 'brutal', 'brutal'],
+      ['26.11.9', 'xhttp', 'brutal', 'brutal']
+    ])('core %s, %s with %s', (core, network, congestion, expected) => {
+      setCoreVersion(core);
+      const stream = plainToInstance(XrayStreamSettingsObject, { network, finalmask: { quicParams: { congestion, brutalUp: '100 mbps' } } });
+
+      expect(stream.normalize()?.finalmask?.quicParams).toMatchObject({ congestion: expected, brutalUp: '100 mbps' });
+    });
+  });
+
   describe('XrayLogObject', () => {
     it('normalize strips default and empty values', () => {
       const log = new XrayLogObject();

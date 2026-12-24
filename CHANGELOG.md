@@ -4,6 +4,16 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Outbounds are saved in the format that Xray-core 26.12.22 requires, when the installed version is 26.9.9 or later. With 26.12.22 and later, an older configuration is converted when Xray starts, and a backup of the previous file stays in `/opt/etc/xray`. XRAYUI 0.72.0 and earlier show these outbounds with an empty server address. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+
+### Fixed
+
+- Xray did not start after an update to Xray-core 26.12.22 when the configuration had a VLESS, VMess, Trojan, Shadowsocks, SOCKS or HTTP outbound. This version refuses the format in which XRAYUI saved their servers. Servers from subscriptions and the **Auto-fallback pool** had the same problem, as did the configuration files saved with **download JSON**. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- An outbound written by hand or imported in the short format, with the server address directly in `settings`, opened with an empty server address. ([#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- A transport changed from Hysteria to XHTTP kept the congestion control `brutal`, although the XHTTP settings do not show it. Xray-core 26.12.22 does not start with this value.
+
 ## [0.72.0] - 2026-12-17
 
 ### Added

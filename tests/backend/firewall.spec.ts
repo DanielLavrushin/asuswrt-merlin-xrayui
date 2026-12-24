@@ -56,6 +56,15 @@ const manyPorts = Array.from({ length: 20 }, (_, i) => String(10001 + i)).join('
 
 const scenarios: Record<string, Scenario> = {
   'tproxy with default policy': { config: config([dokodemo('tproxy')]) },
+  'tproxy with a flat vless outbound': {
+    config: {
+      ...config([dokodemo('tproxy')]),
+      outbounds: [
+        { tag: 'proxy', protocol: 'vless', settings: { address: '203.0.113.10', port: 443 } },
+        { tag: 'direct', protocol: 'freedom' }
+      ]
+    }
+  },
   'tproxy dual-stack with a server inbound on 443 and QUIC blocking': {
     config: config([dokodemo('tproxy'), vlessServer(443)]),
     env: { FW_IPV6: '1', xray_block_quic: 'true' }
@@ -245,6 +254,12 @@ describeOnLinux('firewall.sh behaviour', () => {
     const nat = 'redirect with a server inbound on 443';
     expect(await verdict(nat, { proto: 'tcp', dport: 443 }, 'nat')).toBe('proxy');
     expect(await verdict(nat, { proto: 'tcp', dport: 443, dst: '192.0.2.3' }, 'nat')).toBe('direct');
+  });
+
+  it('finds the server address in both forms of a vless outbound', async () => {
+    const nested = await result('tproxy with default policy');
+    expect(nested.dump).toContain('203.0.113.10');
+    expect((await result('tproxy with a flat vless outbound')).dump).toBe(nested.dump);
   });
 
   it('opens server inbound ports only for traffic addressed to the router', async () => {

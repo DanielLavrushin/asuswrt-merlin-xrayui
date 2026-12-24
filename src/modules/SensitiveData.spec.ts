@@ -90,6 +90,18 @@ describe('hideSensitiveData', () => {
     expect(masked.outbounds[0].streamSettings.realitySettings.fingerprint).toBe('chrome');
   });
 
+  it('masks the server and the credentials of flat outbound settings', () => {
+    const flat = [
+      { protocol: 'vless', settings: { address: 'node.example', port: 443, id: uuid, encryption: 'mlkem768x25519plus.native.0rtt.key', flow: 'xtls-rprx-vision' } },
+      { protocol: 'trojan', settings: { address: 'node.example', port: 443, password: 'S3cretPwd' } },
+      { protocol: 'socks', settings: { address: 'node.example', port: 1080, user: 'S0cksUser', pass: 'S0cksPass' } }
+    ];
+    const text = JSON.stringify(hideSensitiveData({ outbounds: flat }));
+
+    ['node.example', uuid, 'mlkem768x25519plus', 'S3cretPwd', 'S0cksUser', 'S0cksPass'].forEach((secret) => expect(text).not.toContain(secret));
+    expect(text).toContain('xtls-rprx-vision');
+  });
+
   it('masks share links and UUIDs in any field', () => {
     const link = 'trojan://secret@198.51.100.9:443';
     const masked = hideSensitiveData({ outbounds: [{ tag: 'node', remark: `backup ${link}`, note: `id ${uuid.toUpperCase()}` }] }) as any;

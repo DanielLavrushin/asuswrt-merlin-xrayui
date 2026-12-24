@@ -16,6 +16,7 @@ import {
   isObjectEmpty
 } from './CommonObjects';
 import { plainToInstance } from 'class-transformer';
+import { omit, pick } from 'lodash-es';
 import { XrayVlessClientObject, XrayVmessClientObject } from './ClientsObjects';
 import { coreSupports } from './CoreVersion';
 import { XrayProtocol } from './Options';
@@ -72,10 +73,50 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
       if (this.settings && typeof (this.settings as any).normalize === 'function') {
         this.settings = (this.settings as any).normalize();
       }
+      if (coreSupports('flatOutbound')) flattenOutboundSettings(this);
     }
 
     return isObjectEmpty(this) ? undefined : this;
   };
+}
+
+const NESTED_OUTBOUND_KEYS: Record<string, 'vnext' | 'servers' | undefined> = {
+  [XrayProtocol.VLESS]: 'vnext',
+  [XrayProtocol.VMESS]: 'vnext',
+  [XrayProtocol.TROJAN]: 'servers',
+  [XrayProtocol.SHADOWSOCKS]: 'servers',
+  [XrayProtocol.SOCKS]: 'servers',
+  [XrayProtocol.HTTP]: 'servers'
+};
+const OUTBOUND_USER_FIELDS = ['id', 'encryption', 'flow', 'security', 'user', 'pass', 'email', 'level'];
+const OUTBOUND_SERVER_FIELDS = ['address', 'port', 'method', 'password', 'uot'];
+
+interface OutboundLike {
+  protocol: string;
+  settings?: unknown;
+}
+
+export function nestOutboundSettings(outbound: OutboundLike): void {
+  const key = NESTED_OUTBOUND_KEYS[outbound.protocol];
+  const settings = outbound.settings as Record<string, unknown> | undefined;
+  if (!key || settings?.address == null) return;
+
+  const server = pick(settings, OUTBOUND_SERVER_FIELDS);
+  const user = pick(settings, OUTBOUND_USER_FIELDS);
+  const usersInServer = outbound.protocol === XrayProtocol.TROJAN || outbound.protocol === XrayProtocol.SHADOWSOCKS;
+  outbound.settings = {
+    ...omit(settings, 'vnext', 'servers', OUTBOUND_SERVER_FIELDS, OUTBOUND_USER_FIELDS),
+    [key]: [usersInServer ? { ...server, ...user } : { ...server, users: isObjectEmpty(user) ? [] : [user] }]
+  };
+}
+
+export function flattenOutboundSettings(outbound: OutboundLike): void {
+  const key = NESTED_OUTBOUND_KEYS[outbound.protocol];
+  const settings = outbound.settings as Record<string, any> | undefined;
+  if (!key || !settings) return;
+
+  const server = settings.address == null ? settings[key]?.[0] : undefined;
+  outbound.settings = JSON.parse(JSON.stringify({ ...omit(settings, 'vnext', 'servers'), ...omit(server, 'users'), ...server?.users?.[0] }));
 }
 
 export class XrayVlessOutboundObject implements IProtocolType {

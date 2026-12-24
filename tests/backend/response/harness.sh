@@ -183,6 +183,34 @@ pool_hostports() {
     ev "by address: $(failover_find_replacement "$pool" "$RS_POOL_ADDRESS")"
 }
 
+parse_settings() {
+    while IFS= read -r line; do
+        ev "$(subscription_parse_link_to_outbound "$line" | jq -c '.settings')"
+    done <"$RS_STATE/pool"
+}
+
+migrate_outbounds() {
+    rewrite "${RS_CONFIG_SCRIPT:-$REPO_DIR/src/backend/config.sh}" config
+    (
+        . "$RS_STATE/config.$$.sh"
+        backup_xray_config() { ev "backup"; }
+        migrate_nested_outbounds_config
+        ev "migrate rc=$?"
+        migrate_nested_outbounds_config
+        ev "migrate again rc=$?"
+    )
+}
+
+test_dispatch() {
+    load_xrayui_config() { XRAY_CONFIG_FILE="$RS_STATE/opt/etc/xray/second.json"; }
+    migrate_nested_outbounds_config() { ev "migrate ${XRAY_CONFIG_FILE##*/}"; }
+    test_xray_config() { ev "test ${XRAY_CONFIG_FILE##*/}"; }
+    (
+        set -- service_event testconfig
+        . "$RS_STATE/xrayui.$$.sh"
+    )
+}
+
 update_file() {
     jq_update_file "$XRAY_CONFIG_FILE" "$RS_FILTER"
     ev "jq_update_file rc=$?"

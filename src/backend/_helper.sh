@@ -754,6 +754,37 @@ core_supports_ss_plain_cipher() {
     return 0
 }
 
+core_reads_nested_outbounds() {
+    local v
+    xrayui_core_probe
+    v=$(xrayui_core_version)
+    [ -z "$v" ] && return 1
+    version_ge "$v" "26.12.22" && return 1
+    return 0
+}
+
+FLAT_OUTBOUND_JQ='
+    def nested_outbound:
+        IN(.protocol; "vless", "vmess", "trojan", "shadowsocks", "socks", "http")
+        and ((.settings | type) == "object")
+        and (.settings | has("vnext") or has("servers"));
+    def flat_outbound:
+        if nested_outbound then
+            .settings |= (
+                (if .address != null then {} else (.vnext[0] // .servers[0] // {}) end) as $server
+                | del(.vnext, .servers) + ($server | del(.users)) + ($server.users[0] // {})
+            )
+        else . end;
+'
+
+outbound_for_core() {
+    if core_reads_nested_outbounds; then
+        printf '%s' "$1"
+    else
+        printf '%s' "$1" | jq -c "$FLAT_OUTBOUND_JQ flat_outbound"
+    fi
+}
+
 core_inbounds_broken_by_counters() {
     local v
     v=$(xrayui_core_version)

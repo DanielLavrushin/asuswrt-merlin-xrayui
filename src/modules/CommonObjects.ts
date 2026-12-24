@@ -764,6 +764,9 @@ export class XrayStreamSettingsObject {
 
     if (this.normalizeAllSettings) this.normalizeAllSettings();
 
+    const quicParams = this.finalmask?.quicParams;
+    if (network === 'xhttp' && quicParams?.congestion === 'brutal' && !coreSupports('xhttpBrutalCongestion')) quicParams.congestion = undefined;
+
     if (this.finalmask && typeof this.finalmask.normalize === 'function') {
       this.finalmask = this.finalmask.normalize();
     }

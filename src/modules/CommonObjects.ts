@@ -840,7 +840,6 @@ export class XrayPeerObject {
 }
 
 export class XrayHappyEyeballsObject {
-  // Xray reads interleave and maxConcurrentTry as uint32; a larger value fails the whole config.
   static readonly max = 4294967295;
 
   public tryDelayMs?: number;

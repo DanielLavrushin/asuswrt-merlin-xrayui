@@ -116,6 +116,15 @@ describe('outbound settings on disk and in the forms (#485, #493)', () => {
     expect(save(load('vless', { ...cases[0][1], reverse: {} }))).toEqual({ ...cases[0][1], reverse: {} });
   });
 
+  it.each([
+    ['socks', { user: '', pass: '' }],
+    ['http', { level: 0 }]
+  ])('saves a %s outbound without a login for core 26.7.28 without a user, which would switch the login on', (protocol, user) => {
+    setCoreVersion('26.7.28');
+
+    expect(save(load(protocol, { ...server, ...user }))).toEqual({ servers: [{ ...server, users: [] }] });
+  });
+
   it('never leaves vnext or servers behind', () => {
     for (const [protocol] of cases) {
       const saved = save(load(protocol, {})) ?? {};

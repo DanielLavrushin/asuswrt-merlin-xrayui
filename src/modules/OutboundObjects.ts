@@ -106,10 +106,11 @@ export function nestOutboundSettings(outbound: OutboundLike): void {
 
   const server = pick(settings, OUTBOUND_SERVER_FIELDS);
   const user = pick(settings, OUTBOUND_USER_FIELDS);
+  const hasUser = key === 'vnext' ? !isObjectEmpty(user) : !!settings.user;
   const usersInServer = outbound.protocol === XrayProtocol.TROJAN || outbound.protocol === XrayProtocol.SHADOWSOCKS;
   outbound.settings = {
     ...omit(settings, 'vnext', 'servers', OUTBOUND_SERVER_FIELDS, OUTBOUND_USER_FIELDS),
-    [key]: [usersInServer ? { ...server, ...user } : { ...server, users: isObjectEmpty(user) ? [] : [user] }]
+    [key]: [usersInServer ? { ...server, ...user } : { ...server, users: hasUser ? [user] : [] }]
   };
 }
 

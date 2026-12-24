@@ -30,18 +30,21 @@ update_xrayui_config() {
 
 migrate_config_for_core() {
     [ -f "$XRAY_CONFIG_FILE" ] || return 0
-    local filter="."
-    core_before "26.12.22" || filter="core_config"
+    local filter="." drop_reverse="" reverse_copy=""
+    if core_before "26.9.9"; then
+        filter=".outbounds[]? |= nest_outbound"
+    elif ! core_before "26.12.22"; then
+        filter="core_config"
+    fi
     if [ -n "$(xrayui_core_version)" ] && ! core_before "26.4.25"; then
         filter="$filter | del(.reverse)"
+        drop_reverse=1
     fi
-    [ "$filter" = "." ] && return 0
-    local reverse_copy=""
     jq -e "$CORE_FORMAT_JQ ($filter) != ." "$XRAY_CONFIG_FILE" >/dev/null 2>&1 || return 0
 
     log_info "Converting the configuration to the format of the installed Xray-core..."
     backup_xray_config
-    if [ "$filter" != "core_config" ] && jq -e '.reverse // empty' "$XRAY_CONFIG_FILE" >/dev/null 2>&1; then
+    if [ -n "$drop_reverse" ] && jq -e '.reverse // empty' "$XRAY_CONFIG_FILE" >/dev/null 2>&1; then
         if ! cp -f "$XRAY_CONFIG_FILE" "$XRAY_CONFIG_FILE.reverse"; then
             rm -f "$XRAY_CONFIG_FILE.reverse"
             log_error "Failed to save a copy of the Reverse Proxy settings. The configuration was left unchanged."

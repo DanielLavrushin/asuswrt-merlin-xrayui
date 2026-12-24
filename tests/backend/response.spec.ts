@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import engine from '@/modules/Engine';
+import { nestOutboundSettings } from '@/modules/OutboundObjects';
 
 const HARNESS = path.join(process.cwd(), 'tests', 'backend', 'response', 'harness.sh');
 
@@ -231,6 +232,31 @@ const FLAT_OUTBOUNDS = [
   { ...NESTED_OUTBOUNDS[7], settings: { ...NODE, password: 'secret' } },
   ...NESTED_OUTBOUNDS.slice(8)
 ];
+const nestedByPage = <T extends { protocol: string; settings?: unknown }>(outbounds: T[]): T[] =>
+  outbounds.map((outbound) => {
+    const copy = { ...outbound };
+    if (!(copy.settings as { reverse?: { tag?: string } } | undefined)?.reverse?.tag) nestOutboundSettings(copy);
+    return copy;
+  });
+const NODE_USER = { id: NODE_ID, encryption: 'none', level: 0 };
+const PRECONNECT = { testpre: 2, testseed: [900, 500, 900, 256] };
+const FLAT_CONFIG = {
+  outbounds: [
+    ...FLAT_OUTBOUNDS,
+    { tag: 'half flat', protocol: 'vless', settings: { ...NODE, ...NODE_USER, vnext: [{ address: 'old.example', port: 1, users: [] }] } },
+    { tag: 'reverse without tag', protocol: 'vless', settings: { ...NODE, ...NODE_USER, reverse: {} } },
+    { tag: 'false and zero', protocol: 'shadowsocks', settings: { ...NODE, method: 'aes-256-gcm', password: 'secret', uot: false, ivCheck: false, level: 0, email: 'a@node.example' } },
+    { tag: 'headers', protocol: 'http', settings: { ...NODE, user: 'u', pass: 'p', headers: { 'X-A': '1' } } },
+    { tag: 'empty login', protocol: 'socks', settings: { ...NODE, user: '', pass: '' } },
+    { tag: 'level without login', protocol: 'http', settings: { ...NODE, level: 0 } },
+    { tag: 'null id', protocol: 'vless', settings: { ...NODE, id: null } },
+    { tag: 'no user', protocol: 'vless', settings: { ...NODE, ...PRECONNECT } },
+    { tag: 'account fields', protocol: 'vless', settings: { ...NODE, ...NODE_USER, ...PRECONNECT } }
+  ]
+};
+const RENESTED_CONFIG = {
+  outbounds: [...nestedByPage(FLAT_CONFIG.outbounds.slice(0, -1)), { tag: 'account fields', protocol: 'vless', settings: { vnext: [{ ...NODE, users: [{ ...NODE_USER, ...PRECONNECT }] }] } }]
+};
 const xhttpStream = (scMaxEachPostBytes: unknown, download?: unknown) => ({
   network: 'xhttp',
   xhttpSettings: { path: '/x', extra: { scMaxEachPostBytes, downloadSettings: { address: 'down.example', xhttpSettings: { extra: { scMaxEachPostBytes: download } } } } }
@@ -489,9 +515,17 @@ const scenarios: Record<string, Scenario> = {
       'sub/slow': JSON.stringify({ outbounds: [{ ...REFUSED_CONFIG.outbounds[1], tag: 'slow' }] })
     }
   },
+  'flat JSON subscription on 26.7.28': {
+    steps: ['subs', 'migrate_outbounds'],
+    env: { RS_XRAY_VERSION: '26.7.28' },
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({ inbounds: [], outbounds: [{ tag: 'json', protocol: 'trojan', surl: 'https://sub.example/json', settings: { servers: [{ ...NODE, password: 'old' }] } }] }),
+      'sub/json': JSON.stringify({ outbounds: [{ ...FLAT_OUTBOUNDS[2], tag: 'json' }] })
+    }
+  },
   'nested config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
   'nested config on a core that does not run': { steps: ['migrate_outbounds'], env: { RS_XRAY_MISSING: '1' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
-  'nested config on a core that reads vnext': { steps: ['migrate_outbounds'], env: { RS_XRAY_VERSION: '26.11.9' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config on a core that reads both forms': { steps: ['migrate_outbounds'], env: { RS_XRAY_VERSION: '26.9.9' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
   'nested config behind a symlink': {
     steps: ['migrate_outbounds'],
     env: FLAT_CORE,
@@ -507,6 +541,8 @@ const scenarios: Record<string, Scenario> = {
   'refused settings on 26.4.25': refusedConfig({ RS_XRAY_VERSION: '26.4.25' }),
   'refused settings on 26.4.17': refusedConfig({ RS_XRAY_VERSION: '26.4.17' }),
   'accepted settings on 26.12.22': refusedConfig(FLAT_CORE, ACCEPTED_CONFIG),
+  'flat config on 26.7.28': refusedConfig({ RS_XRAY_VERSION: '26.7.28' }, { ...FLAT_CONFIG, ...REVERSE }),
+  'flat config on 25.8.3': refusedConfig({ RS_XRAY_VERSION: '25.8.3' }, { ...FLAT_CONFIG, ...REVERSE }),
   'broken config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': '{"outbounds": [' } },
   'config update that emits two documents': { steps: ['update_file'], env: { RS_FILTER: '., .' }, files: { 'opt/etc/xray/config.json': CONFIG } },
   'config update through a symlink': {
@@ -1153,12 +1189,10 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     const r = await get('shadowsocks 2022 keys in JSON subscriptions');
     const [servers, short, both, empty, wrapped, other, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
     expect(servers.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssKey(16)}` }] });
-    expect(short.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16) });
-    expect(both.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [{ ...SS2022_SERVER, password: ssKey(24) }] });
-    expect(empty.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [] });
-    expect(wrapped.settings).toEqual({ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` });
-    expect(other.settings).toEqual({ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' });
-    expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });
+    for (const outbound of [short, both, empty]) expect(outbound.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: ssDerived(32, 16) }] });
+    expect(wrapped.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` }] });
+    expect(other.settings).toEqual({ servers: [{ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' }] });
+    expect(vless.settings).toEqual({ vnext: [{ address: 'node.example', port: 443, users: [{ id: 'x' }] }] });
   });
 
   describe('cores that refuse vnext and servers (#485, #493)', () => {
@@ -1186,11 +1220,20 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(slow.streamSettings).toEqual(ACCEPTED_CONFIG.outbounds[1].streamSettings);
     });
 
+    it('writes the servers of a flat JSON subscription so that the next start has nothing to convert', async () => {
+      const r = await get('flat JSON subscription on 26.7.28');
+      expect(saved(r).outbounds[0].settings).toEqual(NESTED_OUTBOUNDS[2].settings);
+      expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
+    });
+
     it.each([
       ['refused settings on 26.12.22', ACCEPTED_CONFIG],
       ['refused settings on a core that does not run', { ...ACCEPTED_CONFIG, ...REVERSE }],
       ['refused settings on 26.11.9', REFUSED_CONFIG],
-      ['refused settings on 26.4.25', REFUSED_CONFIG]
+      ['refused settings on 26.4.25', { ...REFUSED_CONFIG, outbounds: nestedByPage(REFUSED_CONFIG.outbounds) }],
+      ['refused settings on 26.4.17', { ...REFUSED_CONFIG, ...REVERSE, outbounds: nestedByPage(REFUSED_CONFIG.outbounds) }],
+      ['flat config on 26.7.28', RENESTED_CONFIG],
+      ['flat config on 25.8.3', { ...RENESTED_CONFIG, ...REVERSE }]
     ])('replaces what the installed core refuses, once: %s', async (name, expected) => {
       const r = await get(name);
       expect(saved(r)).toEqual(expected);
@@ -1217,8 +1260,7 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     });
 
     it.each([
-      ['nested config on a core that reads vnext', NESTED_CONFIG],
-      ['refused settings on 26.4.17', JSON.stringify({ ...REFUSED_CONFIG, ...REVERSE })],
+      ['nested config on a core that reads both forms', NESTED_CONFIG],
       ['accepted settings on 26.12.22', JSON.stringify(ACCEPTED_CONFIG)],
       ['broken config on a core without vnext', '{"outbounds": [']
     ])('leaves the file alone: %s', async (name, content) => {

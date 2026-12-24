@@ -772,6 +772,24 @@ CORE_FORMAT_JQ='
                 | del(.vnext, .servers) + ($server | del(.users)) + ($server.users[0] // {})
             )
         else . end;
+    def fields(names): with_entries(select(.key | IN(names)));
+    def nest_outbound:
+        .protocol as $protocol
+        | {vless: "vnext", vmess: "vnext", trojan: "servers", shadowsocks: "servers", socks: "servers", http: "servers"}[$protocol | tostring] as $list
+        | if $list == null or (.settings | type) != "object" or .settings.address == null
+            or ($protocol == "vless" and (.settings.reverse | type == "object" and (.tag // "") != ""))
+          then .
+          else .settings |= (
+            fields("address", "port", "method", "password", "uot", "uotVersion", "ivCheck") as $server
+            | fields("id", "encryption", "flow", "security", "user", "pass", "email", "level") as $user
+            | (if $list == "vnext" then any($user[]; . != null) else ($user.user // "") != "" end) as $has_user
+            | (if $list == "vnext" and $has_user then fields("testpre", "testseed", "experiments") else {} end) as $account
+            | with_entries(select(.key | IN("vnext", "servers", ($server, $user, $account | keys[])) | not))
+            + {($list): [
+                if $protocol == "trojan" or $protocol == "shadowsocks" then $server + $user
+                else $server + {users: (if $has_user then [$user + $account] else [] end)} end
+            ]}
+          ) end;
     def brutal_bandwidth:
         (tostring | ascii_downcase | explode) as $chars
         | ([$chars[] | select(. >= 97)][0]) as $unit
@@ -798,7 +816,9 @@ CORE_FORMAT_JQ='
 '
 
 outbound_for_core() {
-    if core_before "26.12.22"; then
+    if core_before "26.9.9"; then
+        printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ nest_outbound"
+    elif core_before "26.12.22"; then
         printf '%s' "$1"
     else
         printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ core_outbound"

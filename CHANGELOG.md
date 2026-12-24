@@ -6,7 +6,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Changed
 
-- Outbounds are saved in the format that Xray-core 26.12.22 requires, when the installed version is 26.9.9 or later. With 26.12.22 and later, an older configuration is converted when Xray starts, after a backup in `/opt/etc/xray`. These versions also get `localhost`, the resolver of the router, as the DNS server when the **Servers** list is empty. XRAYUI 0.72.0 and earlier show these outbounds with an empty server address. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
+- Outbounds are saved in the format that Xray-core 26.12.22 requires, when the installed version is 26.9.9 or later. When Xray starts with 26.12.22 or later, an older configuration is converted, after a backup in `/opt/etc/xray`. When it starts with a version older than 26.9.9, the outbounds get the previous format back, also after a backup. With an empty **Servers** list, 26.12.22 and later also get `localhost`, the resolver of the router, as the DNS server. XRAYUI 0.72.0 and earlier show outbounds in the new format with an empty server address. ([#485](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/485), [#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
 - The **Reverse Proxy** section appears only with Xray-core older than 26.4.25, because newer versions have removed this feature. When Xray starts with a newer version, the settings of this section are removed from the configuration. A copy of the file that still has them stays in `/opt/etc/xray`, with `.reverse` at the end of its name.
 
 ### Fixed

@@ -609,9 +609,9 @@
       "modal_domains_title": "管理排除域名",
       "modal_domains_desc": "嗅探结果匹配列表域名时，不重写目标地址。",
       "label_ips_excluded": "排除 IP 列表",
-      "hint_ips_excluded": "IP 地址、CIDR 网段或 `geoip:` 列表。不嗅探发往这些目标的连接。",
+      "hint_ips_excluded": "IP 地址、CIDR 网段或 `geoip:` 列表。对于发往这些目标的连接，嗅探到的域名既不用作目标地址，也不用于域名规则。",
       "modal_ips_title": "管理排除 IP",
-      "modal_ips_desc": "每行一个 IP 地址、CIDR 网段或 geoip: 列表。不嗅探发往这些目标的连接。"
+      "modal_ips_desc": "每行一个 IP 地址、CIDR 网段或 geoip: 列表。对于发往这些目标的连接，嗅探到的域名既不用作目标地址，也不用于域名规则。"
     },
     "GeodatModal": {
       "modal_title": "管理 Geo 库",
@@ -1056,7 +1056,7 @@
       "hint_tcp_keepalive_interval": "连接空闲后两次保活探测之间的秒数。若干次探测无响应后（内核参数 <code>tcp_keepalive_probes</code>：Asuswrt-Merlin 上为 5，多数 Linux 系统为 9）连接将被关闭；空闲时间 <code>300</code>、间隔 <code>30</code> 时，失效客户端在 10 分钟内即被断开。<br/><br/>如果只设置其中一个值，另一个使用操作系统默认值。<br/><br/>留空或 0：使用 Xray 默认值。",
       "hint_tcpmptcp": "启用或禁用多路径 TCP。",
       "label_v6only": "仅 IPv6",
-      "hint_v6only": "入站仅接受 IPv6 连接。监听地址必须为空、`0.0.0.0` 或 IPv6 地址，使用其他 IPv4 地址时入站无法启动。",
+      "hint_v6only": "入站仅接受 IPv6 连接。监听地址必须为空、`0.0.0.0` 或 IPv6 地址，使用其他 IPv4 地址时此设置无效。",
       "label_he_delay": "Happy Eyeballs：延迟（毫秒）",
       "hint_he_delay": "服务器域名有多个 IP 地址时，经过此延迟后开始连接下一个地址，并使用最先成功的连接。RFC 8305 推荐 250。仅对 TCP 生效，域名策略不能为 `AsIs`，与 dialerProxy 同时使用时无效。",
       "label_he_ipv6": "Happy Eyeballs：优先 IPv6",

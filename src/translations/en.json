@@ -613,9 +613,9 @@
       "modal_domains_title": "Manage excluded domains",
       "modal_domains_desc": "If the traffic sniffing result matches a domain name in this list, the target address will not be reset.",
       "label_ips_excluded": "Excluded IPs",
-      "hint_ips_excluded": "A list of IP addresses, CIDR ranges or `geoip:` lists. Connections to these destinations are not sniffed.",
+      "hint_ips_excluded": "A list of IP addresses, CIDR ranges or `geoip:` lists. For connections to these destinations the sniffed domain name is not used, neither as the target address nor for domain rules.",
       "modal_ips_title": "Manage excluded IPs",
-      "modal_ips_desc": "One IP address, CIDR range or geoip: list per line. Connections to these destinations are not sniffed."
+      "modal_ips_desc": "One IP address, CIDR range or geoip: list per line. For connections to these destinations the sniffed domain name is not used, neither as the target address nor for domain rules."
     },
     "GeodatModal": {
       "modal_title": "Geodata Files Manager",
@@ -1060,7 +1060,7 @@
       "hint_tcp_keepalive_interval": "Seconds between keepalive probes once a connection went silent. After a few unanswered probes (the kernel's <code>tcp_keepalive_probes</code>: 5 on Asuswrt-Merlin, 9 on most Linux systems) the connection is closed, so with idle <code>300</code> and interval <code>30</code> a dead client is gone in under 10 minutes. <br/><br/>If only one of the two values is set, the other one comes from the operating system. <br/><br/>Empty or 0: Xray default.",
       "hint_tcpmptcp": "Enable or disable Multipath TCP.",
       "label_v6only": "IPv6 only",
-      "hint_v6only": "The inbound accepts only IPv6 connections. The listen address must be empty, `0.0.0.0` or an IPv6 address: with any other IPv4 address the inbound fails to start.",
+      "hint_v6only": "The inbound accepts only IPv6 connections. The listen address must be empty, `0.0.0.0` or an IPv6 address: with any other IPv4 address the setting has no effect.",
       "label_he_delay": "Happy Eyeballs: delay, ms",
       "hint_he_delay": "When a server name has several IP addresses, a connection to the next address starts after this delay, and the first one to succeed is used. RFC 8305 recommends 250. It applies to TCP only, requires a domain strategy other than `AsIs`, and has no effect together with a dialer proxy.",
       "label_he_ipv6": "Happy Eyeballs: prefer IPv6",

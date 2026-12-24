@@ -73,7 +73,8 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
       if (this.settings && typeof (this.settings as any).normalize === 'function') {
         this.settings = (this.settings as any).normalize();
       }
-      if (coreSupports('flatOutbound')) flattenOutboundSettings(this);
+      const { reverse } = (this.settings ?? {}) as { reverse?: { tag?: string } };
+      if ((this.protocol === XrayProtocol.VLESS && reverse?.tag) || coreSupports('flatOutbound')) flattenOutboundSettings(this);
       else moveAccountFieldsToUser(this);
     }
 

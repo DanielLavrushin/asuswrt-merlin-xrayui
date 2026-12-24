@@ -103,6 +103,19 @@ describe('outbound settings on disk and in the forms (#485, #493)', () => {
     });
   });
 
+  it.each(['25.9.11', '26.7.28', '26.12.22'])('keeps the flat form of a VLESS outbound with reverse for core %s', (core) => {
+    setCoreVersion(core);
+    const flat = { ...server, ...vlessUser, reverse: { tag: 'r' } };
+
+    expect(save(load('vless', flat))).toEqual(flat);
+  });
+
+  it('saves the nested form for core 26.7.28 when reverse has no tag, which the core refuses in the flat form', () => {
+    setCoreVersion('26.7.28');
+
+    expect(save(load('vless', { ...cases[0][1], reverse: {} }))).toEqual({ ...cases[0][1], reverse: {} });
+  });
+
   it('never leaves vnext or servers behind', () => {
     for (const [protocol] of cases) {
       const saved = save(load(protocol, {})) ?? {};

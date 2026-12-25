@@ -64,7 +64,7 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
     }
 
     this.streamSettings = plainToInstance(XrayStreamSettingsObject, this.streamSettings);
-    this.streamSettings = this.streamSettings ? this.streamSettings.normalize() : undefined;
+    this.streamSettings = this.streamSettings ? this.streamSettings.normalize(this.sendThrough) : undefined;
     if (this.surl && this.streamSettings) {
       this.streamSettings.realitySettings = undefined;
       this.streamSettings.tlsSettings = undefined;

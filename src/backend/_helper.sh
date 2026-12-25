@@ -814,7 +814,7 @@ CORE_FORMAT_JQ='
           else $bounds[0] end;
     def hop_ports:
         split(",") | length > 0 and all(.[];
-            ltrimstr(" ") | rtrimstr(" ") | split("-") | (length == 1 or length == 2)
+            split("-") | (length == 2 or (length == 1 and (.[0] | startswith("0") | not)))
                 and all(.[]; length > 0 and (explode | all(.[]; . >= 48 and . <= 57)))
                 and (map(tonumber) | .[0] >= 1 and .[0] <= .[-1] and .[-1] <= 65535));
     def udp_hop($place):
@@ -826,12 +826,15 @@ CORE_FORMAT_JQ='
                 hysteria: .hysteriaSettings.udphop
             } as $hops
             | ([$hops.mask, $hops.quic, $hops.hysteria | objects
-                | {ports: (.remotePorts // .ports // .port // "" | tostring), interval: (.interval | hop_interval)}
+                | {ports: (.remotePorts // .ports // .port // "" | tostring | split(",") | map(ltrimstr(" ") | rtrimstr(" ") | select(. != "")) | join(",")), interval: (.interval | hop_interval)}
                 | select(.ports | hop_ports)][0]) as $hop
-            | any(.finalmask.udp[]?; .type | IN("xicmp", "realm")) as $blocked
+            | any(.finalmask.udp[]?; .type | IN("xicmp", "realm", "turn")) as $blocked
+            | (if (.sockopt.dialerProxy // "") == ""
+                or ($place == "mask" and ($hops.mask.mode // "intervalLocal" | tostring | ascii_downcase | contains("intervallocal") | not))
+              then $place else "hysteria" end) as $place
             | if ($hops | del(.[$place]) | all(.[]; . == null))
                 or ($hop == null and $hops.mask == null)
-                or ($place == "mask" and ($hops.mask != null or $blocked or (.sockopt.dialerProxy // "") != ""))
+                or ($place == "mask" and ($hops.mask != null or $blocked))
               then .
               else
                 del(.hysteriaSettings.udphop, .finalmask.quicParams.udpHop)
@@ -858,7 +861,7 @@ core_outbound_filter() {
     elif core_before "26.9.9"; then
         echo 'nest_outbound | udp_hop("quic")'
     elif core_before "26.9.30"; then
-        echo '.'
+        echo 'udp_hop(if ([.sendThrough, (.streamSettings | objects | .sockopt | objects | .interface, .mark, .dialerProxy)] - [null, "", "0.0.0.0", "::", 0]) == [] then "mask" else "hysteria" end)'
     elif core_before "26.12.22"; then
         echo 'udp_hop("mask")'
     else

@@ -719,6 +719,98 @@ describe('CommonObjects', () => {
     });
   });
 
+  describe('port hopping on save', () => {
+    afterEach(() => setCoreVersion('0.0.0'));
+
+    const hop = { type: 'udphop', settings: { mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '20000-30000' } };
+    const salamander = { type: 'salamander', settings: { password: 'secret' } };
+    const place = (core: string, finalmask: object, sockopt?: object, sendThrough?: string) => {
+      setCoreVersion(core);
+      const stream = plainToInstance(XrayStreamSettingsObject, { network: 'hysteria', hysteriaSettings: { version: 2, auth: 'x' }, finalmask, sockopt });
+      const saved = JSON.parse(JSON.stringify(stream.normalize(sendThrough)));
+      const places = {
+        mask: saved.finalmask?.udp?.find(({ type }: { type: string }) => type === 'udphop')?.settings.remotePorts,
+        quic: saved.finalmask?.quicParams?.udpHop?.ports,
+        hysteria: saved.hysteriaSettings.udphop?.port
+      };
+      expect((saved.finalmask?.udp ?? []).map(({ type }: { type: string }) => type).filter((type: string) => type !== 'udphop')).toEqual(
+        ((finalmask as { udp: { type: string }[] }).udp ?? []).map(({ type }) => type).filter((type) => type !== 'udphop')
+      );
+      return Object.entries(places)
+        .filter(([, ports]) => ports !== undefined)
+        .map(([name, ports]) => `${name} ${ports}`);
+    };
+
+    it.each([
+      ['26.2.6', {}, undefined, 'hysteria'],
+      ['26.7.28', {}, undefined, 'quic'],
+      ['26.7.28', { interface: 'wgc1', mark: 5 }, '192.0.2.1', 'quic'],
+      ['26.3.23', { dialerProxy: 'proxy' }, undefined, 'hysteria'],
+      ['26.7.28', { dialerProxy: 'proxy' }, undefined, 'hysteria'],
+      ['26.9.9', {}, undefined, 'mask'],
+      ['26.9.9', { mark: 0, interface: '' }, '0.0.0.0', 'mask'],
+      ['26.9.9', {}, '::', 'mask'],
+      ['26.9.9', { interface: 'wgc1' }, undefined, 'hysteria'],
+      ['26.9.9', { mark: 5 }, undefined, 'hysteria'],
+      ['26.9.9', {}, '192.0.2.1', 'hysteria'],
+      ['26.9.9', { dialerProxy: 'proxy' }, undefined, 'hysteria'],
+      ['26.9.30', { interface: 'wgc1', mark: 5 }, '192.0.2.1', 'mask'],
+      ['26.9.30', { dialerProxy: 'proxy' }, undefined, 'hysteria'],
+      ['26.12.22', { interface: 'wgc1', mark: 5 }, '192.0.2.1', 'mask'],
+      ['26.12.22', { dialerProxy: '' }, undefined, 'mask'],
+      ['26.12.22', { dialerProxy: 'proxy' }, undefined, 'hysteria'],
+      ['0.0.0', { dialerProxy: 'proxy' }, undefined, 'hysteria']
+    ])('core %s with %j and sendThrough %s writes it to %s', (core, sockopt, sendThrough, expected) => {
+      expect(place(core, { udp: [salamander, hop] }, sockopt, sendThrough)).toEqual([`${expected} 20000-30000`]);
+    });
+
+    it.each([
+      ['26.7.28', 'perConnRemote', 'hysteria'],
+      ['26.9.9', 'perConnRemote', 'hysteria'],
+      ['26.9.30', 'perConnRemote', 'mask'],
+      ['26.12.22', 'intervalRemote', 'mask'],
+      ['26.12.22', ['perConnRemote', 'intervalRemote'], 'mask'],
+      ['26.12.22', 'IntervalLocal', 'hysteria'],
+      ['26.12.22', undefined, 'hysteria']
+    ])('core %s with Dealer Proxy and the mode %s writes it to %s', (core, mode, expected) => {
+      const chained = { type: 'udphop', settings: { ...hop.settings, mode } };
+      expect(place(core, { udp: [salamander, chained] }, { dialerProxy: 'proxy' })).toEqual([`${expected} 20000-30000`]);
+    });
+
+    it('writes a port list without blanks and empty entries, and one number as the interval of the oldest form', () => {
+      const listed = { type: 'udphop', settings: { ...hop.settings, interval: '10-40', remotePorts: ' 443 ,, 20000-30000,' } };
+      expect(place('26.7.28', { udp: [listed] })).toEqual(['quic 443,20000-30000']);
+      setCoreVersion('26.1.23');
+      const stream = plainToInstance(XrayStreamSettingsObject, { network: 'hysteria', hysteriaSettings: { version: 2, auth: 'x' }, finalmask: { udp: [listed] } });
+      expect(JSON.parse(JSON.stringify(stream.normalize())).hysteriaSettings.udphop).toEqual({ port: '443,20000-30000', interval: 10 });
+    });
+
+    describe.each(['26.2.6', '26.7.28', '26.9.9', '26.12.22'])('core %s', (core) => {
+      it.each(['xicmp', 'realm', 'turn'])('leaves it out next to %s', (type) => {
+        expect(place(core, { udp: [{ type, settings: {} }, hop] })).toEqual([]);
+        expect(place(core, { udp: [{ type, settings: {} }, hop] }, { dialerProxy: 'proxy' })).toEqual([]);
+      });
+
+      it.each(['20000:30000', '30000-20000', '20000-70000', 0])('leaves it out with the ports %s', (remotePorts) => {
+        const invalid = { type: 'udphop', settings: { ...hop.settings, remotePorts } };
+        expect(place(core, { udp: [salamander, invalid] })).toEqual([]);
+        expect(place(core, { udp: [salamander, invalid] }, { dialerProxy: 'proxy' })).toEqual([]);
+      });
+    });
+
+    it.each([
+      ['26.2.6', undefined, false],
+      ['26.7.28', undefined, false],
+      ['26.12.22', undefined, true],
+      ['26.12.22', { dialerProxy: 'proxy' }, false]
+    ])('core %s with %j keeps a hop without ports: %s', (core, sockopt, kept) => {
+      setCoreVersion(core);
+      const stream = plainToInstance(XrayStreamSettingsObject, { network: 'hysteria', hysteriaSettings: { version: 2, auth: 'x' }, finalmask: { udp: [{ type: 'udphop', settings: { mode: 'intervalLocal' } }] }, sockopt });
+      const saved = JSON.stringify(stream.normalize());
+      expect(/hop/i.test(saved)).toBe(kept);
+    });
+  });
+
   describe('XrayLogObject', () => {
     it('normalize strips default and empty values', () => {
       const log = new XrayLogObject();

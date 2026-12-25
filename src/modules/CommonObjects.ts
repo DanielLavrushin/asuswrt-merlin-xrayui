@@ -750,7 +750,7 @@ export class XrayStreamSettingsObject {
   public finalmask?: XrayFinalMaskSettingsObject;
   public sockopt?: XraySockoptObject;
 
-  public normalize(): this | undefined {
+  public normalize(sendThrough?: string): this | undefined {
     migrateRawToTcp(this);
     // Resolve the kept *Settings BEFORE dropping the default 'tcp', otherwise tcpSettings is always pruned.
     const network = this.network || 'tcp';
@@ -766,7 +766,7 @@ export class XrayStreamSettingsObject {
       });
 
     migrateKcpMaskingForSerialization(this);
-    migrateUdpHopForSerialization(this);
+    migrateUdpHopForSerialization(this, sendThrough);
 
     if (this.normalizeAllSettings) this.normalizeAllSettings();
 

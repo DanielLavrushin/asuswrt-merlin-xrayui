@@ -10,7 +10,7 @@ import {
 } from './CommonObjects';
 import { ITransportNetwork } from './Interfaces';
 import { coreAppliesLastMaskOutermost, coreExpectsOutermostMaskLast, coreSupports, coreUsesMkcpLegacyMaskType, mkcpMaskingMode, type CoreFeature } from './CoreVersion';
-import { isIPAddress } from './validators';
+import { isIPAddress, isPortList } from './validators';
 
 const nonDefaultNumber = (value: unknown, defaultValue: number, min = -Infinity): number | undefined => {
   if (value === '' || value === null || value === undefined) return undefined;
@@ -521,7 +521,7 @@ export class XrayUdpHopMaskObject {
     this.interval = hopInterval(this.interval) ?? 30;
     const remoteIPs = splitList(this.remoteIPs);
     this.remoteIPs = remoteIPs.length > 0 ? remoteIPs : undefined;
-    this.remotePorts = String(this.remotePorts ?? '').trim() || undefined;
+    this.remotePorts = splitList(this.remotePorts).join(',') || undefined;
     return this;
   };
 }
@@ -1082,14 +1082,29 @@ export class XrayStreamHysteriaSettingsObject implements ITransportNetwork {
 }
 
 export const isUdpHopMask = (mask: XrayFinalMaskObject): boolean => mask.type === 'udphop';
-// Port hopping is left out on save when one of these masks is set: xicmp carries the packets in ICMP.
-export const udpHopBlocked = (masks: XrayFinalMaskObject[]): boolean => masks.some((mask) => mask.type === 'xicmp');
 
 interface UdpHopStreamLike {
   network?: string;
   hysteriaSettings?: XrayStreamHysteriaSettingsObject;
   finalmask?: XrayFinalMaskSettingsObject;
+  sockopt?: XraySockoptObject;
 }
+
+const HOP_BLOCKING_MASK_TYPES = new Set(['xicmp', 'realm', 'turn']);
+
+export const udpHopBlockingMask = (stream: UdpHopStreamLike): string | undefined =>
+  stream.finalmask?.udp?.find((mask) => HOP_BLOCKING_MASK_TYPES.has(mask.type))?.type;
+
+export const udpHopPausedBy = (stream: UdpHopStreamLike, sendThrough?: string): 'dialer_proxy' | 'binding' | undefined => {
+  if (stream.sockopt?.dialerProxy) {
+    const hop = stream.finalmask?.udp?.find(isUdpHopMask)?.settings as XrayUdpHopMaskObject | undefined;
+    const mode = splitList(hop?.mode).join(',') || XrayUdpHopMaskObject.defaultMode;
+    return coreSupports('udphopSockopt') && !/intervalLocal/i.test(mode) ? undefined : 'dialer_proxy';
+  }
+  if (!coreSupports('udphopMask') || coreSupports('udphopSockopt')) return undefined;
+  const bound = stream.sockopt?.interface || stream.sockopt?.mark || !['', '0.0.0.0', '::'].includes(sendThrough ?? '');
+  return bound ? 'binding' : undefined;
+};
 
 interface LegacyUdpHop {
   port?: unknown;
@@ -1105,7 +1120,6 @@ const legacyHopPorts = (hop?: LegacyUdpHop): string => String(hop?.ports ?? hop?
  * (26.3.23 to 26.9.9). Core 26.9.9 dropped both keys without an error, so hopping silently stopped.
  *
  * Outbounds only: a server refuses to start with the mask ("udphop: client only").
- * migrateUdpHopForSerialization writes the old form back for older cores.
  */
 export function migrateUdpHopToMask(stream: UdpHopStreamLike): void {
   if (stream.network !== 'hysteria') return;
@@ -1130,34 +1144,32 @@ export function migrateUdpHopToMask(stream: UdpHopStreamLike): void {
   stream.finalmask.udp = [...(stream.finalmask.udp ?? []), mask];
 }
 
-/**
- * Writes port hopping where the configured core reads it. Cores before 26.9.9 do not know the `udphop` mask and
- * refuse to start with it, so they get the old {ports, interval} object, which has no `mode` and no `remoteIPs`.
- */
-export function migrateUdpHopForSerialization(stream: UdpHopStreamLike): void {
+export function migrateUdpHopForSerialization(stream: UdpHopStreamLike, sendThrough?: string): void {
   if (stream.network !== 'hysteria') return;
   const udp = stream.finalmask?.udp ?? [];
   const others = udp.filter((mask) => !isUdpHopMask(mask));
-  // Hopping never works under xicmp: ICMP has no ports, and from 26.9.9 core fails every connection when both
-  // masks are set, since each one opens the socket itself ("incorrect index").
-  const hops = udpHopBlocked(others) ? [] : udp.filter(isUdpHopMask);
+  const usable = (mask: XrayFinalMaskObject) => isUdpHopMask(mask) && isPortList(String((mask.settings as XrayUdpHopMaskObject | undefined)?.remotePorts ?? ''));
+  const hops = udpHopBlockingMask(stream) ? [] : udp.filter(usable);
+  const paused = udpHopPausedBy(stream, sendThrough);
 
   if (coreSupports('udphopMask')) {
     if (stream.hysteriaSettings) delete stream.hysteriaSettings.udphop;
     if (stream.finalmask?.quicParams) delete stream.finalmask.quicParams.udpHop;
-    // the outermost layer, which these cores expect last
-    if (others.length < udp.length) stream.finalmask!.udp = [...others, ...hops];
-    return;
+    if (!paused) {
+      if (others.length < udp.length) stream.finalmask!.udp = [...others, ...hops];
+      return;
+    }
   }
 
   if (others.length === udp.length) return;
   stream.finalmask!.udp = others;
   if (hops.length === 0) return;
   const hop = plainToInstance(XrayUdpHopMaskObject, hops[0].settings ?? {}).normalize();
-  if (coreSupports('quicParamsUdpHop')) {
+  if (!hop.remotePorts) return;
+  if (coreSupports('quicParamsUdpHop') && !paused) {
     const quicParams = (stream.finalmask!.quicParams ??= new XrayQuicParamsObject());
     quicParams.udpHop = Object.assign(new XrayQuicParamsUdpHopObject(), { ports: hop.remotePorts, interval: hop.interval });
   } else if (stream.hysteriaSettings) {
-    stream.hysteriaSettings.udphop = Object.assign(new XrayUdpHopObject(), { port: hop.remotePorts, interval: hop.interval });
+    stream.hysteriaSettings.udphop = Object.assign(new XrayUdpHopObject(), { port: hop.remotePorts, interval: parseInt(String(hop.interval), 10) });
   }
 }

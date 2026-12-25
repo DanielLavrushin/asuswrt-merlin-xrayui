@@ -35,6 +35,15 @@ export const isIPAddress = (value: string): boolean => {
   return halves.length === 2 ? groups.length < 8 : groups.length === 8;
 };
 
+export const isPortList = (value: string): boolean =>
+  value.split(',').every((entry) => {
+    const item = entry.trim();
+    if (item === '' || item.startsWith('env:')) return true;
+    if (!/^([1-9]\d*|\d+-\d+)$/.test(item)) return false;
+    const [from, to = from] = item.split('-').map(Number);
+    return from >= 1 && from <= to && to <= 65535;
+  });
+
 export const normalizeIPAddress = (value: string | undefined): string | undefined => {
   if (value === undefined || value === null) return value ?? undefined;
   const trimmed = String(value).trim();

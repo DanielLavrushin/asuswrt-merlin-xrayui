@@ -46,6 +46,7 @@ const CORE_FEATURES = {
   // Port hopping: hysteriaSettings.udphop before 26.3.23, finalmask.quicParams.udpHop until 26.9.9, then the `udphop` mask.
   quicParamsUdpHop: { since: '26.3.23', until: '26.9.9' },
   udphopMask: { since: '26.9.9' },
+  udphopSockopt: { since: '26.9.30' },
   // xicmp settings were {listenIp, id} before 26.6.1.
   xicmpIps: { since: '26.6.1' },
   // xdns `domain` is a startup error ("feature removed") from 26.4.13 on.

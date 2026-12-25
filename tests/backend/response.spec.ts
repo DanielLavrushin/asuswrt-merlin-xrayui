@@ -302,7 +302,7 @@ const HOP_STREAMS: Record<string, object[]> = {
     quicHop({ ports: '20000-30000', interval: '0-30' }),
     quicHop({ ports: '20000,30000', interval: '10-40' }, { udp: [{ type: 'salamander', settings: { password: 'secret' } }] }),
     quicHop({ ports: '20000-30000' }, { udp: [{ type: 'xicmp', settings: { ips: ['203.0.113.7'] } }] }),
-    quicHop({ ports: '20000-20010, 30000', interval: 10 }),
+    quicHop({ ports: '20000-20010, 30000,', interval: 10 }),
     hopStream({ finalmask: { quicParams: { congestion: 'brutal', brutalUp: '60 mbps', udpHop: { ports: 443, interval: 3 } } } })
   ],
   hysteria: [{ port: '20000-30000', interval: 10 }, { port: '20000-30000' }].map((udphop) => hopStream({ hysteriaSettings: { version: 2, auth: 'x', udphop } })),
@@ -317,6 +317,7 @@ const HOP_CORES: [string, keyof typeof HOP_STREAMS, Record<string, string>][] = 
   ['26.2.6', 'hysteria', { RS_XRAY_VERSION: '26.2.6' }],
   ['26.3.23', 'quic', { RS_XRAY_VERSION: '26.3.23' }],
   ['26.7.28', 'quic', { RS_XRAY_VERSION: '26.7.28' }],
+  ['26.9.9', 'mask', { RS_XRAY_VERSION: '26.9.9' }],
   ['26.9.30', 'mask', { RS_XRAY_VERSION: '26.9.30' }],
   ['26.12.22', 'mask', FLAT_CORE],
   ['0.0.0', 'mask', { RS_XRAY_MISSING: '1' }]
@@ -328,12 +329,24 @@ const UNUSABLE_HOPS = [
   quicHop({ ports: '30000-20000' }),
   quicHop({ ports: '20000-70000' }),
   quicHop({ ports: 0 }),
+  quicHop({ ports: '020000' }),
   quicHop({ ports: [20000, 30000] }),
   quicHop({ interval: 10 }),
   hopStream({ hysteriaSettings: { version: 2, auth: 'x', udphop: { port: 'abc' } } })
 ];
 const REALM = { type: 'realm', settings: { url: 'realm://token@realm.example/room' } };
-const IGNORED_HOPS = [...UNUSABLE_HOPS, { ...HOP_STREAMS.quic[0], ...CHAINED }, HOP_STREAMS.quic[4], quicHop({ ports: '20000-30000' }, { udp: [REALM] })];
+const TURN = { type: 'turn', settings: { server: 'turn.example:3478' } };
+const IGNORED_HOPS = [...UNUSABLE_HOPS, HOP_STREAMS.quic[4], quicHop({ ports: '20000-30000' }, { udp: [REALM] }), quicHop({ ports: '20000-30000' }, { udp: [TURN] })];
+const LISTED_HOP = { ...hopMask({ mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '443, 20000,' }), ...CHAINED };
+const LIMITED_HOPS = [LISTED_HOP, ...[CHAINED, { sockopt: { interface: 'wgc1' } }, { sockopt: { mark: 5 } }, { sockopt: { interface: '', mark: 0 } }, {}].flatMap((limit) =>
+  [HOP_STREAMS.quic[0], HOP_STREAMS.quic[3], HOP_STREAMS.hysteria[0], ...HOP_STREAMS.mask].map((stream) => ({ ...stream, ...limit }))
+)];
+const limitedOutbounds = () => hopOutbounds(LIMITED_HOPS).map((outbound, i) => (i < LIMITED_HOPS.length - HOP_STREAMS.mask.length - 3 ? outbound : { ...outbound, sendThrough: '192.0.2.1' }));
+const hopPlaces = ({ hysteriaSettings, finalmask }: any) => ({
+  hysteria: hysteriaSettings.udphop && { interval: 30, ...hysteriaSettings.udphop },
+  quic: finalmask?.quicParams?.udpHop && { interval: 30, ...finalmask.quicParams.udpHop },
+  masks: finalmask?.udp ?? []
+});
 const hopOutbounds = (streams: object[]) => streams.map((streamSettings, i) => ({ tag: `hop ${i}`, protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings }));
 const ODD_STREAMS = [undefined, null, {}, { network: 'hysteria' }, hopStream({ finalmask: {} }), hopStream({ finalmask: null, hysteriaSettings: null }), hopStream({ finalmask: { udp: null, quicParams: null } }), { network: 'tcp', finalmask: { quicParams: { udpHop: { ports: '1-2' } } } }];
 const savedForCore = (core: string, outbounds: object[]) => {
@@ -619,9 +632,9 @@ const scenarios: Record<string, Scenario> = {
     ])
   ),
   ...Object.fromEntries(
-    [...HOP_CORES, ['26.9.9', 'mask', { RS_XRAY_VERSION: '26.9.9' }] as const].map(([core, , env]) => [
-      `port hopping that ${core} cannot use`,
-      refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: hopOutbounds(core === '26.9.9' ? [...IGNORED_HOPS, ...Object.values(HOP_STREAMS).flat()] : core === '26.2.6' || core.startsWith('26.3') || core.startsWith('26.7') ? UNUSABLE_HOPS : IGNORED_HOPS) })
+    HOP_CORES.flatMap(([core, place, env]) => [
+      [`port hopping that ${core} cannot use`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: hopOutbounds(place === 'mask' ? IGNORED_HOPS : UNUSABLE_HOPS) })],
+      [`port hopping with a proxy, an interface, a mark or an address on ${core}`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: limitedOutbounds() })]
     ])
   ),
   'chained JSON subscription with port hopping': {
@@ -1356,9 +1369,7 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
         if (form === place) return streams;
         return savedForCore(core, hopOutbounds(streams)).map(({ streamSettings: s }: any) => {
           const { udphop } = s.hysteriaSettings;
-          if (udphop) udphop.interval = parseInt(udphop.interval ?? 30);
-          const quic = s.finalmask?.quicParams;
-          if (quic?.udpHop && !quic.udpHop.ports) delete s.finalmask.quicParams;
+          if (udphop) udphop.interval ??= 30;
           return s;
         });
       });
@@ -1376,7 +1387,17 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
     });
 
-    it.each([...HOP_CORES.map(([core]) => core), '26.9.9'])('leaves port hopping that would stop or break the outbound on core %s as it is', async (core) => {
+    it.each(HOP_CORES)('puts port hopping with a proxy, an interface, a mark or an address where Apply does on core %s', async (core) => {
+      const r = await get(`port hopping with a proxy, an interface, a mark or an address on ${core}`);
+      const converted = saved(r).outbounds;
+      const applied = savedForCore(core, limitedOutbounds());
+      expect(converted.map((o: any) => hopPlaces(o.streamSettings))).toEqual(applied.map((o: any) => hopPlaces(o.streamSettings)));
+      expect(converted.map(({ sendThrough, streamSettings: { sockopt } }: any) => ({ sendThrough, sockopt }))).toEqual(limitedOutbounds().map(({ sendThrough, streamSettings: { sockopt } }: any) => ({ sendThrough, sockopt })));
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+    });
+
+    it.each(HOP_CORES)('leaves port hopping that would stop or break the outbound on core %s as it is', async (core) => {
       const name = `port hopping that ${core} cannot use`;
       const r = await get(name);
       expect(r.read('opt/etc/xray/config.json')).toBe(scenarios[name].files!['opt/etc/xray/config.json']);
@@ -1385,7 +1406,7 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
 
     it('takes the dialerProxy of the outbound into account for a JSON subscription', async () => {
       const r = await get('chained JSON subscription with port hopping');
-      expect(saved(r).outbounds[0].streamSettings).toEqual({ ...HOP_STREAMS.quic[0], ...CHAINED });
+      expect(saved(r).outbounds[0].streamSettings).toEqual({ ...HOP_STREAMS.hysteria[0], ...CHAINED });
       expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
     });
 

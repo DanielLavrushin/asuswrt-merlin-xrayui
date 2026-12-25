@@ -87,7 +87,7 @@ api_write_config() {
     outbound_tags=$(
       jq -c '
         [ .outbounds[]
-        | select(.tag and .protocol != "blackhole")
+        | select(.tag and .protocol != "blackhole" and .skipCheck != true)
         | .tag ]
         | unique
       ' "$XRAY_CONFIG_FILE"

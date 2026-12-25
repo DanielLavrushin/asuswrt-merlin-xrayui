@@ -37,6 +37,7 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
   public tag?: string;
   public surl?: string;
   public subPool?: SubPoolMetadata;
+  public skipCheck?: boolean;
   public settings?: TProxy;
 
   public streamSettings?: XrayStreamSettingsObject = new XrayStreamSettingsObject();
@@ -61,6 +62,7 @@ export class XrayOutboundObject<TProxy extends IProtocolType> {
     if (this.subPool && !this.subPool.enabled) {
       this.subPool = undefined;
     }
+    this.skipCheck = this.skipCheck || undefined;
 
     this.streamSettings = plainToInstance(XrayStreamSettingsObject, this.streamSettings);
     this.streamSettings = this.streamSettings ? this.streamSettings.normalize() : undefined;

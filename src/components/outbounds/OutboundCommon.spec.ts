@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { XrayOutboundObject, XrayVmessOutboundObject } from '@/modules/OutboundObjects';
+import { XrayRoutingObject } from '@/modules/CommonObjects';
+import xrayConfig from '@/modules/XrayConfig';
 import OutboundCommon from './OutboundCommon.vue';
 
 jest.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
@@ -23,5 +25,43 @@ describe('OutboundCommon.vue', () => {
     });
 
     expect(wrapper.findAll('.subscription-list option').map((option) => option.text())).toEqual(['readable']);
+  });
+
+  describe('skip check', () => {
+    afterEach(() => {
+      xrayConfig.routing = new XrayRoutingObject();
+    });
+
+    const open = (fields: Record<string, unknown>, balancers: unknown[] = []) => {
+      xrayConfig.routing = Object.assign(new XrayRoutingObject(), { balancers });
+      const proxy = Object.assign(new XrayOutboundObject<XrayVmessOutboundObject>(), { tag: 'lan-tv', protocol: 'freedom', ...fields });
+      const form = document.body.appendChild(document.createElement('div'));
+      form.className = 'formfontdesc';
+      const wrapper = mount(OutboundCommon, {
+        attachTo: form,
+        props: { proxy },
+        global: { provide: { uiResponse: ref({ xray: { check_connection: true } }) }, mocks: { $t: (key: string) => key }, stubs: { hint: true } }
+      });
+      return { wrapper, proxy, box: () => wrapper.find<HTMLInputElement>('input.skip-check') };
+    };
+    const leastPing = { tag: 'fast', selector: ['lan'], strategy: { type: 'leastPing' } };
+
+    it('sets the option on a free outbound and is absent on a blackhole', async () => {
+      const { box, wrapper } = open({});
+      expect(box().element.disabled).toBe(false);
+      await box().setValue(true);
+      expect((wrapper.vm as unknown as { proxy: { skipCheck?: boolean } }).proxy.skipCheck).toBe(true);
+      expect(open({ protocol: 'blackhole' }).box().exists()).toBe(false);
+    });
+
+    it('warns about the balancers and the pool that need the check only when it is on', async () => {
+      const { box, wrapper } = open({ subPool: { enabled: true } }, [leastPing]);
+      expect(box().element.disabled).toBe(false);
+      expect(wrapper.text()).not.toContain('warn_skip_check');
+      await box().setValue(true);
+      expect(wrapper.text()).toContain('warn_skip_check_balancer');
+      expect(wrapper.text()).toContain('warn_skip_check_pool');
+      expect(open({ tag: 'other', skipCheck: true }, [leastPing]).wrapper.text()).not.toContain('warn_skip_check');
+    });
   });
 });

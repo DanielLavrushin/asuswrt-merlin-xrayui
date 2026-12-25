@@ -25,6 +25,16 @@ describe('XrayOutboundObject', () => {
     expect(setSpy).toHaveBeenCalled();
   });
 
+  it.each([
+    [true, true],
+    [false, undefined]
+  ])('normalizes skipCheck %s to %s', (skipCheck, expected) => {
+    const ob = new XrayOutboundObject();
+    ob.tag = 'lan';
+    ob.skipCheck = skipCheck;
+    expect(ob.normalize()?.skipCheck).toBe(expected);
+  });
+
   it('isSystem flags sys tags', () => {
     const ob = new XrayOutboundObject();
     ob.tag = 'sys:test';

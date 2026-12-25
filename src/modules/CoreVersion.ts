@@ -29,6 +29,8 @@ export function coreBelow(target: string): boolean {
 type CoreFeatureRule = { since?: string; until?: string };
 
 const CORE_FEATURES = {
+  happyEyeballs: { since: '25.6.7' },
+  sniffingIpsExcluded: { since: '26.4.13' },
   allowInsecure: { until: '26.3.27' },
   pinnedPeerCertSha256: { since: '26.3.27' },
   verifyPeerCertByName: { since: '26.3.27' },

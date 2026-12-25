@@ -59,7 +59,7 @@ const SECRET_FIELDS = new Set([
 
 const SECRET_BRANCHES = new Set(['headers', 'subpool']);
 
-const IP_FIELDS = new Set(['hosts', 'ip', 'ips', 'listen', 'remotedns', 'remoteips', 'sendthrough', 'source', 'sourceip']);
+const IP_FIELDS = new Set(['hosts', 'ip', 'ips', 'ipsexcluded', 'listen', 'remotedns', 'remoteips', 'sendthrough', 'source', 'sourceip']);
 
 const SHARE_LINK = String.raw`\b(?:vless|vmess|trojan|ss|ssr|socks[45]?|hysteria2?|hy2|tuic|wireguard|wg|anytls)://\S+|\b[a-z][a-z0-9+.-]*://[^\s/?#@]*@\S+`;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

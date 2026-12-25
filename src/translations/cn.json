@@ -320,6 +320,9 @@
       "alert_delete_rule_confirm": "删除此规则？",
       "alert_ext_xrayui_in_ips": "自定义地理数据列表 (ext:xrayui:) 仅包含域名，不能用于 IP 列表：{entries}",
       "hint_friendly_name": "规则的友好名称。",
+      "label_rule_tag": "规则标签",
+      "hint_rule_tag": "规则在 Xray 内部的唯一名称，可选。供 Xray API 使用，例如 `xray api rmrules` 按标签删除规则。",
+      "alert_duplicate_rule_tag": "标签 {tag} 已被其他规则使用。规则标签重复时 Xray 无法启动。",
       "hint_outbound_tag": "出站代理的标签。当出站连接与标签匹配时，此规则将生效。",
       "hint_inbound_tags": "一个数组，每个项代表一个入站代理标签。当入站连接与数组中的任何标签匹配时，此规则将生效。",
       "hint_users": "将此规则应用于特定用户。当源用户与任何电子邮件匹配时，此规则将生效。",
@@ -604,7 +607,11 @@
       "hint_route_only": "仅用嗅探域名路由，保留目标 IP，默认`false`，需启用`destOverride`。<blockquote> 若能确保代理连接 DNS 解析正确，启用`routeOnly`+`destOverride`并设`domainStrategy`为`AsIs`，可实现域名与 IP 分离路由，IP 规则匹配时使用域名原始 IP。</blockquote>",
       "hint_domains_excluded": "若嗅探结果匹配列表中域名，不重写目标地址。<blockquote> **警告** 当前不支持路由层面的域名匹配，未来可能变更，不保证跨版本兼容。</blockquote>",
       "modal_domains_title": "管理排除域名",
-      "modal_domains_desc": "嗅探结果匹配列表域名时，不重写目标地址。"
+      "modal_domains_desc": "嗅探结果匹配列表域名时，不重写目标地址。",
+      "label_ips_excluded": "排除 IP 列表",
+      "hint_ips_excluded": "IP 地址、CIDR 网段或 `geoip:` 列表。对于发往这些目标的连接，嗅探到的域名既不用作目标地址，也不用于域名规则。",
+      "modal_ips_title": "管理排除 IP",
+      "modal_ips_desc": "每行一个 IP 地址、CIDR 网段或 geoip: 列表。对于发往这些目标的连接，嗅探到的域名既不用作目标地址，也不用于域名规则。"
     },
     "GeodatModal": {
       "modal_title": "管理 Geo 库",
@@ -1048,6 +1055,16 @@
       "hint_tcp_keepalive_idle": "TCP 连接空闲多少秒后，内核开始探测对端是否仍然在线。<br/><br/>对于<b>入站</b>，Xray 默认<b>不启用</b>保活，因此未正常关闭就消失的客户端（手机失去信号、NAT 后的客户端）的连接会一直保持数小时并占用路由器内存。与探测间隔一起设置此值（例如 <code>300</code>）即可关闭这类连接。<br/><br/>对于<b>出站</b>，Xray 默认在 45 秒后开始探测；<code>-1</code> 表示关闭。<br/><br/>留空或 0：使用 Xray 默认值。",
       "hint_tcp_keepalive_interval": "连接空闲后两次保活探测之间的秒数。若干次探测无响应后（内核参数 <code>tcp_keepalive_probes</code>：Asuswrt-Merlin 上为 5，多数 Linux 系统为 9）连接将被关闭；空闲时间 <code>300</code>、间隔 <code>30</code> 时，失效客户端在 10 分钟内即被断开。<br/><br/>如果只设置其中一个值，另一个使用操作系统默认值。<br/><br/>留空或 0：使用 Xray 默认值。",
       "hint_tcpmptcp": "启用或禁用多路径 TCP。",
+      "label_v6only": "仅 IPv6",
+      "hint_v6only": "入站仅接受 IPv6 连接。监听地址必须为空、`0.0.0.0` 或 IPv6 地址，使用其他 IPv4 地址时此设置无效。",
+      "label_he_delay": "Happy Eyeballs：延迟（毫秒）",
+      "hint_he_delay": "服务器域名有多个 IP 地址时，经过此延迟后开始连接下一个地址，并使用最先成功的连接。RFC 8305 推荐 250。仅对 TCP 生效，域名策略不能为 `AsIs`，与 dialerProxy 同时使用时无效。",
+      "label_he_ipv6": "Happy Eyeballs：优先 IPv6",
+      "hint_he_ipv6": "先尝试 IPv6 地址，再尝试 IPv4 地址。",
+      "label_he_interleave": "Happy Eyeballs：交错",
+      "hint_he_interleave": "切换到另一 IP 版本之前尝试的同版本地址数量。设为 `0` 时先尝试优先版本的全部地址。",
+      "label_he_concurrent": "Happy Eyeballs：并行尝试",
+      "hint_he_concurrent": "同时进行的最大连接尝试数。",
       "hint_dealer_proxy": "出站代理的标识符。当该值不为空时，将使用指定的出站来建立连接。该选项可用于支持底层传输协议的链式转发。"
     },
     "Rtls": {

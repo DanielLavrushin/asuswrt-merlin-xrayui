@@ -194,7 +194,7 @@ describe('hideSensitiveData', () => {
   it('masks single public IP addresses in address fields but keeps ranges and local addresses', () => {
     const masked = hideSensitiveData({
       inbounds: [
-        { listen: '203.0.113.10', port: 443 },
+        { listen: '203.0.113.10', port: 443, sniffing: { ipsExcluded: ['198.51.100.7', '10.0.0.0/8', 'geoip:private'] } },
         { listen: '0.0.0.0', port: 1080, settings: { ip: '192.168.50.1' } }
       ],
       outbounds: [{ protocol: 'wireguard', settings: { remoteDNS: ['10.0.0.1', '203.0.113.53'] } }],
@@ -204,6 +204,7 @@ describe('hideSensitiveData', () => {
     }) as any;
 
     expect(masked.inbounds[0].listen).toBe('************');
+    expect(masked.inbounds[0].sniffing.ipsExcluded).toEqual(['************', '10.0.0.0/8', 'geoip:private']);
     expect(masked.inbounds[1]).toMatchObject({ listen: '0.0.0.0', settings: { ip: '192.168.50.1' } });
     expect(masked.outbounds[0].settings.remoteDNS).toEqual(['10.0.0.1', '************']);
     expect(masked.routing.rules[0].ip).toEqual(['**********', '***********', '91.108.4.0/22', '10.0.0.0/8', 'geoip:telegram']);

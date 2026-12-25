@@ -38,6 +38,27 @@ describe('CommonObjects', () => {
       expect(res?.enabled).toBe(true);
       expect(res?.destOverride).toEqual(['http']);
     });
+
+    it('keeps excluded IPs and drops an empty list', () => {
+      const sniffing = new XraySniffingObject();
+      sniffing.enabled = true;
+      sniffing.ipsExcluded = ['10.0.0.0/8', 'geoip:private'];
+      expect(sniffing.normalize()?.ipsExcluded).toEqual(['10.0.0.0/8', 'geoip:private']);
+      sniffing.ipsExcluded = [];
+      expect(sniffing.normalize()?.ipsExcluded).toBeUndefined();
+    });
+  });
+
+  describe('XrayRoutingRuleObject', () => {
+    it('keeps a rule tag and drops an empty one', () => {
+      const rule = new XrayRoutingRuleObject();
+      rule.ruleTag = 'ads';
+      rule.normalize();
+      expect(rule.ruleTag).toBe('ads');
+      rule.ruleTag = '';
+      rule.normalize();
+      expect(rule.ruleTag).toBeUndefined();
+    });
   });
 
   describe('XrayXmuxObject', () => {
@@ -463,6 +484,41 @@ describe('CommonObjects', () => {
       expect(so.domainStrategy).toBe('UseIPv6');
       expect(so.mark).toBe(100);
       expect(so.tcpMptcp).toBe(true);
+    });
+
+    it('keeps v6only only when it is on', () => {
+      const so = new XraySockoptObject();
+      so.v6only = false;
+      expect(so.normalize()).toBeUndefined();
+      so.v6only = true;
+      expect(so.normalize()?.v6only).toBe(true);
+    });
+
+    const happyEyeballs = (settings: unknown) => {
+      const s = plainToInstance(XrayStreamSettingsObject, { network: 'tcp', sockopt: { happyEyeballs: settings } });
+      s.sockopt = plainToInstance(XraySockoptObject, s.sockopt);
+      return JSON.parse(JSON.stringify(s.normalize() ?? {})).sockopt?.happyEyeballs;
+    };
+
+    it('strips the Xray defaults of happyEyeballs', () => {
+      expect(happyEyeballs({ tryDelayMs: 250, prioritizeIPv6: false, interleave: 1, maxConcurrentTry: 4 })).toEqual({ tryDelayMs: 250 });
+      expect(happyEyeballs({ tryDelayMs: 250, interleave: '', maxConcurrentTry: null })).toEqual({ tryDelayMs: 250 });
+    });
+
+    it('keeps custom happyEyeballs values, zeros included', () => {
+      const custom = { tryDelayMs: 100, prioritizeIPv6: true, interleave: 0, maxConcurrentTry: 0 };
+      expect(happyEyeballs(custom)).toEqual(custom);
+    });
+
+    it('caps happyEyeballs values that Xray cannot read', () => {
+      const max = 4294967295;
+      const largest = { tryDelayMs: max, interleave: max, maxConcurrentTry: max };
+      expect(happyEyeballs(largest)).toEqual(largest);
+      expect(happyEyeballs({ tryDelayMs: 1e21, interleave: max + 1, maxConcurrentTry: max + 1 })).toEqual(largest);
+    });
+
+    it.each([undefined, 0, '', -5])('drops happyEyeballs without a delay (%p)', (tryDelayMs) => {
+      expect(happyEyeballs({ tryDelayMs, prioritizeIPv6: true, interleave: 2 })).toBeUndefined();
     });
 
     const keepAlive = (idle?: unknown, interval?: unknown) => {

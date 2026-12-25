@@ -9,7 +9,7 @@
         </div>
       </header>
 
-      <modal ref="logsModal" width="85%" :title="$t('com.Logs.title')">
+      <modal ref="logsModal" width="85%" fill :title="$t('com.Logs.title')">
         <div class="logs-shell">
           <div class="log-head">
             <div class="log-tabs" role="group" :aria-label="$t('com.Logs.type')">
@@ -514,6 +514,9 @@
   }
 
   .logs-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     text-align: left;
     color: #fff;
     font-size: 13px;
@@ -627,8 +630,8 @@
     }
 
     .table-wrapper {
-      height: calc(100vh - 290px);
-      min-height: 180px;
+      flex: 1 0 0;
+      min-height: 120px;
       overflow: auto;
       background: #2f3a3e;
     }

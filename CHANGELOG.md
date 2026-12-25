@@ -8,6 +8,10 @@ All notable changes to XRAYUI are documented in this file.
 
 - More Xray settings, which until now could only be written into the configuration by hand: **Excluded IPs** in the sniffing settings (Xray-core 26.4.13 and later), **Rule tag** in the routing rules, and in **Transparent Proxy Settings** the **Happy Eyeballs** settings of outbounds and **IPv6 only** for inbounds. Editing a rule in the UI also removed a rule tag written by hand, and it is kept now. ([#457](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/457))
 
+### Fixed
+
+- On a phone the top and the bottom of the **Logs** window were cut off, together with the title and the **Close** button. In other tall windows, such as the update window with a long changelog, the title and the buttons scrolled out of view with the content.
+
 ## [0.72.0] - 2026-12-17
 
 ### Added

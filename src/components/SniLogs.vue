@@ -404,9 +404,9 @@
 
 <style scoped lang="scss">
   .sni-logs {
-    .table-wrapper {
-      height: calc(100vh - 370px);
-    }
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
     .sni-note,
     .sni-stats {
       color: #b8c4c7;

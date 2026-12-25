@@ -14,6 +14,7 @@ start() {
     watchdog_mark_desired
 
     migrate_tun_inbounds_config
+    restore_reverse_section
     migrate_config_for_core
 
     cleanup_stale_asdfiles

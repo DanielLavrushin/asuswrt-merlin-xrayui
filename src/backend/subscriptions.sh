@@ -70,12 +70,14 @@ process_subscriptions() {
     local dec_file="/tmp/xrayui_surl_dec.$$"
     local cfg_file="$config_file.subs.$$"
     local new_file="$config_file.subs.new.$$"
+    local core_filter
 
     cp -p "$config_file" "$cfg_file" || {
         rm -f "$cfg_file"
         return 1
     }
     xrayui_core_probe
+    core_filter=$(core_outbound_filter)
     while IFS= read -r entry; do
         [ -z "$entry" ] && continue
         idx=$(printf '%s' "$entry" | jq -r '.idx')
@@ -98,7 +100,7 @@ process_subscriptions() {
                 (.outbounds // [])
                 | (if ($t != "") then (map(select(.tag==$t)) | first) else null end)
                   // (map(select(.protocol==$p)) | first)' "$dec_file")
-            rep=$(outbound_for_core "$(subscription_ss2022_outbound "$rep")")
+            rep=$(subscription_ss2022_outbound "$rep")
         else
             rep=$(subscription_pick_from_list "$tag" "$proto" "$dec_file" "$hp")
         fi
@@ -111,7 +113,7 @@ process_subscriptions() {
             --arg pos "$idx" \
             --arg url "$url" \
             --arg tag "$tag" \
-            --argjson rep "$rep" '
+            --argjson rep "$rep" "$CORE_FORMAT_JQ"'
                 ($pos|tonumber) as $i
                 | (.outbounds[$i] | del(.settings, .streamSettings, .protocol, .subPool)) as $keep
                 | (try .outbounds[$i].streamSettings.sockopt catch null) as $sock
@@ -121,6 +123,7 @@ process_subscriptions() {
                         then .streamSettings = ((.streamSettings // {}) + {sockopt:$sock})
                         else .
                         end
+                    | '"$core_filter"'
                     )' "$cfg_file" >"$new_file" && [ -s "$new_file" ] && cat "$new_file" >"$cfg_file"
         rm -f "$new_file"
     done <<EOF

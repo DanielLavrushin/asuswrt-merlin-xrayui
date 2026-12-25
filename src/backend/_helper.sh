@@ -807,22 +807,67 @@ CORE_FORMAT_JQ='
         | (.streamSettings | .. | objects | select(has("scMaxEachPostBytes")).scMaxEachPostBytes) |= post_size
         | del(.streamSettings | objects | select(.network | IN("xhttp", "splithttp")) | .finalmask | objects | .quicParams | objects
             | select((.congestion | strings | ascii_downcase) == "brutal").congestion);
-    def core_outbound: flat_outbound | core_transport;
+    def hop_interval:
+        (tostring | split("-") | map(tonumber? // 0)) as $bounds
+        | if ($bounds | length) > 2 or ($bounds | min) < 5 then 30
+          elif ($bounds | length) == 2 then "\($bounds[0])-\($bounds[1])"
+          else $bounds[0] end;
+    def hop_ports:
+        split(",") | length > 0 and all(.[];
+            ltrimstr(" ") | rtrimstr(" ") | split("-") | (length == 1 or length == 2)
+                and all(.[]; length > 0 and (explode | all(.[]; . >= 48 and . <= 57)))
+                and (map(tonumber) | .[0] >= 1 and .[0] <= .[-1] and .[-1] <= 65535));
+    def udp_hop($place):
+        if (.streamSettings | type) != "object" or .streamSettings.network != "hysteria" then .
+        else .streamSettings |= (
+            {
+                mask: ([.finalmask.udp[]? | select(.type == "udphop") | .settings // {}][0]),
+                quic: .finalmask.quicParams.udpHop,
+                hysteria: .hysteriaSettings.udphop
+            } as $hops
+            | ([$hops.mask, $hops.quic, $hops.hysteria | objects
+                | {ports: (.remotePorts // .ports // .port // "" | tostring), interval: (.interval | hop_interval)}
+                | select(.ports | hop_ports)][0]) as $hop
+            | any(.finalmask.udp[]?; .type | IN("xicmp", "realm")) as $blocked
+            | if ($hops | del(.[$place]) | all(.[]; . == null))
+                or ($hop == null and $hops.mask == null)
+                or ($place == "mask" and ($hops.mask != null or $blocked or (.sockopt.dialerProxy // "") != ""))
+              then .
+              else
+                del(.hysteriaSettings.udphop, .finalmask.quicParams.udpHop)
+                | del(.finalmask.udp[]? | select(.type == "udphop"))
+                | if $hop == null or $blocked then .
+                  elif $place == "mask" then .finalmask.udp += [{type: "udphop", settings: {mode: "intervalLocal,intervalRemote", interval: $hop.interval, remotePorts: $hop.ports}}]
+                  elif $place == "quic" then .finalmask.quicParams.udpHop = $hop
+                  elif .hysteriaSettings != null then .hysteriaSettings.udphop = {port: $hop.ports, interval: ($hop.interval | tostring | split("-")[0] | tonumber)}
+                  else . end
+                | del(.finalmask.quicParams | select(. == {}))
+                | del(.finalmask.udp | select(. == []))
+                | del(.finalmask | select(. == {}))
+              end
+        ) end;
     def core_config:
         .inbounds[]? |= core_transport
-        | .outbounds[]? |= core_outbound
         | if (.dns | type) == "object" and ((.dns.servers // []) | length) == 0
           then .dns.servers = [{address: "localhost", tag: "sys:localhost"}] else . end;
 '
 
-outbound_for_core() {
-    if core_before "26.9.9"; then
-        printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ nest_outbound"
+core_outbound_filter() {
+    if core_before "26.3.23"; then
+        echo 'nest_outbound | udp_hop("hysteria")'
+    elif core_before "26.9.9"; then
+        echo 'nest_outbound | udp_hop("quic")'
+    elif core_before "26.9.30"; then
+        echo '.'
     elif core_before "26.12.22"; then
-        printf '%s' "$1"
+        echo 'udp_hop("mask")'
     else
-        printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ core_outbound"
+        echo 'flat_outbound | core_transport | udp_hop("mask")'
     fi
+}
+
+outbound_for_core() {
+    printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ $(core_outbound_filter)"
 }
 
 core_inbounds_broken_by_counters() {

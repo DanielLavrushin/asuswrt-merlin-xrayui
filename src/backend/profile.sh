@@ -51,7 +51,7 @@ delete_config_profile() {
     local profile_path="/opt/etc/xray/$profile"
 
     if [ -f "$profile_path" ]; then
-        rm -f "$profile_path"
+        rm -f "$profile_path" "$profile_path.reverse"
         if [ $? -eq 0 ]; then
             log_ok "Profile $profile deleted successfully."
         else

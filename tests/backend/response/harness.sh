@@ -202,6 +202,28 @@ migrate_outbounds() {
     )
 }
 
+restore_reverse() {
+    rewrite "${RS_CONFIG_SCRIPT:-$REPO_DIR/src/backend/config.sh}" config
+    (
+        . "$RS_STATE/config.$$.sh"
+        restore_reverse_section
+        ev "restore rc=$?"
+        restore_reverse_section
+        ev "restore again rc=$?"
+        ev "copies: $(cd "$RS_STATE/opt/etc/xray" && echo config.json.*)"
+    )
+}
+
+delete_profile() {
+    rewrite "${RS_PROFILE_SCRIPT:-$REPO_DIR/src/backend/profile.sh}" profile
+    (
+        . "$RS_STATE/profile.$$.sh"
+        reconstruct_payload() { echo '{"profile":"second"}'; }
+        delete_config_profile
+        ev "files: $(cd "$RS_STATE/opt/etc/xray" && echo *)"
+    )
+}
+
 test_dispatch() {
     load_xrayui_config() { XRAY_CONFIG_FILE="$RS_STATE/opt/etc/xray/second.json"; }
     migrate_config_for_core() { ev "migrate ${XRAY_CONFIG_FILE##*/}"; }

@@ -28,14 +28,35 @@ update_xrayui_config() {
     fi
 }
 
+restore_reverse_section() {
+    local copy="$XRAY_CONFIG_FILE.reverse"
+    [ -f "$copy" ] && core_before "26.4.25" || return 0
+    if jq -e '.reverse' "$XRAY_CONFIG_FILE" >/dev/null 2>&1; then
+        mv -f "$copy" "$copy.old" && log_info "The configuration already has a Reverse Proxy section. The saved copy was not used and is in $copy.old."
+        return 0
+    fi
+    jq -e '.reverse | objects' "$copy" >/dev/null 2>&1 || return 0
+    if jq -e --slurpfile copy "$copy" '
+        [$copy[0].reverse.portals[]?.tag] as $portals
+        | any(.outbounds[]?.tag, (.inbounds[]?.settings | objects | .clients[]?.reverse | objects | .tag); . != null and IN($portals[]))' \
+        "$XRAY_CONFIG_FILE" >/dev/null 2>&1; then
+        log_warn "The Reverse Proxy settings were not restored: another outbound or client already uses the tag of a portal. They are still in $copy."
+        return 0
+    fi
+    if ! jq_update_file "$XRAY_CONFIG_FILE" --slurpfile copy "$copy" '.reverse = $copy[0].reverse'; then
+        log_error "Failed to restore the Reverse Proxy settings. They are still in $copy."
+        return 1
+    fi
+    rm -f "$copy"
+    log_ok "The installed Xray-core has the Reverse Proxy section again. Its settings were restored."
+}
+
 migrate_config_for_core() {
     [ -f "$XRAY_CONFIG_FILE" ] || return 0
-    local filter="." drop_reverse="" reverse_copy=""
-    if core_before "26.9.9"; then
-        filter=".outbounds[]? |= nest_outbound"
-    elif ! core_before "26.12.22"; then
-        filter="core_config"
-    fi
+    xrayui_core_probe
+    local filter drop_reverse="" reverse_copy=""
+    filter=".outbounds[]? |= ($(core_outbound_filter))"
+    core_before "26.12.22" || filter="$filter | core_config"
     if [ -n "$(xrayui_core_version)" ] && ! core_before "26.4.25"; then
         filter="$filter | del(.reverse)"
         drop_reverse=1

@@ -796,6 +796,8 @@ CORE_FORMAT_JQ='
         | ([[$chars[] | select(. < 97 and . != 32)] | implode | tonumber?][0] // 0) as $value
         | if ($unit == 107 and $value >= 512 and $value < 524.288)
             or ($unit == 109 and $value >= 0.5 and $value < 0.524288)
+            or ($unit == 103 and $value >= 0.5 / 1024 and $value < 0.000524288)
+            or ($unit == 116 and $value >= 0.5 / 1048576 and $value < 0.000000524288)
           then "525 kbps" else . end;
     def post_size:
         (tostring | split("-") | map(tonumber? // -1)) as $bounds

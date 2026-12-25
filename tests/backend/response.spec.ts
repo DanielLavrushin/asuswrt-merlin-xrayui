@@ -275,7 +275,8 @@ const REFUSED_CONFIG = {
     { tag: 'xhttp', protocol: 'vless', settings: { ...NODE, id: NODE_ID, reverse: { tag: 'r' } }, streamSettings: xhttpStream('1000-2000', -5) },
     { tag: 'half', ...hysteria('0.5 mbps', '100 mbps') },
     { tag: 'always refused', ...hysteria('100 kbps', '512') },
-    { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } }
+    { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } },
+    { tag: 'large units', ...hysteria('0.0005 gbps', '0.0000005 tbps') }
   ],
   dns: { tag: 'dnsQuery', hosts: { 'nas.example': '192.168.50.5' } }
 };
@@ -288,7 +289,8 @@ const ACCEPTED_CONFIG = {
     { ...REFUSED_CONFIG.outbounds[0], streamSettings: xhttpStream('1000-2000', 1000000) },
     { tag: 'half', ...hysteria('525 kbps', '100 mbps') },
     REFUSED_CONFIG.outbounds[2],
-    { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } }
+    { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } },
+    { tag: 'large units', ...hysteria('525 kbps', '525 kbps') }
   ],
   dns: { ...REFUSED_CONFIG.dns, servers: [{ address: 'localhost', tag: 'sys:localhost' }] }
 };

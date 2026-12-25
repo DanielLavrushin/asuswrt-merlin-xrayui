@@ -770,8 +770,12 @@ export class XrayStreamSettingsObject {
 
     if (this.normalizeAllSettings) this.normalizeAllSettings();
 
-    const quicParams = this.finalmask?.quicParams;
-    if (network === 'xhttp' && quicParams?.congestion === 'brutal' && !coreSupports('xhttpBrutalCongestion')) quicParams.congestion = undefined;
+    if (network === 'xhttp' && !coreSupports('xhttpBrutalCongestion')) {
+      for (const stream of [this, this.xhttpSettings?.extra?.downloadSettings]) {
+        const quicParams = stream?.finalmask?.quicParams;
+        if (quicParams && String(quicParams.congestion).toLowerCase() === 'brutal') quicParams.congestion = undefined;
+      }
+    }
 
     if (this.finalmask && typeof this.finalmask.normalize === 'function') {
       this.finalmask = this.finalmask.normalize();

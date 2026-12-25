@@ -275,6 +275,7 @@ export class XrayDownloadSettingsObject {
   public tlsSettings?: XrayStreamTlsSettingsObject;
   public realitySettings?: XrayStreamRealitySettingsObject;
   public xhttpSettings?: XrayStreamHttpSettingsObject;
+  public finalmask?: XrayFinalMaskSettingsObject;
   public sockopt?: XraySockoptObject;
 
   normalize = (): this | undefined => {

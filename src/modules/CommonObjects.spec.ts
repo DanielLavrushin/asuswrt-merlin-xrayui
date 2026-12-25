@@ -17,7 +17,7 @@ import {
   XrayStreamTlsSettingsObject,
   XrayXmuxObject
 } from './CommonObjects';
-import { XrayStreamWsSettingsObject, XrayStreamTcpSettingsObject } from './TransportObjects';
+import { XrayStreamHttpSettingsObject, XrayStreamWsSettingsObject, XrayStreamTcpSettingsObject } from './TransportObjects';
 import { setCoreVersion } from './CoreVersion';
 
 describe('CommonObjects', () => {
@@ -708,6 +708,7 @@ describe('CommonObjects', () => {
 
     it.each([
       ['26.12.22', 'xhttp', 'brutal', undefined],
+      ['26.12.22', 'xhttp', 'Brutal', undefined],
       ['26.12.22', 'xhttp', 'force-brutal', 'force-brutal'],
       ['26.12.22', 'hysteria', 'brutal', 'brutal'],
       ['26.11.9', 'xhttp', 'brutal', 'brutal']
@@ -716,6 +717,19 @@ describe('CommonObjects', () => {
       const stream = plainToInstance(XrayStreamSettingsObject, { network, finalmask: { quicParams: { congestion, brutalUp: '100 mbps' } } });
 
       expect(stream.normalize()?.finalmask?.quicParams).toMatchObject({ congestion: expected, brutalUp: '100 mbps' });
+    });
+
+    it.each([
+      ['26.12.22', 'brutal', undefined],
+      ['26.12.22', 'Brutal', undefined],
+      ['26.12.22', 'force-brutal', 'force-brutal'],
+      ['26.11.9', 'brutal', 'brutal']
+    ])('core %s, download settings with %s', (core, congestion, expected) => {
+      setCoreVersion(core);
+      const downloadSettings = { address: 'down.example', finalmask: { quicParams: { congestion, brutalUp: '100 mbps' } } };
+      const stream = plainToInstance(XrayStreamSettingsObject, { network: 'xhttp', xhttpSettings: XrayStreamHttpSettingsObject.fromPlain({ extra: { downloadSettings } }) });
+
+      expect(stream.normalize()?.xhttpSettings?.extra?.downloadSettings?.finalmask?.quicParams).toMatchObject({ congestion: expected, brutalUp: '100 mbps' });
     });
   });
 

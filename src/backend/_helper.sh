@@ -823,10 +823,10 @@ CORE_FORMAT_JQ='
           elif ($bounds | length) == 2 then "\($bounds[0])-\($bounds[1])"
           else $bounds[0] end;
     def hop_ports:
-        split(",") | length > 0 and all(.[];
+        split(",") | length > 0 and all(.[]; startswith("env:") or (
             split("-") | (length == 2 or (length == 1 and (.[0] | startswith("0") | not)))
                 and all(.[]; length > 0 and (explode | all(.[]; . >= 48 and . <= 57)))
-                and (map(tonumber) | .[0] >= 1 and .[0] <= .[-1] and .[-1] <= 65535));
+                and (map(tonumber) | .[0] >= 1 and .[0] <= .[-1] and .[-1] <= 65535)));
     def udp_hop($place):
         if (.streamSettings | type) != "object" or .streamSettings.network != "hysteria" then .
         else .streamSettings |= (
@@ -836,7 +836,7 @@ CORE_FORMAT_JQ='
                 hysteria: .hysteriaSettings.udphop
             } as $hops
             | ([$hops.mask, $hops.quic, $hops.hysteria | objects
-                | {ports: (.remotePorts // .ports // .port // "" | tostring | split(",") | map(ltrimstr(" ") | rtrimstr(" ") | select(. != "")) | join(",")), interval: (.interval | hop_interval)}
+                | {ports: (.remotePorts // .ports // .port // "" | tostring | split(",") | map(split(" ") | map(select(. != "")) | join(" ") | select(. != "")) | join(",")), interval: (.interval | hop_interval)}
                 | select(.ports | hop_ports)][0]) as $hop
             | any(.finalmask.udp[]?; .type | IN("xicmp", "realm", "turn")) as $blocked
             | (if (.sockopt.dialerProxy // "") == ""

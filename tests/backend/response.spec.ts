@@ -315,7 +315,7 @@ const HOP_STREAMS: Record<string, object[]> = {
     quicHop({ ports: '20000-30000', interval: '0-30' }),
     quicHop({ ports: '20000,30000', interval: '10-40' }, { udp: [{ type: 'salamander', settings: { password: 'secret' } }] }),
     quicHop({ ports: '20000-30000' }, { udp: [{ type: 'xicmp', settings: { ips: ['203.0.113.7'] } }] }),
-    quicHop({ ports: '20000-20010, 30000,', interval: 10 }),
+    quicHop({ ports: ' 20000-20010,   30000  , env:HOP_PORTS,', interval: 10 }),
     hopStream({ finalmask: { quicParams: { congestion: 'brutal', brutalUp: '60 mbps', udpHop: { ports: 443, interval: 3 } } } })
   ],
   hysteria: [{ port: '20000-30000', interval: 10 }, { port: '20000-30000' }].map((udphop) => hopStream({ hysteriaSettings: { version: 2, auth: 'x', udphop } })),
@@ -365,7 +365,7 @@ const UNUSABLE_HOPS = [
 const REALM = { type: 'realm', settings: { url: 'realm://token@realm.example/room' } };
 const TURN = { type: 'turn', settings: { server: 'turn.example:3478' } };
 const IGNORED_HOPS = [...UNUSABLE_HOPS, HOP_STREAMS.quic[4], quicHop({ ports: '20000-30000' }, { udp: [REALM] }), quicHop({ ports: '20000-30000' }, { udp: [TURN] })];
-const LISTED_HOP = { ...hopMask({ mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '443, 20000,' }), ...CHAINED };
+const LISTED_HOP = { ...hopMask({ mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '443,   20000  , env:HOP_PORTS,' }), ...CHAINED };
 const LIMITED_HOPS = [LISTED_HOP, ...[CHAINED, { sockopt: { interface: 'wgc1' } }, { sockopt: { mark: 5 } }, { sockopt: { interface: '', mark: 0 } }, {}].flatMap((limit) =>
   [HOP_STREAMS.quic[0], HOP_STREAMS.quic[3], HOP_STREAMS.hysteria[0], ...HOP_STREAMS.mask].map((stream) => ({ ...stream, ...limit }))
 )];

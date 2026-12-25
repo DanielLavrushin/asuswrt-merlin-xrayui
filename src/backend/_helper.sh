@@ -807,7 +807,7 @@ CORE_FORMAT_JQ='
     def core_transport:
         (.streamSettings | .. | objects | (select(has("brutalUp")).brutalUp, select(has("brutalDown")).brutalDown)) |= brutal_bandwidth
         | (.streamSettings | .. | objects | select(has("scMaxEachPostBytes")).scMaxEachPostBytes) |= post_size
-        | del(.streamSettings | objects | select(.network | IN("xhttp", "splithttp")) | .finalmask | objects | .quicParams | objects
+        | del(.streamSettings | .. | objects | select(.method // .network | strings | ascii_downcase | IN("xhttp", "splithttp")) | .finalmask | objects | .quicParams | objects
             | select((.congestion | strings | ascii_downcase) == "brutal").congestion);
     def hop_interval:
         (tostring | split("-") | map(tonumber? // 0)) as $bounds

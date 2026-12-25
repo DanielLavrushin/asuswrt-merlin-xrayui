@@ -264,6 +264,18 @@ const xhttpStream = (scMaxEachPostBytes: unknown, download?: unknown) => ({
   network: 'xhttp',
   xhttpSettings: { path: '/x', extra: { scMaxEachPostBytes, downloadSettings: { address: 'down.example', xhttpSettings: { extra: { scMaxEachPostBytes: download } } } } }
 });
+const brutalStream = (name: object, congestion: object, downloadName: object = name) => ({
+  ...name,
+  xhttpSettings: { path: '/x', extra: { downloadSettings: { address: 'down.example', ...downloadName, finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } } } } },
+  finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } }
+});
+const BRUTAL_STREAMS = (congestion: object) => [
+  brutalStream({ network: 'xhttp' }, congestion),
+  brutalStream({ network: 'XHTTP' }, congestion),
+  brutalStream({ method: 'xhttp' }, congestion),
+  brutalStream({ network: 'tcp', method: 'SplitHTTP' }, congestion, { network: 'splithttp' })
+].map((streamSettings, i) => ({ tag: `brutal ${i}`, protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings }));
+const KEPT_BRUTAL = { tag: 'kept brutal', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: brutalStream({ network: 'xhttp', method: 'raw' }, { congestion: 'brutal' }, { network: 'raw' }) };
 const hysteria = (brutalUp: string, brutalDown: string) => ({ protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: { network: 'hysteria', finalmask: { quicParams: { congestion: 'brutal', brutalUp, brutalDown } } } });
 const REVERSE = { reverse: { bridges: [], portals: [{ tag: 'portal', domain: 'reverse.example' }] } };
 const REFUSED_CONFIG = {
@@ -276,7 +288,9 @@ const REFUSED_CONFIG = {
     { tag: 'half', ...hysteria('0.5 mbps', '100 mbps') },
     { tag: 'always refused', ...hysteria('100 kbps', '512') },
     { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } },
-    { tag: 'large units', ...hysteria('0.0005 gbps', '0.0000005 tbps') }
+    { tag: 'large units', ...hysteria('0.0005 gbps', '0.0000005 tbps') },
+    ...BRUTAL_STREAMS({ congestion: 'brutal' }),
+    KEPT_BRUTAL
   ],
   dns: { tag: 'dnsQuery', hosts: { 'nas.example': '192.168.50.5' } }
 };
@@ -290,7 +304,9 @@ const ACCEPTED_CONFIG = {
     { tag: 'half', ...hysteria('525 kbps', '100 mbps') },
     REFUSED_CONFIG.outbounds[2],
     { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } },
-    { tag: 'large units', ...hysteria('525 kbps', '525 kbps') }
+    { tag: 'large units', ...hysteria('525 kbps', '525 kbps') },
+    ...BRUTAL_STREAMS({}),
+    KEPT_BRUTAL
   ],
   dns: { ...REFUSED_CONFIG.dns, servers: [{ address: 'localhost', tag: 'sys:localhost' }] }
 };

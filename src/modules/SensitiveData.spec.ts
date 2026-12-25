@@ -90,6 +90,18 @@ describe('hideSensitiveData', () => {
     expect(masked.outbounds[0].streamSettings.realitySettings.fingerprint).toBe('chrome');
   });
 
+  it('masks the server and the credentials of flat outbound settings', () => {
+    const flat = [
+      { protocol: 'vless', settings: { address: 'node.example', port: 443, id: uuid, encryption: 'mlkem768x25519plus.native.0rtt.key', flow: 'xtls-rprx-vision' } },
+      { protocol: 'trojan', settings: { address: 'node.example', port: 443, password: 'S3cretPwd' } },
+      { protocol: 'socks', settings: { address: 'node.example', port: 1080, user: 'S0cksUser', pass: 'S0cksPass' } }
+    ];
+    const text = JSON.stringify(hideSensitiveData({ outbounds: flat }));
+
+    ['node.example', uuid, 'mlkem768x25519plus', 'S3cretPwd', 'S0cksUser', 'S0cksPass'].forEach((secret) => expect(text).not.toContain(secret));
+    expect(text).toContain('xtls-rprx-vision');
+  });
+
   it('masks share links and UUIDs in any field', () => {
     const link = 'trojan://secret@198.51.100.9:443';
     const masked = hideSensitiveData({ outbounds: [{ tag: 'node', remark: `backup ${link}`, note: `id ${uuid.toUpperCase()}` }] }) as any;
@@ -177,6 +189,23 @@ describe('hideSensitiveData', () => {
     ])('keeps %s readable', (path, value) => {
       expect(get(masked, path)).toBe(value);
     });
+  });
+
+  it('masks the credentials and the storage of an XDrive transport', () => {
+    const xdriveSettings = {
+      service: 'google-drive',
+      remoteFolder: 'folder-id',
+      secrets: ['client-id', 'client-secret', 'refresh-token'],
+      s3: { endpoint: 's3.example.org', region: 'eu-central-1', bucket: 'my-bucket' },
+      template: { list: { url: 'https://files.example.org/list', headers: { Authorization: 'Bearer abc' } } },
+      segmentBytes: 65536
+    };
+    const masked = JSON.stringify(hideSensitiveData({ outbounds: [{ streamSettings: { network: 'xdrive', xdriveSettings } }] }));
+
+    for (const secret of ['folder-id', 'client-id', 'client-secret', 'refresh-token', 's3.example.org', 'my-bucket', 'files.example.org', 'Bearer abc']) {
+      expect(masked).not.toContain(secret);
+    }
+    for (const kept of ['google-drive', 'eu-central-1', '65536']) expect(masked).toContain(kept);
   });
 
   it('masks single public IP addresses in address fields but keeps ranges and local addresses', () => {

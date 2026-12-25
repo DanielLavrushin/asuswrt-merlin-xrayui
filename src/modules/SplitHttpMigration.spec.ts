@@ -1,5 +1,5 @@
 import { plainToInstance } from 'class-transformer';
-import { XrayStreamSettingsObject, XrayXmuxObject } from './CommonObjects';
+import { XrayStreamSettingsObject } from './CommonObjects';
 import { XrayStreamHttpSettingsObject, migrateSplitHttpToXhttp, type SplitHttpMigratableStream } from './TransportObjects';
 
 // Xray-core 24.10.31 renamed SplitHTTP to XHTTP. They are one transport with two spellings
@@ -34,9 +34,15 @@ describe('migrateSplitHttpToXhttp', () => {
     expect(extra.scMaxEachPostBytes).toBe(2000000);
     expect(extra.scMinPostsIntervalMs).toBe(55);
     expect(extra.noSSEHeader).toBe(true);
-    expect(extra.xmux).toBeInstanceOf(XrayXmuxObject);
     expect(extra.xmux!.maxConcurrency).toBe('8-16');
     expect(extra.xmux!.maxConnections).toBe(4);
+  });
+
+  it('keeps the mode and the fields under extra, which the core reads here too', () => {
+    const s = legacy({ mode: 'packet-up', noSSEHeader: false, extra: { noSSEHeader: true, downloadSettings: { address: 'down.example' } } }) as SplitHttpMigratableStream;
+    migrateSplitHttpToXhttp(s);
+
+    expect(s.xhttpSettings).toMatchObject({ path: '/legacy', mode: 'packet-up', extra: { noSSEHeader: true, downloadSettings: { address: 'down.example' } } });
   });
 
   it('drops scMaxConcurrentPosts, which core removed, without remapping it', () => {

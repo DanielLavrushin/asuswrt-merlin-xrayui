@@ -46,7 +46,7 @@ describe('buildShareLink', () => {
         expect(url).not.toContain('undefined');
         expect(url).not.toContain('PRIVATE');
         expect(withoutAlpn(parsed.streamSettings)).toEqual(withoutAlpn(expected.streamSettings));
-        expect(parsed.settings.vnext[0]).toMatchObject({ address: ADDRESS, port: 443, users: [{ id: ID }] });
+        expect(parsed.settings).toMatchObject({ address: ADDRESS, port: 443, id: ID });
       }
     );
   });

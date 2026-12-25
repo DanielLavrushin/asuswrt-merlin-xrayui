@@ -218,6 +218,7 @@ failover_switch_next() {
 
     candidates=$(failover_order_candidates "$pool" "$active" "$origin" "$cur_hp")
     locals=$(subscription_local_addresses)
+    xrayui_core_probe
     tried=""
     evaluated=0
 
@@ -706,7 +707,7 @@ failover_resync_pool_outbounds() {
             def ident:
                 (.settings.vnext[0] // .settings.servers[0] // .settings // {}) as $s
                 | [.protocol, ($s.address // null), ($s.port // null),
-                   ($s.users[0].id // $s.password // .streamSettings.hysteriaSettings.auth // null),
+                   ($s.users[0].id // $s.id // $s.password // .streamSettings.hysteriaSettings.auth // null),
                    (.streamSettings.network // null), (.streamSettings.security // null),
                    (.streamSettings.realitySettings.publicKey // null), (.streamSettings.realitySettings.shortId // null),
                    (.streamSettings.realitySettings.serverName // .streamSettings.tlsSettings.serverName // null)];

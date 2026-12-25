@@ -354,7 +354,7 @@ configure_firewall_rules() {
     done
 
     SERVER_IPS=""
-    for addr in $(jq -r '[.outbounds[] | select(.settings.vnext!=null)|.settings.vnext[].address]|unique|join(" ")' "$XRAY_CONFIG_FILE"); do
+    for addr in $(jq -r '[.outbounds[] | select(.protocol == "vless" or .protocol == "vmess") | .settings | (.vnext[]?.address, .address) | strings | select(. != "")] | unique | join(" ")' "$XRAY_CONFIG_FILE"); do
         if contains_ipv4 "$addr" || contains_ipv6 "$addr"; then
             SERVER_IPS="$SERVER_IPS $addr"
         else

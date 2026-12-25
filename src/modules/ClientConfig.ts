@@ -1,6 +1,7 @@
 import engine from './Engine';
 import { visionAllowed } from './ClientsObjects';
 import { XrayStreamSettingsObject } from './CommonObjects';
+import { flattenOutboundSettings } from './OutboundObjects';
 import { XrayFinalMaskObject, XrayStreamHttpSettingsObject } from './TransportObjects';
 import { isIPAddress } from './validators';
 import { XrayObject } from './XrayConfig';
@@ -107,5 +108,6 @@ export function buildClientConfig(inbound: SharedInbound, client: SharedClient, 
     streamSettings: inbound.streamSettings && clientStreamSettings(inbound.streamSettings, client)
   };
   const { outbounds } = engine.prepareServerConfig({ inbounds: [], outbounds: [outbound] } as unknown as XrayObject);
+  outbounds.forEach(flattenOutboundSettings);
   return { inbounds: localInbounds, outbounds };
 }

@@ -549,7 +549,6 @@ test_xray_config() {
     local output extra_cfg=""
 
     if api_config_required; then
-        [ -f "$(api_get_current_config)" ] || api_apply_configuration
         [ -f "$(api_get_current_config)" ] && extra_cfg="-c $(api_get_current_config)"
     fi
 
@@ -752,6 +751,137 @@ core_supports_ss_plain_cipher() {
     [ -z "$v" ] && return 1
     version_ge "$v" "26.7.11" && return 1
     return 0
+}
+
+core_before() {
+    local v
+    xrayui_core_probe
+    v=$(xrayui_core_version)
+    [ -n "$v" ] && ! version_ge "$v" "$1"
+}
+
+CORE_FORMAT_JQ='
+    def nested_outbound:
+        IN(.protocol; "vless", "vmess", "trojan", "shadowsocks", "socks", "http")
+        and ((.settings | type) == "object")
+        and (.settings | has("vnext") or has("servers"));
+    def flat_outbound:
+        if nested_outbound then
+            .settings |= (
+                (if .address != null then {} else (.vnext[0] // .servers[0] // {}) end) as $server
+                | del(.vnext, .servers) + ($server | del(.users)) + ($server.users[0] // {})
+            )
+        else . end;
+    def fields(names): with_entries(select(.key | IN(names)));
+    def nest_outbound:
+        .protocol as $protocol
+        | {vless: "vnext", vmess: "vnext", trojan: "servers", shadowsocks: "servers", socks: "servers", http: "servers"}[$protocol | tostring] as $list
+        | if $list == null or (.settings | type) != "object" or .settings.address == null
+            or ($protocol == "vless" and (.settings.reverse | type == "object" and (.tag // "") != ""))
+          then .
+          else .settings |= (
+            fields("address", "port", "method", "password", "uot", "uotVersion", "ivCheck") as $server
+            | fields("id", "encryption", "flow", "security", "user", "pass", "email", "level") as $user
+            | (if $list == "vnext" then any($user[]; . != null) else ($user.user // "") != "" end) as $has_user
+            | (if $list == "vnext" and $has_user then fields("testpre", "testseed", "experiments") else {} end) as $account
+            | with_entries(select(.key | IN("vnext", "servers", ($server, $user, $account | keys[])) | not))
+            + {($list): [
+                if $protocol == "trojan" or $protocol == "shadowsocks" then $server + $user
+                else $server + {users: (if $has_user then [$user + $account] else [] end)} end
+            ]}
+          ) end;
+    def brutal_bandwidth:
+        (tostring | ascii_downcase | explode) as $chars
+        | ([$chars[] | select(. >= 97)][0]) as $unit
+        | ([[$chars[] | select(. < 97 and . != 32)] | implode | tonumber?][0] // 0) as $value
+        | if ($unit == 107 and $value >= 512 and $value < 524.288)
+            or ($unit == 109 and $value >= 0.5 and $value < 0.524288)
+            or ($unit == 103 and $value >= 0.5 / 1024 and $value < 0.000524288)
+            or ($unit == 116 and $value >= 0.5 / 1048576 and $value < 0.000000524288)
+          then "525 kbps" else . end;
+    def post_size:
+        (tostring | split("-") | map(tonumber? // -1)) as $bounds
+        | if ($bounds | length) < 2 or ($bounds | max) == 0 or ($bounds | min) > 0 then .
+          elif ($bounds | min) < 0 then 1000000
+          else ($bounds | max) end;
+    def transport_names:
+        (.streamSettings | objects, (.. | objects | .downloadSettings | objects)) |= (
+            (.method // .network) as $name
+            | if ($name | type) == "string"
+              then .network = ($name | ascii_downcase | {raw: "tcp", splithttp: "xhttp", mkcp: "kcp", websocket: "ws"}[.] // .) | del(.method)
+              else . end
+            | if (.security | type) == "string" then .security |= ascii_downcase else . end
+        );
+    def core_transport:
+        (.streamSettings | .. | objects | (select(has("brutalUp")).brutalUp, select(has("brutalDown")).brutalDown)) |= brutal_bandwidth
+        | (.streamSettings | .. | objects | select(has("scMaxEachPostBytes")).scMaxEachPostBytes) |= post_size
+        | del(.streamSettings | .. | objects | select(.network == "xhttp") | .finalmask | objects | .quicParams | objects
+            | select((.congestion | strings | ascii_downcase) == "brutal").congestion);
+    def hop_interval:
+        (tostring | split("-") | map(tonumber? // 0)) as $bounds
+        | if ($bounds | length) > 2 or ($bounds | min) < 5 then 30
+          elif ($bounds | length) == 2 then "\($bounds[0])-\($bounds[1])"
+          else $bounds[0] end;
+    def hop_ports:
+        split(",") | length > 0 and all(.[]; startswith("env:") or (
+            split("-") | (length == 2 or (length == 1 and (.[0] | startswith("0") | not)))
+                and all(.[]; length > 0 and (explode | all(.[]; . >= 48 and . <= 57)))
+                and (map(tonumber) | .[0] >= 1 and .[0] <= .[-1] and .[-1] <= 65535)));
+    def udp_hop($place):
+        if (.streamSettings | type) != "object" or .streamSettings.network != "hysteria" then .
+        else .streamSettings |= (
+            {
+                mask: ([.finalmask.udp[]? | select(.type == "udphop") | .settings // {}][0]),
+                quic: .finalmask.quicParams.udpHop,
+                hysteria: .hysteriaSettings.udphop
+            } as $hops
+            | ([$hops.mask, $hops.quic, $hops.hysteria | objects
+                | {ports: (.remotePorts // .ports // .port // "" | tostring | split(",") | map(split(" ") | map(select(. != "")) | join(" ") | select(. != "")) | join(",")), interval: (.interval | hop_interval)}
+                | select(.ports | hop_ports)][0]) as $hop
+            | any(.finalmask.udp[]?; .type | IN("xicmp", "realm", "turn")) as $blocked
+            | (if (.sockopt.dialerProxy // "") == ""
+                or ($place == "mask" and ($hops.mask.mode // "intervalLocal" | tostring | ascii_downcase | contains("intervallocal") | not))
+              then $place else "hysteria" end) as $place
+            | if ($hops | del(.[$place]) | all(.[]; . == null))
+                or ($hop == null and $hops.mask == null)
+                or ($place == "mask" and ($hops.mask != null or $blocked))
+              then .
+              else
+                del(.hysteriaSettings.udphop, .finalmask.quicParams.udpHop)
+                | del(.finalmask.udp[]? | select(.type == "udphop"))
+                | if $hop == null or $blocked then .
+                  elif $place == "mask" then .finalmask.udp += [{type: "udphop", settings: {mode: "intervalLocal,intervalRemote", interval: $hop.interval, remotePorts: $hop.ports}}]
+                  elif $place == "quic" then .finalmask.quicParams.udpHop = $hop
+                  elif .hysteriaSettings != null then .hysteriaSettings.udphop = {port: $hop.ports, interval: ($hop.interval | tostring | split("-")[0] | tonumber)}
+                  else . end
+                | del(.finalmask.quicParams | select(. == {}))
+                | del(.finalmask.udp | select(. == []))
+                | del(.finalmask | select(. == {}))
+              end
+        ) end;
+    def core_config:
+        .inbounds[]? |= core_transport
+        | if (.dns | type) == "object" and ((.dns.servers // []) | length) == 0
+          then .dns.servers = [{address: "localhost", tag: "sys:localhost"}] else . end;
+'
+
+core_outbound_filter() {
+    printf 'transport_names | '
+    if core_before "26.3.23"; then
+        echo 'nest_outbound | udp_hop("hysteria")'
+    elif core_before "26.9.9"; then
+        echo 'nest_outbound | udp_hop("quic")'
+    elif core_before "26.9.30"; then
+        echo 'udp_hop(if ([.sendThrough, (.streamSettings | objects | .sockopt | objects | .interface, .mark, .dialerProxy)] - [null, "", "0.0.0.0", "::", 0]) == [] then "mask" else "hysteria" end)'
+    elif core_before "26.12.22"; then
+        echo 'udp_hop("mask")'
+    else
+        echo 'flat_outbound | core_transport | udp_hop("mask")'
+    fi
+}
+
+outbound_for_core() {
+    printf '%s' "$1" | jq -c "$CORE_FORMAT_JQ $(core_outbound_filter)"
 }
 
 core_inbounds_broken_by_counters() {

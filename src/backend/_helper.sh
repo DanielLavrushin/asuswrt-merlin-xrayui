@@ -804,10 +804,18 @@ CORE_FORMAT_JQ='
         | if ($bounds | length) < 2 or ($bounds | max) == 0 or ($bounds | min) > 0 then .
           elif ($bounds | min) < 0 then 1000000
           else ($bounds | max) end;
+    def transport_names:
+        (.streamSettings | objects, (.. | objects | .downloadSettings | objects)) |= (
+            (.method // .network) as $name
+            | if ($name | type) == "string"
+              then .network = ($name | ascii_downcase | {raw: "tcp", splithttp: "xhttp", mkcp: "kcp", websocket: "ws"}[.] // .) | del(.method)
+              else . end
+            | if (.security | type) == "string" then .security |= ascii_downcase else . end
+        );
     def core_transport:
         (.streamSettings | .. | objects | (select(has("brutalUp")).brutalUp, select(has("brutalDown")).brutalDown)) |= brutal_bandwidth
         | (.streamSettings | .. | objects | select(has("scMaxEachPostBytes")).scMaxEachPostBytes) |= post_size
-        | del(.streamSettings | .. | objects | select(.method // .network | strings | ascii_downcase | IN("xhttp", "splithttp")) | .finalmask | objects | .quicParams | objects
+        | del(.streamSettings | .. | objects | select(.network == "xhttp") | .finalmask | objects | .quicParams | objects
             | select((.congestion | strings | ascii_downcase) == "brutal").congestion);
     def hop_interval:
         (tostring | split("-") | map(tonumber? // 0)) as $bounds
@@ -858,6 +866,7 @@ CORE_FORMAT_JQ='
 '
 
 core_outbound_filter() {
+    printf 'transport_names | '
     if core_before "26.3.23"; then
         echo 'nest_outbound | udp_hop("hysteria")'
     elif core_before "26.9.9"; then

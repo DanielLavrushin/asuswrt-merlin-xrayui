@@ -55,7 +55,7 @@ migrate_config_for_core() {
     [ -f "$XRAY_CONFIG_FILE" ] || return 0
     xrayui_core_probe
     local filter drop_reverse="" reverse_copy=""
-    filter=".outbounds[]? |= ($(core_outbound_filter))"
+    filter=".inbounds[]? |= transport_names | .outbounds[]? |= ($(core_outbound_filter))"
     core_before "26.12.22" || filter="$filter | core_config"
     if [ -n "$(xrayui_core_version)" ] && ! core_before "26.4.25"; then
         filter="$filter | del(.reverse)"

@@ -269,13 +269,8 @@ const brutalStream = (name: object, congestion: object, downloadName: object = n
   xhttpSettings: { path: '/x', extra: { downloadSettings: { address: 'down.example', ...downloadName, finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } } } } },
   finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } }
 });
-const BRUTAL_STREAMS = (congestion: object) => [
-  brutalStream({ network: 'xhttp' }, congestion),
-  brutalStream({ network: 'XHTTP' }, congestion),
-  brutalStream({ method: 'xhttp' }, congestion),
-  brutalStream({ network: 'tcp', method: 'SplitHTTP' }, congestion, { network: 'splithttp' })
-].map((streamSettings, i) => ({ tag: `brutal ${i}`, protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings }));
-const KEPT_BRUTAL = { tag: 'kept brutal', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: brutalStream({ network: 'xhttp', method: 'raw' }, { congestion: 'brutal' }, { network: 'raw' }) };
+const BRUTAL = { congestion: 'brutal' };
+const brutalOutbound = (name: string, congestion: object) => ({ tag: `brutal ${name}`, protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: brutalStream({ network: name }, congestion) });
 const hysteria = (brutalUp: string, brutalDown: string) => ({ protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: { network: 'hysteria', finalmask: { quicParams: { congestion: 'brutal', brutalUp, brutalDown } } } });
 const REVERSE = { reverse: { bridges: [], portals: [{ tag: 'portal', domain: 'reverse.example' }] } };
 const REFUSED_CONFIG = {
@@ -289,8 +284,8 @@ const REFUSED_CONFIG = {
     { tag: 'always refused', ...hysteria('100 kbps', '512') },
     { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } },
     { tag: 'large units', ...hysteria('0.0005 gbps', '0.0000005 tbps') },
-    ...BRUTAL_STREAMS({ congestion: 'brutal' }),
-    KEPT_BRUTAL
+    brutalOutbound('xhttp', BRUTAL),
+    brutalOutbound('tcp', BRUTAL)
   ],
   dns: { tag: 'dnsQuery', hosts: { 'nas.example': '192.168.50.5' } }
 };
@@ -305,8 +300,8 @@ const ACCEPTED_CONFIG = {
     REFUSED_CONFIG.outbounds[2],
     { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } },
     { tag: 'large units', ...hysteria('525 kbps', '525 kbps') },
-    ...BRUTAL_STREAMS({}),
-    KEPT_BRUTAL
+    brutalOutbound('xhttp', {}),
+    brutalOutbound('tcp', BRUTAL)
   ],
   dns: { ...REFUSED_CONFIG.dns, servers: [{ address: 'localhost', tag: 'sys:localhost' }] }
 };
@@ -340,6 +335,21 @@ const HOP_CORES: [string, keyof typeof HOP_STREAMS, Record<string, string>][] = 
   ['26.12.22', 'mask', FLAT_CORE],
   ['0.0.0', 'mask', { RS_XRAY_MISSING: '1' }]
 ];
+const RAW_REQUEST = { rawSettings: { header: { type: 'http', request: { method: 'GET', path: ['/'] } } } };
+const NAMED_STREAMS: [object, object][] = [
+  [brutalStream({ method: 'xhttp' }, BRUTAL), brutalStream({ network: 'xhttp' }, BRUTAL)],
+  [brutalStream({ network: 'tcp', method: 'SplitHTTP' }, BRUTAL, { network: 'XHTTP' }), brutalStream({ network: 'xhttp' }, BRUTAL)],
+  [brutalStream({ network: 'xhttp', method: 'raw' }, BRUTAL), brutalStream({ network: 'tcp' }, BRUTAL)],
+  [{ ...HOP_STREAMS.quic[0], network: 'tcp', method: 'Hysteria' }, HOP_STREAMS.quic[0]],
+  [{ network: 'grpc', method: null }, { network: 'grpc' }],
+  [{ method: 'raw', ...RAW_REQUEST }, { network: 'tcp', ...RAW_REQUEST }],
+  [{ network: 'WebSocket', security: 'TLS' }, { network: 'ws', security: 'tls' }],
+  [{ method: 'mkcp', security: 'none' }, { network: 'kcp', security: 'none' }]
+];
+const namedConfig = (side: 0 | 1) => {
+  const proxies = NAMED_STREAMS.map((pair, i) => ({ tag: `name ${i}`, protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: pair[side] }));
+  return { inbounds: proxies, outbounds: [...proxies, ...[{ security: 'tls' }, { method: 5 }, null].map((streamSettings) => ({ protocol: 'freedom', streamSettings }))], dns: { servers: ['localhost'] } };
+};
 const CHAINED = { sockopt: { dialerProxy: 'proxy' } };
 const UNUSABLE_HOPS = [
   quicHop({ ports: '20000:30000', interval: 10 }),
@@ -610,7 +620,7 @@ const scenarios: Record<string, Scenario> = {
     env: { RS_XRAY_VERSION: '26.7.28' },
     files: {
       'opt/etc/xray/config.json': JSON.stringify({ inbounds: [], outbounds: [{ tag: 'json', protocol: 'trojan', surl: 'https://sub.example/json', settings: { servers: [{ ...NODE, password: 'old' }] } }] }),
-      'sub/json': JSON.stringify({ outbounds: [{ ...FLAT_OUTBOUNDS[2], tag: 'json' }] })
+      'sub/json': JSON.stringify({ outbounds: [{ ...FLAT_OUTBOUNDS[2], tag: 'json', streamSettings: { method: 'splithttp' } }] })
     }
   },
   'nested config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
@@ -653,6 +663,12 @@ const scenarios: Record<string, Scenario> = {
     HOP_CORES.flatMap(([core, place, env]) => [
       [`port hopping that ${core} cannot use`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: hopOutbounds(place === 'mask' ? IGNORED_HOPS : UNUSABLE_HOPS) })],
       [`port hopping with a proxy, an interface, a mark or an address on ${core}`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: limitedOutbounds() })]
+    ])
+  ),
+  ...Object.fromEntries(
+    HOP_CORES.flatMap(([core, , env]) => [
+      [`transports named by method on ${core}`, refusedConfig(env, namedConfig(0))],
+      [`transports named by network on ${core}`, refusedConfig(env, namedConfig(1))]
     ])
   ),
   'chained JSON subscription with port hopping': {
@@ -1351,7 +1367,7 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
 
     it('writes the servers of a flat JSON subscription so that the next start has nothing to convert', async () => {
       const r = await get('flat JSON subscription on 26.7.28');
-      expect(saved(r).outbounds[0].settings).toEqual(NESTED_OUTBOUNDS[2].settings);
+      expect(saved(r).outbounds[0]).toMatchObject({ settings: NESTED_OUTBOUNDS[2].settings, streamSettings: { network: 'xhttp' } });
       expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
     });
 
@@ -1420,6 +1436,16 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       const r = await get(name);
       expect(r.read('opt/etc/xray/config.json')).toBe(scenarios[name].files!['opt/etc/xray/config.json']);
       expect(r.events).toEqual(['migrate rc=0', 'migrate again rc=0']);
+    });
+
+    it.each(HOP_CORES)('names the transport the way every core reads it, on core %s', async (core) => {
+      const r = await get(`transports named by method on ${core}`);
+      const names = (proxies: any[]) => proxies.map(({ streamSettings: s }) => s?.network);
+      expect(saved(r)).toEqual(saved(await get(`transports named by network on ${core}`)));
+      expect(names(saved(r).inbounds)).toEqual(['xhttp', 'xhttp', 'tcp', 'hysteria', 'grpc', 'tcp', 'ws', 'kcp']);
+      expect(names(saved(r).outbounds)).toEqual([...names(saved(r).inbounds), undefined, undefined, undefined]);
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate again rc=0');
     });
 
     it('takes the dialerProxy of the outbound into account for a JSON subscription', async () => {

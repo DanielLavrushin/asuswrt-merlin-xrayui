@@ -6,7 +6,8 @@ import {
   XraySockoptObject,
   XrayStreamTlsSettingsObject,
   XrayStreamRealitySettingsObject,
-  isObjectEmpty
+  isObjectEmpty,
+  migrateTransportNames
 } from './CommonObjects';
 import { ITransportNetwork } from './Interfaces';
 import { coreAppliesLastMaskOutermost, coreExpectsOutermostMaskLast, coreSupports, coreUsesMkcpLegacyMaskType, mkcpMaskingMode, type CoreFeature } from './CoreVersion';
@@ -238,6 +239,8 @@ export class XrayStreamHttpSettingsObject implements ITransportNetwork {
     settings.extra = plainToInstance(XrayXhttpExtraObject, { ...outer, ...xhttpExtraFields(nested ?? {}) });
     const download = settings.extra.downloadSettings;
     if (download) {
+      migrateTransportNames(download);
+      migrateSplitHttpToXhttp(download);
       settings.extra.downloadSettings = plainToInstance(XrayDownloadSettingsObject, download);
       settings.extra.downloadSettings.xhttpSettings = XrayStreamHttpSettingsObject.fromPlain(download.xhttpSettings ?? {});
     }
@@ -425,21 +428,6 @@ export class XrayStreamHttpUpgradeSettingsObject implements ITransportNetwork {
   };
 }
 
-/**
- * The pre-24.10.31 SplitHTTP settings shape. Kept as a migration SOURCE only -- there is no
- * longer a class, a UI or a serialization path for it. See migrateSplitHttpToXhttp below.
- */
-interface LegacySplitHttpSettings {
-  path?: string;
-  host?: string;
-  headers?: Record<string, string>;
-  scMaxEachPostBytes?: number;
-  scMaxConcurrentPosts?: number;
-  scMinPostsIntervalMs?: number;
-  noSSEHeader?: boolean;
-  xmux?: XrayXmuxObject;
-}
-
 export interface SplitHttpMigratableStream {
   network?: string;
   xhttpSettings?: XrayStreamHttpSettingsObject;
@@ -461,7 +449,7 @@ export interface SplitHttpMigratableStream {
  * `splithttpSettings` would be silently dropped on the next save.
  */
 export function migrateSplitHttpToXhttp(stream: SplitHttpMigratableStream): void {
-  const legacy = stream.splithttpSettings as LegacySplitHttpSettings | undefined;
+  const legacy = stream.splithttpSettings as Record<string, unknown> | undefined;
   // Case-insensitive: core lowercases before matching (`switch strings.ToLower(string(p))`,
   // infra/conf/transport_internet.go:17), so a hand-written or imported config may legitimately
   // say "SplitHTTP". Matching only the lowercase spelling would leave `network` untouched, and
@@ -475,23 +463,8 @@ export function migrateSplitHttpToXhttp(stream: SplitHttpMigratableStream): void
   // -- xhttpSettings wins outright when both are present. Match that rather than merging.
   if (stream.xhttpSettings) return;
 
-  const xhttp = new XrayStreamHttpSettingsObject();
-  if (legacy.path !== undefined) xhttp.path = legacy.path;
-  if (legacy.host !== undefined) xhttp.host = legacy.host;
-  if (legacy.headers !== undefined) xhttp.extra!.headers = legacy.headers;
-
-  const extra = xhttp.extra ?? (xhttp.extra = new XrayXhttpExtraObject());
-  if (legacy.scMaxEachPostBytes !== undefined) extra.scMaxEachPostBytes = legacy.scMaxEachPostBytes;
-  if (legacy.scMinPostsIntervalMs !== undefined) extra.scMinPostsIntervalMs = legacy.scMinPostsIntervalMs;
-  if (legacy.noSSEHeader !== undefined) extra.noSSEHeader = legacy.noSSEHeader;
-  if (legacy.xmux !== undefined) extra.xmux = plainToInstance(XrayXmuxObject, legacy.xmux);
-
-  // scMaxConcurrentPosts is deliberately dropped: it no longer exists in core's SplitHTTPConfig
-  // (transport_method.go:257-288) and json.Unmarshal ignores it, so it has had no effect for some
-  // time. It is NOT remapped to xmux.maxConcurrency -- that is a different concept (mux streams
-  // per connection), and silently changing its meaning would be worse than losing a dead field.
-
-  stream.xhttpSettings = xhttp;
+  delete legacy.scMaxConcurrentPosts;
+  stream.xhttpSettings = XrayStreamHttpSettingsObject.fromPlain(legacy);
 }
 
 /** hysteriaSettings.udphop: where cores before 26.3.23 read port hopping. The UI edits the `udphop` mask instead. */

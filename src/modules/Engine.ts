@@ -28,7 +28,7 @@ import {
 import {
   XrayDnsObject,
   XrayStreamSettingsObject,
-  migrateRawToTcp,
+  migrateTransportNames,
   XrayRoutingObject,
   XrayRoutingRuleObject,
   XraySniffingObject,
@@ -952,7 +952,7 @@ function poolStreamKey(streamSettings: XrayStreamSettingsObject | undefined): st
 function transformStreamSettings(streamSettings: XrayStreamSettingsObject | undefined, outbound = false): XrayStreamSettingsObject {
   if (!streamSettings) return new XrayStreamSettingsObject();
   streamSettings = { ...streamSettings } as XrayStreamSettingsObject;
-  migrateRawToTcp(streamSettings);
+  migrateTransportNames(streamSettings);
   const settings = plainToInstance(XrayStreamSettingsObject, streamSettings);
 
   for (const [field, SettingsClass] of streamSettingsFieldMap) {

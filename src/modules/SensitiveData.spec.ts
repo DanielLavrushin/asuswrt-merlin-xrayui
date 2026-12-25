@@ -191,6 +191,23 @@ describe('hideSensitiveData', () => {
     });
   });
 
+  it('masks the credentials and the storage of an XDrive transport', () => {
+    const xdriveSettings = {
+      service: 'google-drive',
+      remoteFolder: 'folder-id',
+      secrets: ['client-id', 'client-secret', 'refresh-token'],
+      s3: { endpoint: 's3.example.org', region: 'eu-central-1', bucket: 'my-bucket' },
+      template: { list: { url: 'https://files.example.org/list', headers: { Authorization: 'Bearer abc' } } },
+      segmentBytes: 65536
+    };
+    const masked = JSON.stringify(hideSensitiveData({ outbounds: [{ streamSettings: { network: 'xdrive', xdriveSettings } }] }));
+
+    for (const secret of ['folder-id', 'client-id', 'client-secret', 'refresh-token', 's3.example.org', 'my-bucket', 'files.example.org', 'Bearer abc']) {
+      expect(masked).not.toContain(secret);
+    }
+    for (const kept of ['google-drive', 'eu-central-1', '65536']) expect(masked).toContain(kept);
+  });
+
   it('masks single public IP addresses in address fields but keeps ranges and local addresses', () => {
     const masked = hideSensitiveData({
       inbounds: [

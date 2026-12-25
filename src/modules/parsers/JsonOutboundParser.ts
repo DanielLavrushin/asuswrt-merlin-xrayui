@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { IProtocolType } from '../Interfaces';
 import { migrateSplitHttpToXhttp, XrayStreamGrpcSettingsObject, XrayStreamHttpSettingsObject, XrayStreamTcpSettingsObject } from '../TransportObjects';
-import { migrateRawToTcp } from '../CommonObjects';
+import { migrateTransportNames } from '../CommonObjects';
 import { XrayProtocol } from '../Options';
 import {
   nestOutboundSettings,
@@ -56,8 +56,8 @@ const parseJsonOutbound = (source: XrayOutboundObject<IProtocolType>): XrayOutbo
   if (outbound) {
     outbound.tag = source.tag || `out-${source.protocol.toLowerCase()}`;
     if (outbound.streamSettings) {
+      migrateTransportNames(outbound.streamSettings);
       migrateSplitHttpToXhttp(outbound.streamSettings);
-      migrateRawToTcp(outbound.streamSettings);
       if (outbound.streamSettings.tcpSettings) {
         outbound.streamSettings.tcpSettings = plainToInstance(XrayStreamTcpSettingsObject, outbound.streamSettings.tcpSettings);
       }

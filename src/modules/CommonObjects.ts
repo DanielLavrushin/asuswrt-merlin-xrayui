@@ -724,12 +724,13 @@ const SEC_KEEP: Record<string, StreamKey[]> = {
   reality: ['realitySettings']
 };
 
-/**
- * `raw` is the current Xray-core name of `tcp` (`rawSettings` wins over `tcpSettings` in core).
- * The UI only knows `tcp`, so fold the alias forward instead of pruning `rawSettings` on save.
- */
-export function migrateRawToTcp(stream: { network?: string; tcpSettings?: unknown; rawSettings?: unknown }): void {
-  if (stream.network?.toLowerCase() === 'raw') stream.network = 'tcp';
+const TRANSPORT_ALIASES: Record<string, string> = { raw: 'tcp', mkcp: 'kcp', websocket: 'ws' };
+
+export function migrateTransportNames(stream: { method?: string; network?: string; security?: string; tcpSettings?: unknown; rawSettings?: unknown }): void {
+  const name = (stream.method ?? stream.network)?.toLowerCase();
+  if (name) stream.network = TRANSPORT_ALIASES[name] ?? name;
+  delete stream.method;
+  if (stream.security) stream.security = stream.security.toLowerCase();
   if (stream.rawSettings === undefined) return;
   if (stream.rawSettings) stream.tcpSettings = stream.rawSettings;
   delete stream.rawSettings;
@@ -751,13 +752,13 @@ export class XrayStreamSettingsObject {
   public sockopt?: XraySockoptObject;
 
   public normalize(sendThrough?: string): this | undefined {
-    migrateRawToTcp(this);
+    migrateTransportNames(this);
     // Resolve the kept *Settings BEFORE dropping the default 'tcp', otherwise tcpSettings is always pruned.
     const network = this.network || 'tcp';
     this.network = network !== 'tcp' ? network : undefined;
     this.security = this.security && this.security !== 'none' ? this.security : undefined;
 
-    const allowed = new Set<StreamKey>([...(NET_KEEP[network] ?? []), ...(SEC_KEEP[this.security ?? ''] ?? [])]);
+    const allowed = new Set<StreamKey>([...(NET_KEEP[network] ?? [`${network}Settings` as StreamKey]), ...(SEC_KEEP[this.security ?? ''] ?? [])]);
 
     (Object.keys(this) as StreamKey[])
       .filter((k) => k.endsWith('Settings'))

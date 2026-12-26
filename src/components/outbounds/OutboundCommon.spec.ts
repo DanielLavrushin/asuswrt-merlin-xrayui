@@ -32,7 +32,7 @@ describe('OutboundCommon.vue', () => {
       xrayConfig.routing = new XrayRoutingObject();
     });
 
-    const open = (fields: Record<string, unknown>, balancers: unknown[] = []) => {
+    const open = (fields: Record<string, unknown>, balancers: unknown[] = [], check_connection = true) => {
       xrayConfig.routing = Object.assign(new XrayRoutingObject(), { balancers });
       const proxy = Object.assign(new XrayOutboundObject<XrayVmessOutboundObject>(), { tag: 'lan-tv', protocol: 'freedom', ...fields });
       const form = document.body.appendChild(document.createElement('div'));
@@ -40,7 +40,7 @@ describe('OutboundCommon.vue', () => {
       const wrapper = mount(OutboundCommon, {
         attachTo: form,
         props: { proxy },
-        global: { provide: { uiResponse: ref({ xray: { check_connection: true } }) }, mocks: { $t: (key: string) => key }, stubs: { hint: true } }
+        global: { provide: { uiResponse: ref({ xray: { check_connection } }) }, mocks: { $t: (key: string) => key }, stubs: { hint: true } }
       });
       return { wrapper, proxy, box: () => wrapper.find<HTMLInputElement>('input.skip-check') };
     };
@@ -62,6 +62,12 @@ describe('OutboundCommon.vue', () => {
       expect(wrapper.text()).toContain('warn_skip_check_balancer');
       expect(wrapper.text()).toContain('warn_skip_check_pool');
       expect(open({ tag: 'other', skipCheck: true }, [leastPing]).wrapper.text()).not.toContain('warn_skip_check');
+    });
+
+    it('does not warn while the connection check is off, when balancers probe their outbounds anyway', () => {
+      const { wrapper } = open({ skipCheck: true, subPool: { enabled: true } }, [leastPing], false);
+      expect(wrapper.text()).toContain('label_skip_check');
+      expect(wrapper.text()).not.toContain('warn_skip_check');
     });
   });
 });

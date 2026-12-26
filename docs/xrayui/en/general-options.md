@@ -56,6 +56,8 @@ Enables live outbound health checks. When on, XRAYUI starts Xray with the built-
 
 An outbound that cannot reach the probe URL by design, for example a freedom outbound that redirects to a device in the local network, always shows a red indicator. The **Skip the connection check** checkbox in the settings of the outbound leaves it out of the check and hides its indicator. The other outbounds are checked as before.
 
+Xray picks the outbounds to check by the beginning of the tag. An outbound whose tag begins with the tag of a checked outbound, such as `lan-nas` next to `lan`, or with an entry of the `burstObservatory` selector is still checked, and only its indicator is hidden.
+
 The checkbox shows a warning when the outbound is used by a feature that needs the check:
 
 - balancers with the `leastPing` or `leastLoad` strategy skip the outbound;

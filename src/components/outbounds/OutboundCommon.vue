@@ -161,7 +161,7 @@
       });
 
       const skipCheckWarnings = computed(() => {
-        if (!proxy.value.skipCheck) return [];
+        if (!proxy.value.skipCheck || !ui.value.xray?.check_connection) return [];
         const balancers = balancersCheckingOutbound(xrayConfig.routing?.balancers, proxy.value.tag);
         return [
           ...(balancers.length > 0 ? [t('com.OutboundCommon.warn_skip_check_balancer', [balancers.join(', ')])] : []),

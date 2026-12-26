@@ -339,7 +339,7 @@
 
   .changelog-card {
     flex: 1 0 0;
-    min-height: 120px;
+    min-height: 60px;
     background-color: #2f3a3e;
     border: 1px solid #222;
     border-radius: 4px;

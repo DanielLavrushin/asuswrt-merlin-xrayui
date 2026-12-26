@@ -127,7 +127,9 @@ dnsmasq_rule_entries() {
             and ((.sendThrough // "0.0.0.0") | (. == "0.0.0.0" or . == "::" or . == ""))
             and ((.proxySettings.tag // "") == "");
         [ (.outbounds // [])[] | select(plain_freedom) | .tag | strings ] as $free
+        | (.dns.tag // "") as $dns
         | (.routing.rules // [])[]
+        | select((.inboundTag | arr) as $in | ($in | length) == 0 or any($in[]; . != $dns))
         | select((.outboundTag as $t | any($free[]; . == $t)) == ($mode == "bypass"))
         | (((.domain | arr) + (.domains | arr))[] | "d " + tostring),
           ((.ip | arr)[] | "i " + tostring)

@@ -1,7 +1,8 @@
 import { shallowMount } from '@vue/test-utils';
 import { defineComponent, h, nextTick } from 'vue';
 import RulesModal from '@modal/RulesModal.vue';
-import { XrayRoutingRuleObject } from '@/modules/CommonObjects';
+import { XrayDnsObject, XrayDnsServerObject, XrayRoutingRuleObject } from '@/modules/CommonObjects';
+import xrayConfig from '@/modules/XrayConfig';
 
 jest.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k: string) => k })
@@ -126,6 +127,28 @@ describe('RulesModal reassigning an inbound', () => {
     expect(multi.inboundTag).toEqual(['new-in', 'tproxy-in']);
     expect(disabled.inboundTag).toEqual(['new-in']);
     expect(system.inboundTag).toEqual(['socks-in', 'tproxy-in']);
+  });
+});
+
+describe('RulesModal and the DNS servers linked to a rule', () => {
+  afterEach(() => (xrayConfig.dns = undefined));
+
+  it('keeps the link when the rule is edited', () => {
+    const rule = (idx: number, name: string) => Object.assign(new XrayRoutingRuleObject(), { idx, name, outboundTag: 'proxy', enabled: true, domain: [`${name}.example`] });
+    const rules = [rule(-1, 'sys:dns.hijack'), rule(3, 'video'), rule(4, 'local')];
+    const server = Object.assign(new XrayDnsServerObject(), { address: '77.88.8.8', rules: [rules[2]] });
+    xrayConfig.dns = Object.assign(new XrayDnsObject(), { servers: [server] });
+    const wrapper = shallowMount(RulesModal, {
+      props: { rules, disabled_rules: [] },
+      global: { stubs: { modal: ModalStub, hint: true, draggable: true, teleport: true }, mocks: { $t: (k: string) => k } }
+    });
+    const vm = wrapper.vm as unknown as RulesModalVm & { show: (onClose: () => void) => void; editRule: (r: unknown) => void };
+    vm.show(() => undefined);
+    vm.editRule(vm.rules[2]);
+    vm.domains = 'changed.example';
+    vm.saveRule();
+
+    expect((server.rules as XrayRoutingRuleObject[]).map((r) => [r.name, r.idx, r.domain])).toEqual([['local', 2, ['changed.example']]]);
   });
 });
 

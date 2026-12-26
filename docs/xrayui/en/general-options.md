@@ -98,7 +98,7 @@ Counts the traffic of every outbound, inbound and client and keeps the history f
 
 ## DNS
 
-![dns](../.vuepress/public/images/general-options/20250816173240.png)
+![dns](../.vuepress/public/images/general-options/20261226170100.png)
 
 ### Enable DNS bypass (ipset)
 
@@ -189,9 +189,11 @@ The top half of the chart runs every time dnsmasq starts while Xray is running. 
 In `REDIRECT` mode, rules that send domains to `FREEDOM` add nothing to the ipset, but they still matter inside Xray: a direct rule for `x.example.com` placed above a proxy rule for `example.com` keeps that subdomain direct.
 :::
 
-### Prevent DNS leaks
+### DNS only through Xray
 
-Sends DNS via your Xray path to prevent leaking queries. Do not enable without a compatible Xray DNS configuration. Read more [about DNS leaks here](dns-leak).
+For a [DNS inbound created by hand](dns-leak#dns-inbound-created-by-hand). The router sends its DNS queries only to that inbound, and queries to port 53 that go past Xray are blocked. Without such an inbound the setting has no effect, and a warning is shown.
+
+The setting is hidden while **DNS leak protection** in the **DNS** section is on, which does the same by itself. Read more [about DNS leaks here](dns-leak).
 
 ### Block QUIC
 

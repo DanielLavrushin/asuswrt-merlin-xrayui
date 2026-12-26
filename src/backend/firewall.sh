@@ -422,10 +422,12 @@ configure_inbounds() {
     local dokodemo_inbounds
     dokodemo_inbounds=$(
         jq -c '
-    .inbounds[]
-    | select(.protocol == "dokodemo-door"  
-      and ((.tag // "") | startswith("sys:") | not)
-      )
+    def dns_only: .settings.followRedirect != true and .settings.port == 53;
+    def tproxy: .streamSettings.sockopt.tproxy == "tproxy";
+    [.inbounds[] | select(.protocol == "dokodemo-door" and ((.tag // "") | startswith("sys:") | not))]
+    | any(.[]; tproxy and (dns_only | not)) as $captured
+    | map(select((dns_only and (tproxy | not) and $captured) | not))
+    | sort_by(dns_only)[]
   ' "$XRAY_CONFIG_FILE"
     )
 
@@ -819,12 +821,13 @@ configure_firewall_client() {
     # Start Redirecting traffic to the xray
 
     while IFS= read -r inbound; do
-        local dokodemo_port dokodemo_addr protocols
+        local dokodemo_port dokodemo_addr protocols dns_only
         local _client_vars
         if ! _client_vars=$(echo "$inbound" | jq -r '
             "dokodemo_port=" + ((.port // "") | tostring | @sh) + "\n" +
             "dokodemo_addr=" + ((.listen // "0.0.0.0") | tostring | @sh) + "\n" +
-            "protocols=" + ((.settings.network // "tcp") | tostring | @sh)
+            "protocols=" + ((.settings.network // "tcp") | tostring | @sh) + "\n" +
+            "dns_only=" + (if .settings.followRedirect != true and .settings.port == 53 then "true" else "" end)
         '); then
             log_warn "Skipping malformed client inbound: failed to parse JSON"
             continue
@@ -869,8 +872,8 @@ configure_firewall_client() {
         fi
 
         log_info "Apply $IPT_TYPE rules for inbound on port $dokodemo_port with protocols '$protocols'."
-        [ "$tcp_enabled" = "yes" ] && apply_policy_rules "$IPT_TABLE" tcp "$policies_file" "$source_nets" $IPT_JOURNAL_FLAGS
-        [ "$udp_enabled" = "yes" ] && apply_policy_rules "$IPT_TABLE" udp "$policies_file" "$source_nets" $IPT_JOURNAL_FLAGS
+        [ "$tcp_enabled" = "yes" ] && apply_policy_rules "$IPT_TABLE" tcp "$policies_file" "$source_nets" ${dns_only:+-m tcp --dport 53} $IPT_JOURNAL_FLAGS
+        [ "$udp_enabled" = "yes" ] && apply_policy_rules "$IPT_TABLE" udp "$policies_file" "$source_nets" ${dns_only:+-m udp --dport 53} $IPT_JOURNAL_FLAGS
 
         # Exclude dokodemo-door port from TPROXY  destination
         log_info "Excluding dokodemo-door port $dokodemo_port from $IPT_TABLE."

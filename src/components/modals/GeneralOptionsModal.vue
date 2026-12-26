@@ -169,6 +169,21 @@
                 >
               </td>
             </tr>
+            <tr v-if="!DnsLeakProtection.isEnabled(config)">
+              <th>
+                {{ $t('com.GeneralOptionsModal.label_dns_only') }}
+                <hint v-html="$t('com.GeneralOptionsModal.hint_dns_only')"></hint>
+              </th>
+              <td>
+                <label class="go-option"><input type="checkbox" v-model="options.dns_only" /></label>
+                <span class="hint-color">
+                  <a :href="$t('guide.dns_leak')" target="_blank">{{ $t('labels.help') }}</a></span
+                >
+                <div v-if="options.dns_only && !DnsLeakProtection.hasDnsInbound(config)" style="color: #ffcc00">
+                  {{ $t('com.GeneralOptionsModal.warn_dns_only_no_inbound') }}
+                </div>
+              </td>
+            </tr>
             <tr>
               <th>
                 {{ $t('com.GeneralOptionsModal.label_block_quic') }}
@@ -416,6 +431,7 @@
   import { EngineResponseConfig, EngineSubscriptions } from '@/modules/Engine';
   import engine, { SubmitActions } from '@/modules/Engine';
   import { XrayProtocol } from '@/modules/Options';
+  import * as DnsLeakProtection from '@/modules/DnsLeakProtection';
 
   const props = defineProps<{ config: XrayObject }>();
   const ui = inject<Ref<EngineResponseConfig>>('uiResponse')!;

@@ -700,7 +700,11 @@
       "label_auto_fallback": "自动故障转移池",
       "hint_auto_fallback": "启用后将此出站加入自动故障转移池。当活跃端点无响应时，将从订阅池中选取另一个端点，经检查后切换。已被其他出站使用的端点会被跳过。<hr/>需要在通用设置中启用全局自动故障转移选项。",
       "warn_auto_fallback_requires_observatory": "需要在通用设置中启用 Xray 连接检查。",
-      "warn_auto_fallback_global_off": "未生效：通用设置中的自动故障转移已关闭。"
+      "warn_auto_fallback_global_off": "未生效：通用设置中的自动故障转移已关闭。",
+      "label_skip_check": "跳过连接检查",
+      "hint_skip_check": "启用后，此出站不参与 Xray 连接检查，例如当它指向局域网设备而无法访问探测 URL 时。其旁边不显示状态圆点。<hr/>仅在通用设置中启用连接检查时有效。",
+      "warn_skip_check_balancer": "此出站属于依赖连接检查的负载均衡器：{0}。没有检查时，leastPing 和 leastLoad 会跳过它，其他策略则始终将其视为可用。",
+      "warn_skip_check_pool": "没有连接检查时，自动故障转移不会切换此出站。"
     },
     "FreedomOutbound": {
       "modal_title": "直连（Freedom）",

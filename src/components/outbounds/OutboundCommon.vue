@@ -55,6 +55,19 @@
     </td>
   </tr>
 
+  <tr class="unlocked" v-if="proxy.protocol !== 'blackhole'">
+    <th>
+      {{ $t('com.OutboundCommon.label_skip_check') }}
+      <hint v-html="$t('com.OutboundCommon.hint_skip_check')"></hint>
+    </th>
+    <td>
+      <label class="go-option">
+        <input type="checkbox" class="skip-check" v-model="proxy.skipCheck" />
+      </label>
+      <div v-for="warning in skipCheckWarnings" :key="warning" class="pool-warning">{{ warning }}</div>
+    </td>
+  </tr>
+
   <tr class="unlocked">
     <th>
       {{ $t('com.OutboundCommon.label_send_through') }}
@@ -75,7 +88,8 @@
   import { EngineResponseConfig } from '@modules/Engine';
   import { XrayParsedUrlObject } from '@modules/CommonObjects';
   import ProxyParser from '@modules/parsers/ProxyParser';
-  import { ApplyCheckError } from '@modules/ApplyChecks';
+  import { ApplyCheckError, balancersCheckingOutbound } from '@modules/ApplyChecks';
+  import xrayConfig from '@modules/XrayConfig';
   import { useI18n } from 'vue-i18n';
 
   const isVmessUri = (link: string): boolean => link.startsWith('vmess://') && link.includes('@');
@@ -146,6 +160,15 @@
         }
       });
 
+      const skipCheckWarnings = computed(() => {
+        if (!proxy.value.skipCheck || !ui.value.xray?.check_connection) return [];
+        const balancers = balancersCheckingOutbound(xrayConfig.routing?.balancers, proxy.value.tag);
+        return [
+          ...(balancers.length > 0 ? [t('com.OutboundCommon.warn_skip_check_balancer', [balancers.join(', ')])] : []),
+          ...(subPoolEnabled.value ? [t('com.OutboundCommon.warn_skip_check_pool')] : [])
+        ];
+      });
+
       const apply_subscription = () => {
         if (subscription.value) {
           let parsedProxy;
@@ -196,6 +219,7 @@
         showSubPoolToggle,
         showSubPoolWarning,
         subPoolEnabled,
+        skipCheckWarnings,
         globalFallbackOn
       };
     }

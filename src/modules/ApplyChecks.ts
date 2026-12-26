@@ -237,3 +237,18 @@ export function balancersWithoutOutbounds(config: BalancerConfigLike): string[] 
     })
     .map((b) => b.tag!);
 }
+
+interface CheckedBalancerLike {
+  tag?: string;
+  selector?: unknown;
+  fallbackTag?: string;
+  strategy?: { type?: string };
+}
+
+export function balancersCheckingOutbound(balancers: CheckedBalancerLike[] | undefined, tag: string | undefined): string[] {
+  if (!tag) return [];
+  return (balancers ?? [])
+    .filter((b) => !!b.fallbackTag || ['leastping', 'leastload'].includes((b.strategy?.type ?? '').toLowerCase()))
+    .filter((b) => toSelector(b.selector).some((prefix) => tag.startsWith(prefix)))
+    .map((b) => b.tag ?? '');
+}

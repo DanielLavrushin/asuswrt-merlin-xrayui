@@ -52,6 +52,18 @@ Starting Xray and applying XRAYUI rules are both resource-intensive. On some dev
 
 Enables live outbound health checks. When on, XRAYUI starts Xray with the built-in **Observatory**, which periodically opens a connection through **every** outbound to the probe URL and records whether it succeeded. The result is shown as a green/red indicator next to each outbound in the **Outbounds** section (yellow means no result yet; hover over the dot to see the delay or the error Xray reported), and the same data drives the automatic subscription failover. The system pieces XRAYUI adds for this are tagged `sys` and stay hidden in the UI.
 
+#### Skip the connection check
+
+An outbound that cannot reach the probe URL by design, for example a freedom outbound that redirects to a device in the local network, always shows a red indicator. The **Skip the connection check** checkbox in the settings of the outbound leaves it out of the check and hides its indicator. The other outbounds are checked as before.
+
+Xray picks the outbounds to check by the beginning of the tag. An outbound whose tag begins with the tag of a checked outbound, such as `lan-nas` next to `lan`, or with an entry of the `burstObservatory` selector is still checked, and only its indicator is hidden.
+
+The checkbox shows a warning when the outbound is used by a feature that needs the check:
+
+- balancers with the `leastPing` or `leastLoad` strategy skip the outbound;
+- other balancers with a fallback outbound always treat it as available, even when it does not work;
+- the auto-fallback pool does not switch it to another endpoint.
+
 #### Observatory probe URL
 
 The URL the Observatory requests through each outbound. Any HTTP response that comes back through the outbound counts as a successful check — the status code is not looked at. Use an `https://` URL, so that a block page from a provider or ISP cannot pass for a working connection. Default: `https://www.google.com/generate_204`.

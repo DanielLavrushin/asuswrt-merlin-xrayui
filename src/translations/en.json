@@ -704,7 +704,11 @@
       "label_auto_fallback": "Auto-fallback pool",
       "hint_auto_fallback": "Enable to include this outbound in the auto-fallback pool. When the active endpoint stops responding, another endpoint from the subscription pool is picked, checked and switched to. Endpoints already used by other outbounds are skipped.<hr/>Requires the global auto-fallback option to be enabled in General Settings.",
       "warn_auto_fallback_requires_observatory": "Requires Xray Connection Check to be enabled in General Settings.",
-      "warn_auto_fallback_global_off": "Inactive: auto-fallback is turned off in General Options."
+      "warn_auto_fallback_global_off": "Inactive: auto-fallback is turned off in General Options.",
+      "label_skip_check": "Skip the connection check",
+      "hint_skip_check": "Enable to leave this outbound out of the Xray connection check, for example when it leads to a device in the local network and cannot reach the probe URL. No status circle is shown next to it.<hr/>Has an effect only when the connection check is enabled in General Options.",
+      "warn_skip_check_balancer": "This outbound is in balancers that rely on the connection check: {0}. Without the check, leastPing and leastLoad skip it, and the other strategies always treat it as available.",
+      "warn_skip_check_pool": "The auto-fallback pool does not switch this outbound without the connection check."
     },
     "FreedomOutbound": {
       "modal_title": "Freedom",

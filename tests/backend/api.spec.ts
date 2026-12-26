@@ -174,6 +174,29 @@ describeIf.each(SHELLS)('api.sh under %s', (_name, shell) => {
     expect(r.apiConfig).toMatchObject({ api: { tag: 'sys:api' }, burstObservatory: { subjectSelector: ['direct', 'p-', 'p-a'], pingConfig: burstObservatory.pingConfig } });
   });
 
+  describe('with outbounds that skip the connection check', () => {
+    const probed = (config: Record<string, unknown>) => {
+      const r = run(shell, { steps: ['apply'], env: { RS_CHECK_CONNECTION: 'true' }, files: { 'opt/etc/xray/config.json': JSON.stringify(config) } });
+      expect(r.events).toContain('apply rc=0');
+      return ((r.apiConfig?.observatory ?? r.apiConfig?.burstObservatory) as { subjectSelector: string[] }).subjectSelector;
+    };
+    const lan = { tag: 'lan-tv', protocol: 'freedom', skipCheck: true };
+    const outbounds = [{ tag: 'p-a' }, lan];
+
+    it('probes only the others', () => {
+      expect(probed({ outbounds })).toEqual(['p-a']);
+      expect(probed({ outbounds: [{ tag: 'p-a' }, { ...lan, skipCheck: false }] })).toEqual(['lan-tv', 'p-a']);
+      expect(probed({ outbounds, burstObservatory: { subjectSelector: ['p-'] } })).toEqual(['p-', 'p-a']);
+      expect(probed({ outbounds: [lan] })).toEqual([]);
+    });
+
+    it('skips them in balancers and in the auto-fallback pool as well', () => {
+      const balancers = [{ tag: 'bal', selector: ['lan'], strategy: { type: 'leastPing' } }];
+      expect(probed({ outbounds, routing: { balancers } })).toEqual(['p-a']);
+      expect(probed({ outbounds: [{ tag: 'p-a' }, { ...lan, subPool: { enabled: true } }] })).toEqual(['p-a']);
+    });
+  });
+
   it('keeps the burstObservatory selectors as written when only the clients check is on', () => {
     const burstObservatory = { subjectSelector: ['p-'], pingConfig: { interval: '30s' } };
     const config = { outbounds: [{ tag: 'p-a' }, { tag: 'direct' }], burstObservatory };

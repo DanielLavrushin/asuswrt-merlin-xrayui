@@ -7,6 +7,7 @@ All notable changes to XRAYUI are documented in this file.
 ### Added
 
 - More Xray settings, which until now could only be written into the configuration by hand: **Excluded IPs** in the sniffing settings (Xray-core 26.4.13 and later), **Rule tag** in the routing rules, and in **Transparent Proxy Settings** the **Happy Eyeballs** settings of outbounds and **IPv6 only** for inbounds. Editing a rule in the UI also removed a rule tag written by hand, and it is kept now. ([#457](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/457))
+- **Skip the connection check** in the settings of an outbound leaves it out of the Xray connection check and hides its status circle. An outbound that leads to a device in the local network cannot reach the probe URL and always showed a red circle. A warning is shown when the outbound is in the auto-fallback pool or in a balancer that relies on the check: **leastPing** and **leastLoad** skip an unchecked outbound.
 
 ### Changed
 

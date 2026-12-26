@@ -43,7 +43,7 @@
                 :title="markTitle(proxy.tag, item)"
                 >&#9878; {{ item.balancer }}<template v-if="badgeLabel(item)"> · {{ badgeLabel(item) }}</template></span
               >
-              <span v-if="isRunning && check_connection && connectionStatus[proxy.tag]" class="connection-status" :title="statusTitle(proxy.tag)">
+              <span v-if="isRunning && check_connection && !proxy.skipCheck && connectionStatus[proxy.tag]" class="connection-status" :title="statusTitle(proxy.tag)">
                 {{ connectionStatus[proxy.tag]?.alive ? '🟢' : connectionStatus[proxy.tag]?.alive === false ? '🔴' : '🟡' }}
               </span>
             </th>

@@ -130,6 +130,7 @@
       const proxySubscribeUrl = ref<string>('');
       const serverAddress = ref<string>('');
       const serverPort = ref<number>(0);
+      const sendThrough = ref<string>();
 
       const isLocked = computed(() => !!proxySubscribeUrl.value?.trim());
 
@@ -179,7 +180,7 @@
         transport.value.security === 'tls' ? { serverAddress: serverAddress.value, serverPort: serverPort.value } : {}
       );
 
-      const networkProps = computed(() => (transport.value.network === 'hysteria' ? { serverAddress: serverAddress.value } : {}));
+      const networkProps = computed(() => (transport.value.network === 'hysteria' ? { serverAddress: serverAddress.value, sendThrough: sendThrough.value } : {}));
 
       const manage_security = () => {
         securityModal.value.show();
@@ -197,6 +198,7 @@
         serverAddress.value = pxtype === 'outbound' ? (endpoint?.address ?? '') : '';
         serverPort.value = pxtype === 'outbound' ? (endpoint?.port ?? 0) : 0;
 
+        sendThrough.value = (proxy as XrayOutboundObject<IProtocolType>).sendThrough;
         proxySubscribeUrl.value = (proxy as XrayOutboundObject<IProtocolType>).surl ?? '';
         modal.value.show();
       };

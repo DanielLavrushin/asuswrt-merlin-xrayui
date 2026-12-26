@@ -48,7 +48,8 @@
       </th>
       <td>
         <input type="checkbox" v-model="udphopEnabled" />
-        <div v-if="hopBlocked" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_udphop_xicmp') }}</div>
+        <div v-if="hopBlockingMask" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_udphop_mask', [hopBlockingMask]) }}</div>
+        <div v-else-if="hopPausedBy" style="color: #ffcc00">{{ $t(`com.NetworkHysteria.warn_udphop_${hopPausedBy}`) }}</div>
       </td>
     </tr>
     <tr v-if="isOutbound && hopSettings">
@@ -59,6 +60,7 @@
       <td>
         <input type="text" class="input_15_table" v-model="hopSettings.remotePorts" autocomplete="off" autocorrect="off" autocapitalize="off" />
         <span class="hint-color">e.g., 20000-50000</span>
+        <div v-if="hopPortsInvalid" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_udphop_ports') }}</div>
       </td>
     </tr>
     <tr v-if="isOutbound && hopSettings">
@@ -280,10 +282,11 @@
     XrayUdpHopMaskObject,
     XrayXicmpObject,
     isUdpHopMask,
-    udpHopBlocked
+    udpHopBlockingMask,
+    udpHopPausedBy
   } from '@/modules/TransportObjects';
   import { coreSupports } from '@/modules/CoreVersion';
-  import { isIPAddress } from '@/modules/validators';
+  import { isIPAddress, isPortList } from '@/modules/validators';
 
   const passwordTypes = new Set(['salamander', 'mkcp-aes128gcm', 'sudoku']);
   const domainTypes = new Set(['header-dns', 'xdns']);
@@ -296,7 +299,8 @@
     props: {
       transport: XrayStreamSettingsObject,
       proxyType: { type: String, default: '' },
-      serverAddress: { type: String, default: '' }
+      serverAddress: { type: String, default: '' },
+      sendThrough: { type: String, default: '' }
     },
     setup(props) {
       const transport = ref<XrayStreamSettingsObject>(props.transport ?? new XrayStreamSettingsObject());
@@ -347,8 +351,9 @@
       const udpMasks = () => transport.value.finalmask?.udp ?? [];
       const obfsMask = computed(() => udpMasks().find((mask) => !isUdpHopMask(mask)));
       const hopSettings = computed(() => udpMasks().find(isUdpHopMask)?.settings as XrayUdpHopMaskObject | undefined);
-      // saving leaves the hop out next to xicmp; also covers a pair loaded from config.json or migrated
-      const hopBlocked = computed(() => !!hopSettings.value && udpHopBlocked(udpMasks()));
+      const hopBlockingMask = computed(() => (hopSettings.value ? udpHopBlockingMask(transport.value) : undefined));
+      const hopPortsInvalid = computed(() => !isPortList(String(hopSettings.value?.remotePorts ?? '')));
+      const hopPausedBy = computed(() => (hopSettings.value && !hopPortsInvalid.value ? udpHopPausedBy(transport.value, props.sendThrough) : undefined));
 
       const setUdpMasks = (masks: XrayFinalMaskObject[]) => {
         if (masks.length > 0) {
@@ -491,7 +496,9 @@
         congestionOptions,
         udphopEnabled,
         hopSettings,
-        hopBlocked,
+        hopBlockingMask,
+        hopPausedBy,
+        hopPortsInvalid,
         obfsMask,
         xicmpSettings,
         xicmpIps,

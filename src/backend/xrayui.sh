@@ -186,6 +186,12 @@ service_event)
         remove_loading_progress
         ;;
     testconfig)
+        load_xrayui_config
+        if restart_lock_try; then
+            migrate_config_for_core
+            api_ensure_configuration
+            restart_lock_release
+        fi
         test_xray_config true
         ;;
     update)

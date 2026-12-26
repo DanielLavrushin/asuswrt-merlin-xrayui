@@ -84,7 +84,7 @@ describe('Shadowsocks 2022 on Apply', () => {
   it('converts each key of an outbound password', () => {
     const config = outbound(AES128, `${key(32, 1)}:${key(16, 2)}:${key(32, 3)}`);
 
-    expect(prepare(config).outbounds[0].settings.servers[0].password).toBe([derived(key(32, 1), 16), key(16, 2), derived(key(32, 3), 16)].join(':'));
+    expect(prepare(config).outbounds[0].settings.password).toBe([derived(key(32, 1), 16), key(16, 2), derived(key(32, 3), 16)].join(':'));
     expect(verdict(config)).toBe('ok');
   });
 

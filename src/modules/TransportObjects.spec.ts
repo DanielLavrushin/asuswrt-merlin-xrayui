@@ -723,6 +723,12 @@ describe('TransportObjects', () => {
       hop.interval = interval;
       expect(hop.normalize().interval).toBe(expected);
     });
+
+    it('writes the ports without blanks and empty entries', () => {
+      const hop = new XrayUdpHopMaskObject();
+      hop.remotePorts = ' 443 ,, 20000-30000,';
+      expect(hop.normalize().remotePorts).toBe('443,20000-30000');
+    });
   });
 
   describe('XrayUdpHopObject', () => {

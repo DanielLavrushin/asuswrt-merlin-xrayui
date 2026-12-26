@@ -35,6 +35,7 @@ const CORE_FEATURES = {
   pinnedPeerCertSha256: { since: '26.3.27' },
   verifyPeerCertByName: { since: '26.3.27' },
   tlsPingCertHash: { since: '26.2.4' },
+  flatOutbound: { since: '26.9.9' },
   tunInbound: { since: '26.1.13' },
   tunGateway: { since: '26.4.13' },
   tunAutoRoute: { since: '26.6.27' },
@@ -45,6 +46,7 @@ const CORE_FEATURES = {
   // Port hopping: hysteriaSettings.udphop before 26.3.23, finalmask.quicParams.udpHop until 26.9.9, then the `udphop` mask.
   quicParamsUdpHop: { since: '26.3.23', until: '26.9.9' },
   udphopMask: { since: '26.9.9' },
+  udphopSockopt: { since: '26.9.30' },
   // xicmp settings were {listenIp, id} before 26.6.1.
   xicmpIps: { since: '26.6.1' },
   // xdns `domain` is a startup error ("feature removed") from 26.4.13 on.
@@ -57,7 +59,10 @@ const CORE_FEATURES = {
   wgDomainStrategy: { until: '26.9.30' },
   ss2022DuplicateEmails: { until: '26.9.30' },
   xicmpServerDomain: { until: '26.9.30' },
-  tlsUseSystemCA: { since: '26.10.21' }
+  tlsUseSystemCA: { since: '26.10.21' },
+  xhttpBrutalCongestion: { until: '26.12.22' },
+  emptyDnsServers: { until: '26.12.22' },
+  legacyReverse: { until: '26.4.25' }
 } as const satisfies Record<string, CoreFeatureRule>;
 
 export type CoreFeature = keyof typeof CORE_FEATURES;

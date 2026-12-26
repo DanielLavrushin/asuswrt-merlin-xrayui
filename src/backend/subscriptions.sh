@@ -70,11 +70,14 @@ process_subscriptions() {
     local dec_file="/tmp/xrayui_surl_dec.$$"
     local cfg_file="$config_file.subs.$$"
     local new_file="$config_file.subs.new.$$"
+    local core_filter
 
     cp -p "$config_file" "$cfg_file" || {
         rm -f "$cfg_file"
         return 1
     }
+    xrayui_core_probe
+    core_filter=$(core_outbound_filter)
     while IFS= read -r entry; do
         [ -z "$entry" ] && continue
         idx=$(printf '%s' "$entry" | jq -r '.idx')
@@ -110,7 +113,7 @@ process_subscriptions() {
             --arg pos "$idx" \
             --arg url "$url" \
             --arg tag "$tag" \
-            --argjson rep "$rep" '
+            --argjson rep "$rep" "$CORE_FORMAT_JQ"'
                 ($pos|tonumber) as $i
                 | (.outbounds[$i] | del(.settings, .streamSettings, .protocol, .subPool)) as $keep
                 | (try .outbounds[$i].streamSettings.sockopt catch null) as $sock
@@ -120,6 +123,7 @@ process_subscriptions() {
                         then .streamSettings = ((.streamSettings // {}) + {sockopt:$sock})
                         else .
                         end
+                    | '"$core_filter"'
                     )' "$cfg_file" >"$new_file" && [ -s "$new_file" ] && cat "$new_file" >"$cfg_file"
         rm -f "$new_file"
     done <<EOF
@@ -139,16 +143,16 @@ EOF
 
 subscription_parse_link_to_outbound() {
     local link="$1"
+    local ob
     case "$link" in
-    vmess://*) subscription_parse_vmess "$link" ;;
-    vless://*) subscription_parse_vless "$link" ;;
-    trojan://*) subscription_parse_trojan "$link" ;;
-    ss://*) subscription_parse_shadowsocks "$link" ;;
-    hy2://*) subscription_parse_hysteria "$link" ;;
-    hysteria://*) subscription_parse_hysteria "$link" ;;
-    hysteria2://*) subscription_parse_hysteria "$link" ;;
+    vmess://*) ob=$(subscription_parse_vmess "$link") ;;
+    vless://*) ob=$(subscription_parse_vless "$link") ;;
+    trojan://*) ob=$(subscription_parse_trojan "$link") ;;
+    ss://*) ob=$(subscription_parse_shadowsocks "$link") ;;
+    hy2://* | hysteria://* | hysteria2://*) ob=$(subscription_parse_hysteria "$link") ;;
     *) return 1 ;;
-    esac
+    esac || return 1
+    outbound_for_core "$ob"
 }
 
 subscription_local_addresses() {
@@ -166,7 +170,7 @@ subscription_outbound_is_unusable() {
         (.settings.vnext[0] // .settings.servers[0] // .settings // {}) as $s
         | (($s.address // "") | tostring | ascii_downcase) as $a
         | ((($s.port // 0) | tonumber?) // 0) as $p
-        | (($s.users[0].id // "") | tostring) as $id
+        | (($s.users[0].id // $s.id // "") | tostring) as $id
         | $a == "" or $a == "0.0.0.0" or $a == "::" or $a == "::1" or $a == "localhost"
           or ($a | startswith("127.")) or $p < 2
           or $id == "00000000-0000-0000-0000-000000000000"' >/dev/null 2>&1 && return 0

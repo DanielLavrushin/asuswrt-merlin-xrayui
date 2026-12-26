@@ -15,6 +15,7 @@ All notable changes to XRAYUI are documented in this file.
 - The **Reverse Proxy** section appears only with Xray-core older than 26.4.25, because newer versions have removed this feature. When Xray starts with a newer version, the settings of this section are removed from the configuration. A copy of the file that still has them stays in `/opt/etc/xray`, with `.reverse` at the end of its name. When Xray starts with an older version again, the settings come back from this copy.
 - Port hopping on a Hysteria outbound is not used when **Dealer Proxy** is set and, with Xray-core 26.9.9, when **Interface**, **Mark** or **Send through** is set. The ports stay saved. It is removed on save next to a `realm` or `turn` finalmask and with a port list that is not valid. The transport settings show the reason.
 - The transport of an inbound or outbound is always saved with the key `network` and its short name, such as `ws`. When Xray starts, a configuration that has the key `method` or another name is converted, after a backup in `/opt/etc/xray`. ([#498](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/498))
+- In the update window only the changelog scrolls, so the version selector and the buttons are always visible. The install button is larger than the button that skips the update.
 
 ### Fixed
 

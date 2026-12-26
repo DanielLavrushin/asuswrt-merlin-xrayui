@@ -5,7 +5,7 @@
       XRAYUI v{{ current_version }}</a
     >
   </div>
-  <modal ref="updateModal" width="760" :title="$t('com.Version.modal_title')">
+  <modal ref="updateModal" width="760" :fill="!!changelog" :title="$t('com.Version.modal_title')">
     <div class="version-modal">
       <div class="version-status" :class="{ 'has-update': hasUpdate, 'up-to-date': !hasUpdate }">
         <div class="version-status__pills">
@@ -41,7 +41,7 @@
       </div>
       <p class="version-select__error" v-else-if="releasesFailed">{{ $t('com.Version.releases_load_failed') }}</p>
 
-      <div class="changelog-card">
+      <div class="changelog-card" v-if="changelog" :key="selected_version">
         <div class="changelog" v-html="changelog"></div>
       </div>
 
@@ -49,7 +49,7 @@
     </div>
     <template v-slot:footer v-if="hasUpdate || selected_version">
       <button class="button_gen button_gen_small" v-if="hasUpdate" @click.prevent="dont_want_update">{{ $t('com.Version.dont_want_update', [latest_version]) }}</button>
-      <input class="button_gen button_gen_small button-primary" type="button" :value="installLabel" @click.prevent="update" />
+      <input class="button_gen" type="button" :value="installLabel" @click.prevent="update" />
     </template>
   </modal>
 </template>
@@ -210,6 +210,7 @@
     text-align: left;
     display: flex;
     flex-direction: column;
+    height: 100%;
     gap: 14px;
   }
 
@@ -337,10 +338,14 @@
   }
 
   .changelog-card {
+    flex: 1 0 0;
+    min-height: 60px;
     background-color: #2f3a3e;
     border: 1px solid #222;
     border-radius: 4px;
-    overflow: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff #576d73;
   }
 
   .changelog {

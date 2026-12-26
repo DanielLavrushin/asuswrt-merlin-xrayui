@@ -301,6 +301,12 @@ api_config_required() {
   [ "$check_connection" = "true" ] || [ "$clients_check" = "true" ] || [ "${traffic_stats:-false}" = "true" ] || api_balancers_need_observatory
 }
 
+api_ensure_configuration() {
+  if api_config_required && [ ! -f "$(api_get_current_config)" ]; then
+    api_apply_configuration
+  fi
+}
+
 api_apply_configuration() {
   load_xrayui_config
 

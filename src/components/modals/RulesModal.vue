@@ -315,6 +315,7 @@
   import Modal from '@main/Modal.vue';
   import xrayConfig from '@/modules/XrayConfig';
   import { XrayRoutingRuleObject } from '@/modules/CommonObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import Hint from '@main/Hint.vue';
   import draggable from 'vuedraggable';
   import { useI18n } from 'vue-i18n';
@@ -591,8 +592,9 @@
       const show = (onCloseAction: (rules: XrayRoutingRuleObject[], disabledRules: XrayRoutingRuleObject[]) => void) => {
         currentRule.value = new XrayRoutingRuleObject();
 
-        const reverse_bridges = xrayConfig.reverse?.bridges?.map((o) => o.tag!).filter(Boolean) ?? [];
-        const reverse_portals = xrayConfig.reverse?.portals?.map((o) => o.tag!).filter(Boolean) ?? [];
+        const reverse = coreSupports('legacyReverse') ? xrayConfig.reverse : undefined;
+        const reverse_bridges = reverse?.bridges?.map((o) => o.tag!).filter(Boolean) ?? [];
+        const reverse_portals = reverse?.portals?.map((o) => o.tag!).filter(Boolean) ?? [];
 
         inbounds.value = [
           ...xrayConfig.inbounds

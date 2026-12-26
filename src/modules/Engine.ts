@@ -10,6 +10,7 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { gzip } from 'pako';
 import { xrayConfig, XrayObject } from './XrayConfig';
 import {
+  nestOutboundSettings,
   XrayBlackholeOutboundObject,
   XrayLoopbackOutboundObject,
   XrayDnsOutboundObject,
@@ -27,7 +28,7 @@ import {
 import {
   XrayDnsObject,
   XrayStreamSettingsObject,
-  migrateRawToTcp,
+  migrateTransportNames,
   XrayRoutingObject,
   XrayRoutingRuleObject,
   XraySniffingObject,
@@ -81,7 +82,7 @@ import {
 } from './TransportObjects';
 import { XrayProtocol } from './Options';
 import * as DnsLeakProtection from './DnsLeakProtection';
-import { getCoreVersion } from './CoreVersion';
+import { coreSupports, getCoreVersion } from './CoreVersion';
 
 // Protocol → settings class mappings for deserialization
 const inboundSettingsMap: Record<string, new () => any> = {
@@ -576,6 +577,7 @@ export class Engine {
 
     if (config.dns) {
       config.dns.normalize();
+      if (!config.dns.servers && !coreSupports('emptyDnsServers')) config.dns.servers = [{ ...XrayDnsObject.routerServer }];
     }
 
     if (config.routing) {
@@ -812,6 +814,7 @@ export class Engine {
       if (JSON.stringify(proxy.settings ?? null) !== loaded.settings || poolStreamKey(proxy.streamSettings) !== loaded.stream) return;
 
       const sockopt = proxy.streamSettings?.sockopt;
+      nestOutboundSettings(current);
       const rotated = deserializeProxy(current, outboundSettingsMap, XrayOutboundObject);
       proxy.settings = rotated.settings;
       proxy.streamSettings = transformStreamSettings(rotated.streamSettings, true);
@@ -839,6 +842,7 @@ export class Engine {
     });
 
     config.outbounds.forEach((proxy, index) => {
+      nestOutboundSettings(proxy);
       proxy = deserializeProxy(proxy, outboundSettingsMap, XrayOutboundObject);
       proxy.streamSettings = transformStreamSettings(proxy.streamSettings, true);
       config.outbounds[index] = proxy;
@@ -864,7 +868,8 @@ export class Engine {
 
     if (config.dns) {
       config.dns = plainToInstance(XrayDnsObject, config.dns);
-      const dnsServers = config.dns?.servers;
+      config.dns.servers = config.dns.servers?.filter((server) => typeof server === 'string' || server.tag !== XrayDnsObject.routerServer.tag);
+      const dnsServers = config.dns.servers;
       if (dnsServers) {
         const rulesMap = new Map<number, XrayRoutingRuleObject>();
         [...(config.routing?.rules ?? []), ...(config.routing?.disabled_rules ?? [])].forEach((rule) => {
@@ -947,7 +952,7 @@ function poolStreamKey(streamSettings: XrayStreamSettingsObject | undefined): st
 function transformStreamSettings(streamSettings: XrayStreamSettingsObject | undefined, outbound = false): XrayStreamSettingsObject {
   if (!streamSettings) return new XrayStreamSettingsObject();
   streamSettings = { ...streamSettings } as XrayStreamSettingsObject;
-  migrateRawToTcp(streamSettings);
+  migrateTransportNames(streamSettings);
   const settings = plainToInstance(XrayStreamSettingsObject, streamSettings);
 
   for (const [field, SettingsClass] of streamSettingsFieldMap) {

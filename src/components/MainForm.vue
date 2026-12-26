@@ -42,7 +42,7 @@
                               <outbounds v-if="isAdvanced" @show-transport="show_transport"></outbounds>
                               <routing v-if="isAdvanced"></routing>
                               <dns v-if="isAdvanced"></dns>
-                              <reverse-proxy v-if="isAdvanced"></reverse-proxy>
+                              <reverse-proxy v-if="isAdvanced && coreSupports('legacyReverse')"></reverse-proxy>
                               <sniffing-modal ref="sniffingModal" />
                               <stream-settings-modal ref="transportModal" />
                               <div class="apply_gen">
@@ -77,7 +77,7 @@
   import { computed, defineComponent, inject, onBeforeUnmount, onMounted, Ref, ref, watch } from 'vue';
   import { useI18n } from 'vue-i18n';
   import engine, { EngineResponseConfig, SubmitActions } from '@/modules/Engine';
-  import { getCoreVersion } from '@/modules/CoreVersion';
+  import { coreSupports, getCoreVersion } from '@/modules/CoreVersion';
   import { XhttpConfigError } from '@/modules/TransportObjects';
   import { ApplyCheckError, balancersWithoutOutbounds, checkBeforeApply } from '@/modules/ApplyChecks';
 
@@ -232,6 +232,7 @@
         mode,
         isAdvanced,
         isSimple,
+        coreSupports,
         show_transport,
         show_sniffing,
         apply_settings,

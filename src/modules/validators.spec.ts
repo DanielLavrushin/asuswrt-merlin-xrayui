@@ -1,4 +1,4 @@
-import { filterIPAddressKey, normalizeIPAddress } from './validators';
+import { filterIPAddressKey, isPortList, normalizeIPAddress } from './validators';
 
 const press = (key: string, modifiers: Partial<KeyboardEventInit> = {}) => {
   const event = {
@@ -41,6 +41,16 @@ describe('filterIPAddressKey', () => {
 
   it('blocks astral characters counted by code point', () => {
     expect(press('😀')).toBe(true);
+  });
+});
+
+describe('isPortList', () => {
+  it.each(['', '443', '20000-30000', '443, 20000-30000', '20000-30000,', '5-5', '1-65535', '020000-030000', 'env:HOP_PORTS'])('accepts "%s"', (ports) => {
+    expect(isPortList(ports)).toBe(true);
+  });
+
+  it.each(['20000:30000', '20000 - 30000', '30000-20000', '20000-70000', '65536', '0', '0-10', '00-10', '0443', '-5', '5-', '1-2-3', 'abc', '443;444', '443 444'])('refuses "%s"', (ports) => {
+    expect(isPortList(ports)).toBe(false);
   });
 });
 

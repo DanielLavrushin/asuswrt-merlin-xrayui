@@ -3,7 +3,11 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { plainToInstance } from 'class-transformer';
 import engine from '@/modules/Engine';
+import { setCoreVersion } from '@/modules/CoreVersion';
+import { nestOutboundSettings } from '@/modules/OutboundObjects';
+import { XrayObject } from '@/modules/XrayConfig';
 
 const HARNESS = path.join(process.cwd(), 'tests', 'backend', 'response', 'harness.sh');
 
@@ -196,6 +200,201 @@ const POOL_SWITCH = {
   }),
   'share/xray_subscriptions.json': JSON.stringify({ vless: [POOL_A, POOL_B] })
 };
+
+const FLAT_CORE = { RS_XRAY_VERSION: '26.12.22' };
+const NODE = { address: 'node.example', port: 443 };
+const NODE_ID = '11111111-2222-3333-4444-555555555555';
+const NODE_LINKS = [
+  `vless://${NODE_ID}@node.example:443?type=tcp&security=tls&flow=xtls-rprx-vision#A`,
+  vmessLink(vmessNode('node.example', 'ws', 'B')),
+  'trojan://secret@node.example:443#C',
+  `ss://${Buffer.from('aes-256-gcm:secret').toString('base64')}@node.example:443#D`
+];
+const NESTED_OUTBOUNDS = [
+  { tag: 'vless', protocol: 'vless', settings: { vnext: [{ ...NODE, users: [{ id: NODE_ID, encryption: 'none' }] }], reverse: { tag: 'r' } }, surl: 'https://sub.example/a', streamSettings: { network: 'tcp' } },
+  { tag: 'vmess', protocol: 'vmess', settings: { vnext: [{ ...NODE, users: [{ id: NODE_ID, security: 'auto' }] }] } },
+  { tag: 'trojan', protocol: 'trojan', settings: { servers: [{ ...NODE, password: 'secret' }] }, subPool: { enabled: true, active: 'x' } },
+  { tag: 'ss', protocol: 'shadowsocks', settings: { servers: [{ ...NODE, method: 'aes-256-gcm', password: 'secret' }] } },
+  { tag: 'socks', protocol: 'socks', settings: { servers: [{ ...NODE, users: [{ user: 'u', pass: 'p' }] }] } },
+  { tag: 'http', protocol: 'http', settings: { servers: [NODE] } },
+  { tag: 'opened by an older XRAYUI', protocol: 'vless', settings: { vnext: [{ users: [] }], ...NODE, id: NODE_ID } },
+  { tag: 'empty list', protocol: 'trojan', settings: { servers: [], ...NODE, password: 'secret' } },
+  { tag: 'flat', protocol: 'vless', settings: { ...NODE, id: NODE_ID } },
+  { tag: 'direct', protocol: 'freedom', settings: { domainStrategy: 'UseIP' } },
+  { tag: 'dns', protocol: 'dns' },
+  { tag: 'wg', protocol: 'wireguard', settings: { address: ['10.0.0.2/32'], peers: [] } }
+];
+const FLAT_OUTBOUNDS = [
+  { ...NESTED_OUTBOUNDS[0], settings: { ...NODE, id: NODE_ID, encryption: 'none', reverse: { tag: 'r' } } },
+  { ...NESTED_OUTBOUNDS[1], settings: { ...NODE, id: NODE_ID, security: 'auto' } },
+  { ...NESTED_OUTBOUNDS[2], settings: { ...NODE, password: 'secret' } },
+  { ...NESTED_OUTBOUNDS[3], settings: { ...NODE, method: 'aes-256-gcm', password: 'secret' } },
+  { ...NESTED_OUTBOUNDS[4], settings: { ...NODE, user: 'u', pass: 'p' } },
+  { ...NESTED_OUTBOUNDS[5], settings: NODE },
+  { ...NESTED_OUTBOUNDS[6], settings: { ...NODE, id: NODE_ID } },
+  { ...NESTED_OUTBOUNDS[7], settings: { ...NODE, password: 'secret' } },
+  ...NESTED_OUTBOUNDS.slice(8)
+];
+const nestedByPage = <T extends { protocol: string; settings?: unknown }>(outbounds: T[]): T[] =>
+  outbounds.map((outbound) => {
+    const copy = { ...outbound };
+    if (!(copy.settings as { reverse?: { tag?: string } } | undefined)?.reverse?.tag) nestOutboundSettings(copy);
+    return copy;
+  });
+const NODE_USER = { id: NODE_ID, encryption: 'none', level: 0 };
+const PRECONNECT = { testpre: 2, testseed: [900, 500, 900, 256] };
+const FLAT_CONFIG = {
+  outbounds: [
+    ...FLAT_OUTBOUNDS,
+    { tag: 'half flat', protocol: 'vless', settings: { ...NODE, ...NODE_USER, vnext: [{ address: 'old.example', port: 1, users: [] }] } },
+    { tag: 'reverse without tag', protocol: 'vless', settings: { ...NODE, ...NODE_USER, reverse: {} } },
+    { tag: 'false and zero', protocol: 'shadowsocks', settings: { ...NODE, method: 'aes-256-gcm', password: 'secret', uot: false, ivCheck: false, level: 0, email: 'a@node.example' } },
+    { tag: 'headers', protocol: 'http', settings: { ...NODE, user: 'u', pass: 'p', headers: { 'X-A': '1' } } },
+    { tag: 'empty login', protocol: 'socks', settings: { ...NODE, user: '', pass: '' } },
+    { tag: 'level without login', protocol: 'http', settings: { ...NODE, level: 0 } },
+    { tag: 'null id', protocol: 'vless', settings: { ...NODE, id: null } },
+    { tag: 'no user', protocol: 'vless', settings: { ...NODE, ...PRECONNECT } },
+    { tag: 'account fields', protocol: 'vless', settings: { ...NODE, ...NODE_USER, ...PRECONNECT } }
+  ]
+};
+const RENESTED_CONFIG = {
+  outbounds: [...nestedByPage(FLAT_CONFIG.outbounds.slice(0, -1)), { tag: 'account fields', protocol: 'vless', settings: { vnext: [{ ...NODE, users: [{ ...NODE_USER, ...PRECONNECT }] }] } }]
+};
+const xhttpStream = (scMaxEachPostBytes: unknown, download?: unknown) => ({
+  network: 'xhttp',
+  xhttpSettings: { path: '/x', extra: { scMaxEachPostBytes, downloadSettings: { address: 'down.example', xhttpSettings: { extra: { scMaxEachPostBytes: download } } } } }
+});
+const brutalStream = (name: object, congestion: object, downloadName: object = name) => ({
+  ...name,
+  xhttpSettings: { path: '/x', extra: { downloadSettings: { address: 'down.example', ...downloadName, finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } } } } },
+  finalmask: { quicParams: { ...congestion, brutalUp: '60 mbps' } }
+});
+const BRUTAL = { congestion: 'brutal' };
+const brutalOutbound = (name: string, congestion: object) => ({ tag: `brutal ${name}`, protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: brutalStream({ network: name }, congestion) });
+const hysteria = (brutalUp: string, brutalDown: string) => ({ protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: { network: 'hysteria', finalmask: { quicParams: { congestion: 'brutal', brutalUp, brutalDown } } } });
+const REVERSE = { reverse: { bridges: [], portals: [{ tag: 'portal', domain: 'reverse.example' }] } };
+const REFUSED_CONFIG = {
+  inbounds: [
+    { tag: 'xhttp-in', protocol: 'vless', settings: { clients: [{ id: NODE_ID, reverse: { tag: 'r' } }] }, streamSettings: xhttpStream('0-500000', '0-0') },
+    { tag: 'hy-in', ...hysteria('512kbps', '525 kbps') }
+  ],
+  outbounds: [
+    { tag: 'xhttp', protocol: 'vless', settings: { ...NODE, id: NODE_ID, reverse: { tag: 'r' } }, streamSettings: xhttpStream('1000-2000', -5) },
+    { tag: 'half', ...hysteria('0.5 mbps', '100 mbps') },
+    { tag: 'always refused', ...hysteria('100 kbps', '512') },
+    { tag: 'was hysteria', protocol: 'vless', settings: { ...NODE, id: NODE_ID }, streamSettings: { network: 'xhttp', finalmask: { quicParams: { congestion: 'Brutal', brutalUp: '60 mbps' } } } },
+    { tag: 'large units', ...hysteria('0.0005 gbps', '0.0000005 tbps') },
+    brutalOutbound('xhttp', BRUTAL),
+    brutalOutbound('tcp', BRUTAL)
+  ],
+  dns: { tag: 'dnsQuery', hosts: { 'nas.example': '192.168.50.5' } }
+};
+const ACCEPTED_CONFIG = {
+  inbounds: [
+    { ...REFUSED_CONFIG.inbounds[0], streamSettings: xhttpStream(500000, '0-0') },
+    { tag: 'hy-in', ...hysteria('525 kbps', '525 kbps') }
+  ],
+  outbounds: [
+    { ...REFUSED_CONFIG.outbounds[0], streamSettings: xhttpStream('1000-2000', 1000000) },
+    { tag: 'half', ...hysteria('525 kbps', '100 mbps') },
+    REFUSED_CONFIG.outbounds[2],
+    { ...REFUSED_CONFIG.outbounds[3], streamSettings: { network: 'xhttp', finalmask: { quicParams: { brutalUp: '60 mbps' } } } },
+    { tag: 'large units', ...hysteria('525 kbps', '525 kbps') },
+    brutalOutbound('xhttp', {}),
+    brutalOutbound('tcp', BRUTAL)
+  ],
+  dns: { ...REFUSED_CONFIG.dns, servers: [{ address: 'localhost', tag: 'sys:localhost' }] }
+};
+const hopStream = (stream: object) => ({ network: 'hysteria', security: 'tls', tlsSettings: { serverName: 'node.example', alpn: ['h3'] }, hysteriaSettings: { version: 2, auth: 'x' }, ...stream });
+const quicHop = (udpHop: object, rest: object = {}) => hopStream({ finalmask: { quicParams: { udpHop }, ...rest } });
+const hopMask = (settings: object) => hopStream({ finalmask: { udp: [{ type: 'salamander', settings: { password: 'secret' } }, { type: 'udphop', settings }] } });
+const HOP_STREAMS: Record<string, object[]> = {
+  quic: [
+    quicHop({ ports: '20000-30000', interval: 10 }),
+    quicHop({ ports: '20000-30000' }),
+    quicHop({ ports: '20000-30000', interval: '0-30' }),
+    quicHop({ ports: '20000,30000', interval: '10-40' }, { udp: [{ type: 'salamander', settings: { password: 'secret' } }] }),
+    quicHop({ ports: '20000-30000' }, { udp: [{ type: 'xicmp', settings: { ips: ['203.0.113.7'] } }] }),
+    quicHop({ ports: ' 20000-20010,   30000  , env:HOP_PORTS,', interval: 10 }),
+    hopStream({ finalmask: { quicParams: { congestion: 'brutal', brutalUp: '60 mbps', udpHop: { ports: 443, interval: 3 } } } })
+  ],
+  hysteria: [{ port: '20000-30000', interval: 10 }, { port: '20000-30000' }].map((udphop) => hopStream({ hysteriaSettings: { version: 2, auth: 'x', udphop } })),
+  mask: [
+    hopMask({ mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '20000-30000' }),
+    hopMask({ mode: 'intervalLocal,intervalRemote', interval: '10-40', remotePorts: '20000-30000' }),
+    hopMask({ mode: 'perConnRemote', interval: 30, remoteIPs: ['203.0.113.0/24'], remotePorts: '20000-30000' }),
+    hopMask({ mode: 'intervalLocal', interval: 30 })
+  ]
+};
+const HOP_CORES: [string, keyof typeof HOP_STREAMS, Record<string, string>][] = [
+  ['26.2.6', 'hysteria', { RS_XRAY_VERSION: '26.2.6' }],
+  ['26.3.23', 'quic', { RS_XRAY_VERSION: '26.3.23' }],
+  ['26.7.28', 'quic', { RS_XRAY_VERSION: '26.7.28' }],
+  ['26.9.9', 'mask', { RS_XRAY_VERSION: '26.9.9' }],
+  ['26.9.30', 'mask', { RS_XRAY_VERSION: '26.9.30' }],
+  ['26.12.22', 'mask', FLAT_CORE],
+  ['0.0.0', 'mask', { RS_XRAY_MISSING: '1' }]
+];
+const RAW_REQUEST = { rawSettings: { header: { type: 'http', request: { method: 'GET', path: ['/'] } } } };
+const NAMED_STREAMS: [object, object][] = [
+  [brutalStream({ method: 'xhttp' }, BRUTAL), brutalStream({ network: 'xhttp' }, BRUTAL)],
+  [brutalStream({ network: 'tcp', method: 'SplitHTTP' }, BRUTAL, { network: 'XHTTP' }), brutalStream({ network: 'xhttp' }, BRUTAL)],
+  [brutalStream({ network: 'xhttp', method: 'raw' }, BRUTAL), brutalStream({ network: 'tcp' }, BRUTAL)],
+  [{ ...HOP_STREAMS.quic[0], network: 'tcp', method: 'Hysteria' }, HOP_STREAMS.quic[0]],
+  [{ network: 'grpc', method: null }, { network: 'grpc' }],
+  [{ method: 'raw', ...RAW_REQUEST }, { network: 'tcp', ...RAW_REQUEST }],
+  [{ network: 'WebSocket', security: 'TLS' }, { network: 'ws', security: 'tls' }],
+  [{ method: 'mkcp', security: 'none' }, { network: 'kcp', security: 'none' }]
+];
+const namedConfig = (side: 0 | 1) => {
+  const proxies = NAMED_STREAMS.map((pair, i) => ({ tag: `name ${i}`, protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings: pair[side] }));
+  return { inbounds: proxies, outbounds: [...proxies, ...[{ security: 'tls' }, { method: 5 }, null].map((streamSettings) => ({ protocol: 'freedom', streamSettings }))], dns: { servers: ['localhost'] } };
+};
+const CHAINED = { sockopt: { dialerProxy: 'proxy' } };
+const UNUSABLE_HOPS = [
+  quicHop({ ports: '20000:30000', interval: 10 }),
+  quicHop({ ports: '20000 - 30000' }),
+  quicHop({ ports: '30000-20000' }),
+  quicHop({ ports: '20000-70000' }),
+  quicHop({ ports: 0 }),
+  quicHop({ ports: '020000' }),
+  quicHop({ ports: [20000, 30000] }),
+  quicHop({ interval: 10 }),
+  hopStream({ hysteriaSettings: { version: 2, auth: 'x', udphop: { port: 'abc' } } })
+];
+const REALM = { type: 'realm', settings: { url: 'realm://token@realm.example/room' } };
+const TURN = { type: 'turn', settings: { server: 'turn.example:3478' } };
+const IGNORED_HOPS = [...UNUSABLE_HOPS, HOP_STREAMS.quic[4], quicHop({ ports: '20000-30000' }, { udp: [REALM] }), quicHop({ ports: '20000-30000' }, { udp: [TURN] })];
+const LISTED_HOP = { ...hopMask({ mode: 'intervalLocal,intervalRemote', interval: 10, remotePorts: '443,   20000  , env:HOP_PORTS,' }), ...CHAINED };
+const LIMITED_HOPS = [LISTED_HOP, ...[CHAINED, { sockopt: { interface: 'wgc1' } }, { sockopt: { mark: 5 } }, { sockopt: { interface: '', mark: 0 } }, {}].flatMap((limit) =>
+  [HOP_STREAMS.quic[0], HOP_STREAMS.quic[3], HOP_STREAMS.hysteria[0], ...HOP_STREAMS.mask].map((stream) => ({ ...stream, ...limit }))
+)];
+const limitedOutbounds = () => hopOutbounds(LIMITED_HOPS).map((outbound, i) => (i < LIMITED_HOPS.length - HOP_STREAMS.mask.length - 3 ? outbound : { ...outbound, sendThrough: '192.0.2.1' }));
+const hopPlaces = ({ hysteriaSettings, finalmask }: any) => ({
+  hysteria: hysteriaSettings.udphop && { interval: 30, ...hysteriaSettings.udphop },
+  quic: finalmask?.quicParams?.udpHop && { interval: 30, ...finalmask.quicParams.udpHop },
+  masks: finalmask?.udp ?? []
+});
+const hopOutbounds = (streams: object[]) => streams.map((streamSettings, i) => ({ tag: `hop ${i}`, protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings }));
+const ODD_STREAMS = [undefined, null, {}, { network: 'hysteria' }, hopStream({ finalmask: {} }), hopStream({ finalmask: null, hysteriaSettings: null }), hopStream({ finalmask: { udp: null, quicParams: null } }), { network: 'tcp', finalmask: { quicParams: { udpHop: { ports: '1-2' } } } }];
+const savedForCore = (core: string, outbounds: object[]) => {
+  setCoreVersion(core);
+  const config = engine.hydrateConfig(plainToInstance(XrayObject, JSON.parse(JSON.stringify({ inbounds: [], outbounds }))));
+  const saved = JSON.parse(JSON.stringify(engine.prepareServerConfig(config))).outbounds;
+  setCoreVersion('0.0.0');
+  return saved;
+};
+const reverseCopy = (version: string, config: object, copy: string): Scenario => ({
+  steps: ['restore_reverse'],
+  env: { RS_XRAY_VERSION: version },
+  files: { 'opt/etc/xray/config.json': JSON.stringify(config), 'opt/etc/xray/config.json.reverse': copy }
+});
+const refusedConfig = (env: Record<string, string>, config: object = { ...REFUSED_CONFIG, ...REVERSE }): Scenario => ({
+  steps: ['migrate_outbounds'],
+  env,
+  files: { 'opt/etc/xray/config.json': JSON.stringify(config) }
+});
+const NESTED_CONFIG = JSON.stringify({ log: { loglevel: 'warning' }, inbounds: [], outbounds: NESTED_OUTBOUNDS, routing: { rules: [] } });
 
 type Bin = 'host' | 'nobase64' | 'bare';
 
@@ -401,6 +600,95 @@ const scenarios: Record<string, Scenario> = {
       'sub/vmess': VMESS_POOL.join('\n') + '\n'
     }
   },
+  'node links on a core that reads vnext': { steps: ['parse_settings'], env: { RS_XRAY_VERSION: '26.11.9' }, files: { pool: NODE_LINKS.join('\n') + '\n' } },
+  'node links on a core without vnext': { steps: ['parse_settings'], env: FLAT_CORE, files: { pool: NODE_LINKS.join('\n') + '\n' } },
+  'subscriptions on a core without vnext': {
+    steps: ['subs'],
+    env: FLAT_CORE,
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({
+        inbounds: [],
+        outbounds: ['links', 'json', 'slow'].map((tag) => ({ tag, protocol: 'vless', surl: `https://sub.example/${tag}`, settings: { ...NODE, id: 'old' } }))
+      }),
+      'sub/links': NODE_LINKS.join('\n') + '\n',
+      'sub/json': JSON.stringify({ outbounds: [{ ...NESTED_OUTBOUNDS[0], tag: 'json' }] }),
+      'sub/slow': JSON.stringify({ outbounds: [{ ...REFUSED_CONFIG.outbounds[1], tag: 'slow' }] })
+    }
+  },
+  'flat JSON subscription on 26.7.28': {
+    steps: ['subs', 'migrate_outbounds'],
+    env: { RS_XRAY_VERSION: '26.7.28' },
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({ inbounds: [], outbounds: [{ tag: 'json', protocol: 'trojan', surl: 'https://sub.example/json', settings: { servers: [{ ...NODE, password: 'old' }] } }] }),
+      'sub/json': JSON.stringify({ outbounds: [{ ...FLAT_OUTBOUNDS[2], tag: 'json', streamSettings: { method: 'splithttp' } }] })
+    }
+  },
+  'nested config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config on a core that does not run': { steps: ['migrate_outbounds'], env: { RS_XRAY_MISSING: '1' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config on a core that reads both forms': { steps: ['migrate_outbounds'], env: { RS_XRAY_VERSION: '26.9.9' }, files: { 'opt/etc/xray/config.json': NESTED_CONFIG } },
+  'nested config behind a symlink': {
+    steps: ['migrate_outbounds'],
+    env: FLAT_CORE,
+    files: { 'store/real.json': NESTED_CONFIG },
+    dirs: ['opt/etc/xray'],
+    links: { 'opt/etc/xray/config.json': 'store/real.json' }
+  },
+  'test button with a second profile': { steps: ['test_dispatch'] },
+  'test button during a restart': { steps: ['test_dispatch'], env: { RS_LOCK_RC: '1' } },
+  'refused settings on 26.12.22': refusedConfig(FLAT_CORE),
+  'refused settings on a core that does not run': refusedConfig({ RS_XRAY_MISSING: '1' }),
+  'refused settings on 26.11.9': refusedConfig({ RS_XRAY_VERSION: '26.11.9' }),
+  'refused settings on 26.4.25': refusedConfig({ RS_XRAY_VERSION: '26.4.25' }),
+  'refused settings on 26.4.17': refusedConfig({ RS_XRAY_VERSION: '26.4.17' }),
+  'accepted settings on 26.12.22': refusedConfig(FLAT_CORE, ACCEPTED_CONFIG),
+  'flat config on 26.7.28': refusedConfig({ RS_XRAY_VERSION: '26.7.28' }, { ...FLAT_CONFIG, ...REVERSE }),
+  'flat config on 25.8.3': refusedConfig({ RS_XRAY_VERSION: '25.8.3' }, { ...FLAT_CONFIG, ...REVERSE }),
+  ...Object.fromEntries(
+    HOP_CORES.map(([core, , env]) => [`port hopping on ${core}`, refusedConfig(env, { inbounds: [], outbounds: hopOutbounds(Object.values(HOP_STREAMS).flat()), dns: ACCEPTED_CONFIG.dns })])
+  ),
+  ...Object.fromEntries(
+    HOP_CORES.map(([core, , env]) => [
+      `JSON subscription with port hopping on ${core}`,
+      {
+        steps: ['subs', 'migrate_outbounds'],
+        env,
+        files: {
+          'opt/etc/xray/config.json': JSON.stringify({ inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: Object.keys(HOP_STREAMS).map((tag) => ({ tag, protocol: 'hysteria', surl: 'https://sub.example/hop', settings: { version: 2, ...NODE } })) }),
+          'sub/hop': JSON.stringify({ outbounds: Object.entries(HOP_STREAMS).map(([tag, [streamSettings]]) => ({ tag, protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings })) })
+        }
+      }
+    ])
+  ),
+  ...Object.fromEntries(
+    HOP_CORES.flatMap(([core, place, env]) => [
+      [`port hopping that ${core} cannot use`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: hopOutbounds(place === 'mask' ? IGNORED_HOPS : UNUSABLE_HOPS) })],
+      [`port hopping with a proxy, an interface, a mark or an address on ${core}`, refusedConfig(env, { inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: limitedOutbounds() })]
+    ])
+  ),
+  ...Object.fromEntries(
+    HOP_CORES.flatMap(([core, , env]) => [
+      [`transports named by method on ${core}`, refusedConfig(env, namedConfig(0))],
+      [`transports named by network on ${core}`, refusedConfig(env, namedConfig(1))]
+    ])
+  ),
+  'chained JSON subscription with port hopping': {
+    steps: ['subs', 'migrate_outbounds'],
+    env: FLAT_CORE,
+    files: {
+      'opt/etc/xray/config.json': JSON.stringify({ inbounds: [], dns: ACCEPTED_CONFIG.dns, outbounds: [{ tag: 'json', protocol: 'hysteria', surl: 'https://sub.example/hop', settings: { version: 2, ...NODE }, streamSettings: { network: 'hysteria', ...CHAINED } }] }),
+      'sub/hop': JSON.stringify({ outbounds: hopOutbounds([HOP_STREAMS.quic[0]]) })
+    }
+  },
+  'streams without port hopping on 26.12.22': refusedConfig(FLAT_CORE, { inbounds: [], outbounds: [NESTED_OUTBOUNDS[2], ...ODD_STREAMS.map((streamSettings) => ({ protocol: 'hysteria', settings: { version: 2, ...NODE }, streamSettings }))], dns: ACCEPTED_CONFIG.dns }),
+  'reverse copy on 26.4.17': reverseCopy('26.4.17', { outbounds: [] }, JSON.stringify({ outbounds: ['old'], ...REVERSE })),
+  'reverse copy on 26.4.25': reverseCopy('26.4.25', { outbounds: [] }, JSON.stringify(REVERSE)),
+  'reverse copy next to a section': reverseCopy('26.4.17', { reverse: { bridges: [{ tag: 'new', domain: 'new.example' }] } }, JSON.stringify(REVERSE)),
+  'reverse copy with the tag of an outbound': reverseCopy('26.4.17', { outbounds: [{ tag: 'portal', protocol: 'freedom' }] }, JSON.stringify(REVERSE)),
+  'reverse copy with the tag of a client': reverseCopy('26.4.17', { inbounds: [{ protocol: 'vless', settings: { clients: [{ id: NODE_ID }, { id: NODE_ID, reverse: { tag: 'portal' } }] } }], outbounds: [] }, JSON.stringify(REVERSE)),
+  'broken reverse copy': reverseCopy('26.4.17', { outbounds: [] }, '{"reverse": '),
+  'reverse copy without a section': reverseCopy('26.4.17', { outbounds: [] }, '{}'),
+  'profile with a reverse copy': { steps: ['delete_profile'], files: { 'opt/etc/xray/config.json': '{}', 'opt/etc/xray/second.json': '{}', 'opt/etc/xray/second.json.reverse': JSON.stringify(REVERSE) } },
+  'broken config on a core without vnext': { steps: ['migrate_outbounds'], env: FLAT_CORE, files: { 'opt/etc/xray/config.json': '{"outbounds": [' } },
   'config update that emits two documents': { steps: ['update_file'], env: { RS_FILTER: '., .' }, files: { 'opt/etc/xray/config.json': CONFIG } },
   'config update through a symlink': {
     steps: ['update_file'],
@@ -1046,12 +1334,172 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
     const r = await get('shadowsocks 2022 keys in JSON subscriptions');
     const [servers, short, both, empty, wrapped, other, vless] = JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}').outbounds;
     expect(servers.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssKey(16)}` }] });
-    expect(short.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16) });
-    expect(both.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [{ ...SS2022_SERVER, password: ssKey(24) }] });
-    expect(empty.settings).toEqual({ ...SS2022_SERVER, password: ssDerived(32, 16), servers: [] });
-    expect(wrapped.settings).toEqual({ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` });
-    expect(other.settings).toEqual({ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' });
-    expect(vless.settings).toEqual({ address: 'node.example', port: 443, id: 'x' });
+    for (const outbound of [short, both, empty]) expect(outbound.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: ssDerived(32, 16) }] });
+    expect(wrapped.settings).toEqual({ servers: [{ ...SS2022_SERVER, password: `${ssDerived(32, 16)}:${ssWrapped(16)}` }] });
+    expect(other.settings).toEqual({ servers: [{ ...SS2022_SERVER, method: 'aes-256-gcm', password: 'secret\n' }] });
+    expect(vless.settings).toEqual({ vnext: [{ address: 'node.example', port: 443, users: [{ id: 'x' }] }] });
+  });
+
+  describe('cores that refuse vnext and servers (#485, #493)', () => {
+    const user = { id: NODE_ID, encryption: 'none', flow: 'xtls-rprx-vision' };
+    const saved = (r: Result) => JSON.parse(r.read('opt/etc/xray/config.json') ?? '{}');
+
+    it('reads links into the form of the installed core', async () => {
+      const [nested, flat] = await Promise.all(['node links on a core that reads vnext', 'node links on a core without vnext'].map(async (name) => (await get(name)).events.map((e) => JSON.parse(e))));
+      expect(nested[0]).toEqual({ vnext: [{ ...NODE, users: [user] }] });
+      expect(flat[0]).toEqual({ ...NODE, ...user });
+      expect(nested[1].vnext[0]).toMatchObject(NODE);
+      expect(flat[1]).toEqual({ ...NODE, ...nested[1].vnext[0].users[0] });
+      expect(flat[2]).toEqual(nested[2].servers[0]);
+      expect(flat[2]).toMatchObject({ ...NODE, password: 'secret' });
+      expect(flat[3]).toEqual(nested[3].servers[0]);
+      expect(flat[3]).toMatchObject({ ...NODE, method: 'aes-256-gcm', password: 'secret' });
+    });
+
+    it('writes subscription servers in the flat form', async () => {
+      const r = await get('subscriptions on a core without vnext');
+      expect(r.events).toContain('process_subscriptions rc=0');
+      const [links, json, slow] = saved(r).outbounds;
+      expect(links.settings).toEqual({ ...NODE, ...user });
+      expect(json.settings).toEqual(FLAT_OUTBOUNDS[0].settings);
+      expect(slow.streamSettings).toEqual(ACCEPTED_CONFIG.outbounds[1].streamSettings);
+    });
+
+    it('writes the servers of a flat JSON subscription so that the next start has nothing to convert', async () => {
+      const r = await get('flat JSON subscription on 26.7.28');
+      expect(saved(r).outbounds[0]).toMatchObject({ settings: NESTED_OUTBOUNDS[2].settings, streamSettings: { network: 'xhttp' } });
+      expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
+    });
+
+    it.each([
+      ['refused settings on 26.12.22', ACCEPTED_CONFIG],
+      ['refused settings on a core that does not run', { ...ACCEPTED_CONFIG, ...REVERSE }],
+      ['refused settings on 26.11.9', REFUSED_CONFIG],
+      ['refused settings on 26.4.25', { ...REFUSED_CONFIG, outbounds: nestedByPage(REFUSED_CONFIG.outbounds) }],
+      ['refused settings on 26.4.17', { ...REFUSED_CONFIG, ...REVERSE, outbounds: nestedByPage(REFUSED_CONFIG.outbounds) }],
+      ['flat config on 26.7.28', RENESTED_CONFIG],
+      ['flat config on 25.8.3', { ...RENESTED_CONFIG, ...REVERSE }]
+    ])('replaces what the installed core refuses, once: %s', async (name, expected) => {
+      const r = await get(name);
+      expect(saved(r)).toEqual(expected);
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.filter((e) => e.startsWith('reverse copy'))).toEqual('reverse' in expected ? [] : [`reverse copy: ${JSON.stringify(REVERSE.reverse)}`]);
+    });
+
+    it.each(['nested config on a core without vnext', 'nested config on a core that does not run', 'nested config behind a symlink'])('converts the configuration once and keeps the rest of it: %s', async (name) => {
+      const r = await get(name);
+      expect(saved(r)).toEqual({ ...JSON.parse(NESTED_CONFIG), outbounds: FLAT_OUTBOUNDS });
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate rc=0');
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.some((e) => e.startsWith('ERROR'))).toBe(false);
+    });
+
+    it.each(HOP_CORES)('moves port hopping to where core %s reads it, as Apply does', async (core, place) => {
+      const r = await get(`port hopping on ${core}`);
+      const converted = saved(r).outbounds.map((o: { streamSettings: object }) => o.streamSettings);
+      const expected = Object.entries(HOP_STREAMS).flatMap(([form, streams]) => {
+        if (form === place) return streams;
+        return savedForCore(core, hopOutbounds(streams)).map(({ streamSettings: s }: any) => {
+          const { udphop } = s.hysteriaSettings;
+          if (udphop) udphop.interval ??= 30;
+          return s;
+        });
+      });
+      if (place === 'mask') expected[4] = HOP_STREAMS.quic[4];
+      expect(converted).toEqual(expected);
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+    });
+
+    it.each(HOP_CORES)('writes the port hopping of a JSON subscription so that core %s reads it and the next start has nothing to convert', async (core, place) => {
+      const r = await get(`JSON subscription with port hopping on ${core}`);
+      const streams = JSON.stringify(saved(r).outbounds.map((o: { streamSettings: object }) => o.streamSettings));
+      expect(streams.match(/"udphop":/g) ?? []).toHaveLength(place === 'hysteria' ? 3 : 0);
+      expect(streams.match(/"udpHop":/g) ?? []).toHaveLength(place === 'quic' ? 3 : 0);
+      expect(streams.match(/"type":"udphop"/g) ?? []).toHaveLength(place === 'mask' ? 3 : 0);
+      expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
+    });
+
+    it.each(HOP_CORES)('puts port hopping with a proxy, an interface, a mark or an address where Apply does on core %s', async (core) => {
+      const r = await get(`port hopping with a proxy, an interface, a mark or an address on ${core}`);
+      const converted = saved(r).outbounds;
+      const applied = savedForCore(core, limitedOutbounds());
+      expect(converted.map((o: any) => hopPlaces(o.streamSettings))).toEqual(applied.map((o: any) => hopPlaces(o.streamSettings)));
+      expect(converted.map(({ sendThrough, streamSettings: { sockopt } }: any) => ({ sendThrough, sockopt }))).toEqual(limitedOutbounds().map(({ sendThrough, streamSettings: { sockopt } }: any) => ({ sendThrough, sockopt })));
+      expect(r.events).toContain('migrate again rc=0');
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+    });
+
+    it.each(HOP_CORES)('leaves port hopping that would stop or break the outbound on core %s as it is', async (core) => {
+      const name = `port hopping that ${core} cannot use`;
+      const r = await get(name);
+      expect(r.read('opt/etc/xray/config.json')).toBe(scenarios[name].files!['opt/etc/xray/config.json']);
+      expect(r.events).toEqual(['migrate rc=0', 'migrate again rc=0']);
+    });
+
+    it.each(HOP_CORES)('names the transport the way every core reads it, on core %s', async (core) => {
+      const r = await get(`transports named by method on ${core}`);
+      const names = (proxies: any[]) => proxies.map(({ streamSettings: s }) => s?.network);
+      expect(saved(r)).toEqual(saved(await get(`transports named by network on ${core}`)));
+      expect(names(saved(r).inbounds)).toEqual(['xhttp', 'xhttp', 'tcp', 'hysteria', 'grpc', 'tcp', 'ws', 'kcp']);
+      expect(names(saved(r).outbounds)).toEqual([...names(saved(r).inbounds), undefined, undefined, undefined]);
+      expect(r.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(r.events).toContain('migrate again rc=0');
+    });
+
+    it('takes the dialerProxy of the outbound into account for a JSON subscription', async () => {
+      const r = await get('chained JSON subscription with port hopping');
+      expect(saved(r).outbounds[0].streamSettings).toEqual({ ...HOP_STREAMS.hysteria[0], ...CHAINED });
+      expect(r.events).toEqual(['process_subscriptions rc=0', 'migrate rc=0', 'migrate again rc=0']);
+    });
+
+    it('converts the other outbounds next to streams without port hopping', async () => {
+      const r = await get('streams without port hopping on 26.12.22');
+      const before = JSON.parse(scenarios['streams without port hopping on 26.12.22'].files!['opt/etc/xray/config.json']).outbounds;
+      expect(saved(r).outbounds).toEqual([FLAT_OUTBOUNDS[2], ...before.slice(1)]);
+    });
+
+    it('puts the Reverse Proxy section back once on a core that has it', async () => {
+      const r = await get('reverse copy on 26.4.17');
+      expect(saved(r)).toEqual({ outbounds: [], ...REVERSE });
+      expect(r.events.filter((e) => !/^(INFO|OK)/.test(e))).toEqual(['restore rc=0', 'restore again rc=0', 'copies: config.json.*']);
+    });
+
+    it.each([
+      ['reverse copy on 26.4.25', 'config.json.reverse'],
+      ['reverse copy next to a section', 'config.json.reverse.old'],
+      ['reverse copy with the tag of an outbound', 'config.json.reverse'],
+      ['reverse copy with the tag of a client', 'config.json.reverse'],
+      ['broken reverse copy', 'config.json.reverse'],
+      ['reverse copy without a section', 'config.json.reverse']
+    ])('leaves the configuration alone: %s', async (name, copy) => {
+      const r = await get(name);
+      expect(r.read('opt/etc/xray/config.json')).toBe(scenarios[name].files!['opt/etc/xray/config.json']);
+      expect(r.events.filter((e) => !/^(INFO|WARN)/.test(e))).toEqual(['restore rc=0', 'restore again rc=0', `copies: ${copy}`]);
+    });
+
+    it('deletes the reverse copy of a deleted profile, which a new profile of that name would get back', async () => {
+      expect((await get('profile with a reverse copy')).events).toContain('files: config.json');
+    });
+
+    it('converts the active profile before the test button tests it', async () => {
+      expect((await get('test button with a second profile')).events).toEqual(['lock', 'migrate second.json', 'api second.json', 'unlock', 'test second.json']);
+    });
+
+    it('leaves the file to the action that holds the restart lock and still answers the test button', async () => {
+      expect((await get('test button during a restart')).events).toEqual(['lock', 'test second.json']);
+    });
+
+    it.each([
+      ['nested config on a core that reads both forms', NESTED_CONFIG],
+      ['accepted settings on 26.12.22', JSON.stringify(ACCEPTED_CONFIG)],
+      ['broken config on a core without vnext', '{"outbounds": [']
+    ])('leaves the file alone: %s', async (name, content) => {
+      const r = await get(name);
+      expect(r.read('opt/etc/xray/config.json')).toBe(content);
+      expect(r.events).toEqual(['migrate rc=0', 'migrate again rc=0']);
+    });
   });
 
   describe('jq_update_file', () => {

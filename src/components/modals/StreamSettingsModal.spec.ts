@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
+import { defineComponent, nextTick } from 'vue';
 import StreamSettingsModal from './StreamSettingsModal.vue';
-import { XraySockoptObject } from '@/modules/CommonObjects';
+import { XraySockoptObject, XrayStreamSettingsObject } from '@/modules/CommonObjects';
 import { XrayStreamHttpSettingsObject, XrayDownloadSettingsObject } from '@/modules/TransportObjects';
 
 jest.mock('@modules/XrayConfig', () => ({ __esModule: true, default: { outbounds: [] } }));
@@ -68,6 +68,16 @@ describe('StreamSettingsModal.vue', () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(wrapper.emitted('save')).toHaveLength(1);
+  });
+
+  it('tells the Hysteria settings which address the outbound sends from', async () => {
+    const wrapper = mountModal();
+    const proxy = { sendThrough: '192.0.2.1', settings: { address: 'hy.example.org' }, streamSettings: Object.assign(new XrayStreamSettingsObject(), { network: 'hysteria' }) };
+
+    (wrapper.vm as unknown as { show: (p: object, type: string) => void }).show(proxy, 'outbound');
+    await nextTick();
+
+    expect(wrapper.findComponent({ name: 'Hysteria' }).props()).toMatchObject({ serverAddress: 'hy.example.org', sendThrough: '192.0.2.1' });
   });
 
   it('saves keepalive values within the limit', () => {

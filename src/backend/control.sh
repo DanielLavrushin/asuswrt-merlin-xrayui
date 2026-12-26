@@ -14,6 +14,8 @@ start() {
     watchdog_mark_desired
 
     migrate_tun_inbounds_config
+    restore_reverse_section
+    migrate_config_for_core
 
     cleanup_stale_asdfiles
 
@@ -52,6 +54,7 @@ start() {
     if [ "$skip_test" = "true" ]; then
         log_info "Skipping Xray configuration test as per user settings."
     else
+        api_ensure_configuration
         test_xray_config
     fi
 

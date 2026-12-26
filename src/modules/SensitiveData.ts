@@ -6,6 +6,7 @@ const SECRET_FIELDS = new Set([
   'address',
   'authority',
   'bridges.domain',
+  'bucket',
   'certificate',
   'clientip',
   'clients.auth',
@@ -35,9 +36,11 @@ const SECRET_FIELDS = new Set([
   'presharedkey',
   'privatekey',
   'publickey',
+  'remotefolder',
   'reserved',
   'resolvers.addrs',
   'secretkey',
+  'secrets',
   'seed',
   'servername',
   'servernames',
@@ -57,7 +60,7 @@ const SECRET_FIELDS = new Set([
   'verifypeercertinnames'
 ]);
 
-const SECRET_BRANCHES = new Set(['headers', 'subpool']);
+const SECRET_BRANCHES = new Set(['headers', 'subpool', 'template']);
 
 const IP_FIELDS = new Set(['hosts', 'ip', 'ips', 'ipsexcluded', 'listen', 'remotedns', 'remoteips', 'sendthrough', 'source', 'sourceip']);
 

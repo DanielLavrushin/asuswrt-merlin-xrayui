@@ -221,7 +221,7 @@ interface BalancerConfigLike {
 export function balancersWithoutOutbounds(config: BalancerConfigLike): string[] {
   // The outbound handlers Xray registers, as BalancerStatus counts them: outbounds, reverse portals that survive
   // XrayReverseObject.normalize() (tag and domain), and VLESS clients' reverse tags. Selectors are tag prefixes, as in Xray.
-  const portals = (config.reverse?.portals ?? []).filter((p) => p.domain);
+  const portals = coreSupports('legacyReverse') ? (config.reverse?.portals ?? []).filter((p) => p.domain) : [];
   const clientReverseTags = (config.inbounds ?? []).flatMap((inbound) => {
     const clients = (inbound.settings as { clients?: unknown } | undefined)?.clients;
     return Array.isArray(clients) ? clients.map((c) => (c as { reverse?: { tag?: unknown } } | null)?.reverse?.tag) : [];

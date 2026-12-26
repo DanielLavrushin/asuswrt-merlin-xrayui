@@ -266,6 +266,7 @@ export class XrayLogObject {
 
 export class XrayDnsObject {
   static readonly strategyOptions = ['UseIP', 'UseIPv4', 'UseIPv6'];
+  static readonly routerServer = { address: 'localhost', tag: 'sys:localhost' };
   public tag? = 'dnsQuery';
   public hosts?: Record<string, string | string[]> | undefined = {};
   public servers: (string | XrayDnsServerObject)[] | undefined = [];
@@ -311,6 +312,7 @@ export class XrayDnsServerObject {
   public expectIPs?: string[] = [];
   public skipFallback?: boolean;
   public clientIP?: string;
+  public tag?: string;
 
   public normalize?(): this | undefined {
     this.domains = this.domains?.length == 0 ? undefined : this.domains;
@@ -722,12 +724,13 @@ const SEC_KEEP: Record<string, StreamKey[]> = {
   reality: ['realitySettings']
 };
 
-/**
- * `raw` is the current Xray-core name of `tcp` (`rawSettings` wins over `tcpSettings` in core).
- * The UI only knows `tcp`, so fold the alias forward instead of pruning `rawSettings` on save.
- */
-export function migrateRawToTcp(stream: { network?: string; tcpSettings?: unknown; rawSettings?: unknown }): void {
-  if (stream.network?.toLowerCase() === 'raw') stream.network = 'tcp';
+const TRANSPORT_ALIASES: Record<string, string> = { raw: 'tcp', mkcp: 'kcp', websocket: 'ws' };
+
+export function migrateTransportNames(stream: { method?: string; network?: string; security?: string; tcpSettings?: unknown; rawSettings?: unknown }): void {
+  const name = (stream.method ?? stream.network)?.toLowerCase();
+  if (name) stream.network = TRANSPORT_ALIASES[name] ?? name;
+  delete stream.method;
+  if (stream.security) stream.security = stream.security.toLowerCase();
   if (stream.rawSettings === undefined) return;
   if (stream.rawSettings) stream.tcpSettings = stream.rawSettings;
   delete stream.rawSettings;
@@ -748,14 +751,14 @@ export class XrayStreamSettingsObject {
   public finalmask?: XrayFinalMaskSettingsObject;
   public sockopt?: XraySockoptObject;
 
-  public normalize(): this | undefined {
-    migrateRawToTcp(this);
+  public normalize(sendThrough?: string): this | undefined {
+    migrateTransportNames(this);
     // Resolve the kept *Settings BEFORE dropping the default 'tcp', otherwise tcpSettings is always pruned.
     const network = this.network || 'tcp';
     this.network = network !== 'tcp' ? network : undefined;
     this.security = this.security && this.security !== 'none' ? this.security : undefined;
 
-    const allowed = new Set<StreamKey>([...(NET_KEEP[network] ?? []), ...(SEC_KEEP[this.security ?? ''] ?? [])]);
+    const allowed = new Set<StreamKey>([...(NET_KEEP[network] ?? [`${network}Settings` as StreamKey]), ...(SEC_KEEP[this.security ?? ''] ?? [])]);
 
     (Object.keys(this) as StreamKey[])
       .filter((k) => k.endsWith('Settings'))
@@ -764,9 +767,16 @@ export class XrayStreamSettingsObject {
       });
 
     migrateKcpMaskingForSerialization(this);
-    migrateUdpHopForSerialization(this);
+    migrateUdpHopForSerialization(this, sendThrough);
 
     if (this.normalizeAllSettings) this.normalizeAllSettings();
+
+    if (network === 'xhttp' && !coreSupports('xhttpBrutalCongestion')) {
+      for (const stream of [this, this.xhttpSettings?.extra?.downloadSettings]) {
+        const quicParams = stream?.finalmask?.quicParams;
+        if (quicParams && String(quicParams.congestion).toLowerCase() === 'brutal') quicParams.congestion = undefined;
+      }
+    }
 
     if (this.finalmask && typeof this.finalmask.normalize === 'function') {
       this.finalmask = this.finalmask.normalize();

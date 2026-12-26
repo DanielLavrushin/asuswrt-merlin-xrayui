@@ -1,7 +1,7 @@
 <template>
   <Teleport to="#xrayui-modals">
     <div class="xray-modal-overlay" v-if="isVisible" @mousedown.self="close" role="dialog" aria-modal="true">
-      <div class="xray-modal-content" @click.stop :style="{ width }">
+      <div :class="['xray-modal-content', { fill }]" @click.stop :style="{ width }">
         <header class="xray-modal-header">
           <h2>
             <slot name="title">
@@ -41,6 +41,10 @@
       width: {
         type: String,
         default: '755'
+      },
+      fill: {
+        type: Boolean,
+        default: false
       }
     },
     setup(props, { emit }) {
@@ -85,6 +89,7 @@
     left: 0;
     width: 100%;
     height: 100%;
+    box-sizing: border-box;
     background-color: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(6px);
     z-index: 400;
@@ -109,8 +114,23 @@
       border: 1px solid #222;
 
       width: clamp(320px, var(--modal-width, 755px), 90vw);
-      max-height: calc(100vh - 4rem);
-      overflow-y: auto;
+      max-height: calc(100% - 12px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      &.fill {
+        height: calc(100% - 12px);
+
+        .xray-modal-body {
+          flex: 1 1 0;
+        }
+      }
+
+      .xray-modal-header,
+      .xray-modal-footer {
+        flex: none;
+      }
 
       .xray-modal-header {
         display: flex;
@@ -135,6 +155,8 @@
     }
 
     .xray-modal-body {
+      min-height: 0;
+      overflow-y: auto;
       text-align: center;
       margin-top: 10px;
 
@@ -153,7 +175,7 @@
     }
 
     .xray-modal-footer {
-      margin-top: 20px;
+      margin-top: 6px;
       text-align: center;
 
       .row-buttons {

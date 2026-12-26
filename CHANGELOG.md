@@ -25,6 +25,7 @@ All notable changes to XRAYUI are documented in this file.
 - An outbound written by hand or imported in the short format, with the server address directly in `settings`, opened with an empty server address. ([#493](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/493))
 - Xray-core 26.12.22 did not start with some rarer settings either: a Hysteria bandwidth from 512 to 524 kbps, such as `0.5 mbps`, an XHTTP **Max POST size (bytes)** range that begins with 0, or the congestion control `brutal` left over from Hysteria on an XHTTP transport.
 - Xray-core 26.4.25 and later did not start when the **Reverse Proxy** section had an entry.
+- On a phone the top and the bottom of the **Logs** window were cut off, together with the title and the **Close** button. In other tall windows, such as the update window with a long changelog, the title and the buttons scrolled out of view with the content.
 
 ## [0.72.0] - 2026-12-17
 

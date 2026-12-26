@@ -75,7 +75,7 @@ That’s it. On apply, XRAYUI creates and keeps in sync:
 - a dedicated DNS inbound (`sys:dns-in`) that dnsmasq forwards the router’s queries to;
 - a DNS outbound (`sys:dns-out`) — Xray’s built-in resolver;
 - routing rules that hand intercepted queries to the resolver and send its **own** lookups through the first proxy outbound;
-- a hijack rule that catches LAN clients which bypass dnsmasq with a hardcoded resolver (e.g. `8.8.8.8`) and answers them from the tunnel instead of letting them leak.
+- a hijack rule that catches LAN clients which bypass dnsmasq with a hardcoded resolver (e.g. `8.8.8.8`) and answers them from the tunnel instead of letting them leak. This needs `tcp,udp` in the **Network** field of the TPROXY inbound that takes the LAN traffic. With `tcp` alone, the queries of these clients are blocked.
 
 ### Choose your resolvers (DoH and per-domain targets)
 
@@ -139,7 +139,7 @@ The entries of **DNS leak protection** cannot be edited. A setup that needs anot
 
 3. Add a DNS outbound.
 4. In **Servers** of the DNS section, add at least one server, for example `8.8.8.8`. With an empty list Xray asks the resolver of the router.
-5. Add a routing rule from the new inbound to the DNS outbound. For devices with a hardcoded resolver, add a second rule: the inbound that takes the LAN traffic, target port `53`, to the DNS outbound.
+5. Add a routing rule from the new inbound to the DNS outbound. For devices with a hardcoded resolver, add a second rule: the inbound that takes the LAN traffic, target port `53`, to the DNS outbound. When that inbound uses TPROXY, its **Network** has to be `tcp,udp`. With `tcp` alone, the DNS queries of these devices are blocked.
 6. Add a routing rule with `dnsQuery` in **Inbound connections** and the outbound for the lookups of Xray.
 7. Move these rules above all broader ones, such as a rule that sends all traffic directly. In this setup the first matching rule in the list decides.
 8. Apply.

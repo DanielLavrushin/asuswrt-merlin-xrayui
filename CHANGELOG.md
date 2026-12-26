@@ -24,6 +24,7 @@ All notable changes to XRAYUI are documented in this file.
 - With Xray-core 26.12.22 and an empty **Servers** list in the **DNS** section, Xray could not resolve domain names itself. With the **Domain strategy** `IPIfNonMatch` or `IPOnDemand`, routing rules by IP address were skipped, so a connection could take the wrong outbound.
 - With **DNS leak protection** on, all DNS lookups left through the first proxy outbound, even when a routing rule for them named another one. Names that resolve only from the provider's network, such as the Wi-Fi calling gateway of a mobile operator, could not be resolved.
 - A DNS inbound created by hand could cut the local network off from the internet, because the traffic of all devices was sent into it.
+- DNS did not work in the local network when the configuration was edited by hand and its DNS inbound listened on `0.0.0.0`.
 - The **DNS** section showed no warning when a server with domain rules also received all other names. This happens when it stands above the server without domain rules and **Skip fallback** is off.
 - With **DNS leak protection** on, the first proxy outbound could not be deleted. The message named a hidden rule that the list of routing rules does not show.
 - A DNS server that takes its domains from a routing rule could get the domains of another rule, when this rule was edited and the order of the rules then changed.

@@ -57,7 +57,7 @@ dnsmasq_configure() {
         | select(.settings and (.settings | length > 0))
         | select(.settings.followRedirect != true)
         | select((.settings.port // 0) == 53)
-        | "\(.listen // "127.0.0.1")#\(.port)"
+        | (.listen | if IN(null, "", "0.0.0.0", "::") then "127.0.0.1" else . end) + "#\(.port)"
  ' "$XRAY_CONFIG_FILE")
 
     if [ -n "$SRV_LIST" ]; then

@@ -57,6 +57,7 @@ const xray = (rules: unknown[], outbounds: unknown[] = BASE_OUTBOUNDS, routing: 
 });
 const toProxy = (domain: unknown, ip?: unknown) => ({ ...(domain === undefined ? {} : { domain }), ...(ip === undefined ? {} : { ip }), outboundTag: 'proxy' });
 const toDirect = (domain: unknown, ip?: unknown) => ({ ...(domain === undefined ? {} : { domain }), ...(ip === undefined ? {} : { ip }), outboundTag: 'direct' });
+const dnsInbound = (port: number, listen?: string) => ({ protocol: 'dokodemo-door', listen, port, settings: { address: '1.1.1.1', port: 53, network: 'tcp,udp' } });
 const redirect = { ipsec: 'redirect' };
 const bypass = { ipsec: 'bypass' };
 
@@ -351,6 +352,15 @@ const scenarios: Record<string, Scenario> = {
   },
   'dnsmasq_configure with ipset off': {
     runs: [{ config: xray([toProxy(['kept.example.com'])]), env: { ipsec: 'off' }, steps: ['configure'] }]
+  },
+  'DNS inbounds on different addresses': {
+    runs: [
+      {
+        config: { ...xray([]), inbounds: [undefined, '', '0.0.0.0', '::', '127.0.0.1', '192.168.50.1'].map((listen, i) => dnsInbound(55100 + i, listen)) },
+        env: { ipsec: 'off' },
+        steps: ['configure']
+      }
+    ]
   }
 };
 
@@ -842,6 +852,18 @@ describeWithBusybox('dnsmasq.sh ipset domains', () => {
 
     it('appends the conf-file line even when the ipset mode is off', async () => {
       expect((await result('ipset mode off')).lines(CONF)).toEqual([`conf-file=<STATE>/${DIRECT}`]);
+    });
+
+    it('reaches a DNS inbound that listens on all addresses over loopback', async () => {
+      const servers = (await result('DNS inbounds on different addresses')).lines(CONF)?.filter((line) => line.startsWith('server='));
+      expect(servers).toEqual([
+        'server=127.0.0.1#55100',
+        'server=127.0.0.1#55101',
+        'server=127.0.0.1#55102',
+        'server=127.0.0.1#55103',
+        'server=127.0.0.1#55104',
+        'server=192.168.50.1#55105'
+      ]);
     });
 
     it('removes the lock and staging directories after a run', async () => {

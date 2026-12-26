@@ -161,6 +161,7 @@ describe('extractRunningRouting', () => {
     routing: {
       balancers: [{ tag: 'bal', selector: 'p-a,p-b', strategy: { type: 'leastPing' }, fallbackTag: 'direct' }, { selector: ['x'] }],
       rules: [
+        { name: 'sys:dns.lookup', balancerTag: 'bal', idx: -2.5 },
         { name: 'video', balancerTag: 'bal' },
         { balancerTag: 'bal', idx: 4 },
         { name: 'both', balancerTag: 'bal', outboundTag: 'direct' },

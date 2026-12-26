@@ -1,3 +1,4 @@
+import { plainToInstance } from 'class-transformer';
 import { XrayObject } from './XrayConfig';
 import { XrayInboundObject, XrayDokodemoDoorInboundObject } from './InboundObjects';
 import { XrayOutboundObject, XrayDnsOutboundObject } from './OutboundObjects';
@@ -7,6 +8,7 @@ import { XrayProtocol } from './Options';
 const DNS_IN_TAG = 'sys:dns-in';
 const DNS_OUT_TAG = 'sys:dns-out';
 const RULE_INTERCEPT = 'sys:dns.intercept';
+const RULE_LOOKUP = 'sys:dns.lookup';
 const RULE_UPSTREAM = 'sys:dns.upstream';
 const RULE_HIJACK = 'sys:dns.hijack';
 const DNS_IN_PORT = 53000;
@@ -21,12 +23,22 @@ const removeRule = (config: XrayObject, name: string) => {
 const tproxyInboundTags = (config: XrayObject): string[] =>
   config.inbounds.flatMap((i) => (i.tag && i.tag !== DNS_IN_TAG && i.streamSettings?.sockopt?.tproxy === 'tproxy' ? [i.tag] : []));
 
-export const dnsLeakTags = { DNS_IN_TAG, DNS_OUT_TAG, RULE_INTERCEPT, RULE_UPSTREAM, RULE_HIJACK };
+export const dnsLeakTags = { DNS_IN_TAG, DNS_OUT_TAG, RULE_INTERCEPT, RULE_LOOKUP, RULE_UPSTREAM, RULE_HIJACK };
 
 export const isEnabled = (config: XrayObject): boolean => !!findInbound(config) && !!findOutbound(config);
 
-export const hasFallbackServer = (config: XrayObject): boolean =>
-  (config.dns?.servers ?? []).some((s) => typeof s === 'string' || (!s.domains?.length && !s.rules?.length));
+export const hasDnsInbound = (config: XrayObject): boolean =>
+  config.inbounds.some((i) => {
+    const settings = i.settings as XrayDokodemoDoorInboundObject | undefined;
+    return i.protocol === XrayProtocol.DOKODEMODOOR && !settings?.followRedirect && settings?.port === 53;
+  });
+
+export const hasFallbackServer = (config: XrayObject): boolean => {
+  const servers = config.dns?.servers ?? [];
+  const fallback = config.dns?.disableFallback ? undefined : servers.find((s) => typeof s === 'string' || !s.skipFallback);
+  const server = fallback ?? servers[0];
+  return !!server && (typeof server === 'string' || (!server.domains?.length && !server.rules?.length));
+};
 
 const firstProxyTag = (config: XrayObject): string | undefined =>
   config.outbounds.find((o) => !o.isSystem() && o.protocol !== XrayProtocol.FREEDOM && o.protocol !== XrayProtocol.BLACKHOLE && o.protocol !== XrayProtocol.DNS && !!o.tag)?.tag;
@@ -43,6 +55,19 @@ const ensureRule = (config: XrayObject, name: string, inboundTag: string, outbou
   rule.ip = undefined;
   config.routing!.rules!.push(rule);
   return rule;
+};
+
+const pinLookupRules = (config: XrayObject, dnsTag: string) => {
+  removeRule(config, RULE_LOOKUP);
+  const rules = config.routing!.rules!;
+  const dnsOutbounds = config.outbounds.flatMap((o) => (o.protocol === XrayProtocol.DNS && o.tag ? [o.tag] : []));
+  const own = rules
+    .filter((r) => !r.isSystem() && r.inboundTag?.includes(dnsTag) && !dnsOutbounds.includes(r.outboundTag ?? ''))
+    .sort((a, b) => a.idx - b.idx);
+  own.forEach((rule, i) => {
+    const plain = { ...JSON.parse(JSON.stringify(rule)), name: RULE_LOOKUP, idx: -3 + (i + 1) / (own.length + 1), inboundTag: [dnsTag], ruleTag: undefined };
+    rules.push(plainToInstance(XrayRoutingRuleObject, plain as object));
+  });
 };
 
 export const enable = (config: XrayObject): void => {
@@ -71,6 +96,7 @@ export const enable = (config: XrayObject): void => {
   if (!config.routing.rules) config.routing.rules = [];
 
   ensureRule(config, RULE_INTERCEPT, DNS_IN_TAG, DNS_OUT_TAG, -3);
+  pinLookupRules(config, config.dns.tag);
 
   removeRule(config, RULE_UPSTREAM);
   const proxyTag = firstProxyTag(config);
@@ -97,6 +123,7 @@ export const disable = (config: XrayObject): void => {
   config.inbounds = config.inbounds.filter((i) => i.tag !== DNS_IN_TAG);
   config.outbounds = config.outbounds.filter((o) => o.tag !== DNS_OUT_TAG);
   removeRule(config, RULE_INTERCEPT);
+  removeRule(config, RULE_LOOKUP);
   removeRule(config, RULE_UPSTREAM);
   removeRule(config, RULE_HIJACK);
 };

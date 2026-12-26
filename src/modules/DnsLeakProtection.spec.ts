@@ -1,7 +1,9 @@
+import { plainToInstance } from 'class-transformer';
+import engine from './Engine';
 import { XrayObject } from './XrayConfig';
-import { XrayOutboundObject, XrayVlessOutboundObject, XrayFreedomOutboundObject } from './OutboundObjects';
+import { XrayOutboundObject, XrayVlessOutboundObject, XrayFreedomOutboundObject, XrayDnsOutboundObject } from './OutboundObjects';
 import { XrayInboundObject, XrayDokodemoDoorInboundObject } from './InboundObjects';
-import { XrayRoutingObject, XrayRoutingRuleObject } from './CommonObjects';
+import { XrayDnsServerObject, XrayRoutingObject, XrayRoutingRuleObject } from './CommonObjects';
 import { XrayProtocol } from './Options';
 import * as DnsLeakProtection from './DnsLeakProtection';
 import { dnsLeakTags } from './DnsLeakProtection';
@@ -69,6 +71,93 @@ describe('DnsLeakProtection', () => {
     expect(names.indexOf(dnsLeakTags.RULE_UPSTREAM)).toBeLessThan(names.indexOf(dnsLeakTags.RULE_HIJACK));
   });
 
+  describe('user rules for the lookups of Xray', () => {
+    const addRule = (config: XrayObject, idx: number, fields: Partial<XrayRoutingRuleObject>) => {
+      const rule = Object.assign(new XrayRoutingRuleObject(), { idx, name: `user ${idx}`, ...fields });
+      config.routing ??= new XrayRoutingObject();
+      config.routing.rules!.push(rule);
+      return rule;
+    };
+    const saved = (config: XrayObject) => JSON.parse(JSON.stringify(engine.prepareServerConfig(config))) as XrayObject;
+    const lookupTarget = (config: XrayObject, ip: string) =>
+      config.routing!.rules!.find((r) => (!r.inboundTag || r.inboundTag.includes('dnsQuery')) && !r.domain && (!r.ip || r.ip.includes(ip)))?.outboundTag;
+
+    it('lets a rule that names the DNS tag choose the outbound', () => {
+      const config = makeConfig(true);
+      addRule(config, 0, { outboundTag: 'direct', network: 'tcp,udp' });
+      addRule(config, 1, { inboundTag: ['dnsQuery'], ip: ['77.88.8.8'], outboundTag: 'direct' });
+      DnsLeakProtection.enable(config);
+
+      const result = saved(config);
+      expect(lookupTarget(result, '77.88.8.8')).toBe('direct');
+      expect(lookupTarget(result, '8.8.8.8')).toBe('proxy');
+    });
+
+    it('ignores rules that do not name the DNS tag, so a catch-all direct rule leaks nothing', () => {
+      const config = makeConfig();
+      addRule(config, 0, { outboundTag: 'direct', network: 'tcp,udp' });
+      addRule(config, 1, { inboundTag: ['all-in'], ip: ['8.8.8.8'], outboundTag: 'direct' });
+      DnsLeakProtection.enable(config);
+
+      const result = saved(config);
+      expect(lookupTarget(result, '8.8.8.8')).toBe('proxy');
+      expect(result.routing!.rules!.map((r) => r.name)).toEqual([dnsLeakTags.RULE_INTERCEPT, dnsLeakTags.RULE_UPSTREAM, 'user 0', 'user 1']);
+    });
+
+    it('ignores a rule that hands the lookups to a DNS outbound, which would send them past the proxy', () => {
+      const config = makeConfig(true);
+      const dnsOut = new XrayOutboundObject<XrayDnsOutboundObject>(XrayProtocol.DNS, new XrayDnsOutboundObject());
+      dnsOut.tag = 'my-dns-out';
+      config.outbounds.push(dnsOut);
+      addRule(config, 0, { inboundTag: ['all-in', 'dnsQuery'], port: '53', outboundTag: 'my-dns-out' });
+      DnsLeakProtection.enable(config);
+
+      expect(lookupTarget(saved(config), '8.8.8.8')).toBe('proxy');
+    });
+
+    it('keeps the order of the user and leaves the rules themselves untouched', () => {
+      const config = makeConfig(true);
+      addRule(config, 2, { inboundTag: ['all-in', 'dnsQuery'], balancerTag: 'pool', ruleTag: 'mine' });
+      addRule(config, 1, { inboundTag: ['dnsQuery'], ip: ['77.88.8.8'], outboundTag: 'direct' });
+      DnsLeakProtection.enable(config);
+
+      const rules = saved(config).routing!.rules!;
+      expect(rules.map((r) => r.name)).toEqual([
+        dnsLeakTags.RULE_INTERCEPT,
+        dnsLeakTags.RULE_LOOKUP,
+        dnsLeakTags.RULE_LOOKUP,
+        dnsLeakTags.RULE_UPSTREAM,
+        dnsLeakTags.RULE_HIJACK,
+        'user 1',
+        'user 2'
+      ]);
+      expect(rules[1]).toMatchObject({ inboundTag: ['dnsQuery'], ip: ['77.88.8.8'], outboundTag: 'direct' });
+      expect(rules[2]).toMatchObject({ inboundTag: ['dnsQuery'], balancerTag: 'pool' });
+      expect(rules[2].ruleTag).toBeUndefined();
+      expect(rules[6]).toMatchObject({ idx: 2, inboundTag: ['all-in', 'dnsQuery'], balancerTag: 'pool', ruleTag: 'mine' });
+      expect(new Set(rules.map((r) => r.idx)).size).toBe(rules.length);
+    });
+
+    it('follows edits and does not pile up over repeated saves', () => {
+      let config = makeConfig();
+      addRule(config, 0, { inboundTag: ['dnsQuery'], outboundTag: 'direct' });
+      DnsLeakProtection.enable(config);
+      for (let i = 0; i < 3; i++) config = engine.hydrateConfig(plainToInstance(XrayObject, saved(config)));
+      expect(config.routing!.rules!.filter((r) => r.name === dnsLeakTags.RULE_LOOKUP)).toHaveLength(1);
+
+      config.routing!.rules!.find((r) => r.name === 'user 0')!.inboundTag = ['all-in'];
+      expect(saved(config).routing!.rules!.some((r) => r.name === dnsLeakTags.RULE_LOOKUP)).toBe(false);
+    });
+
+    it('is removed together with the protection', () => {
+      const config = makeConfig();
+      addRule(config, 0, { inboundTag: ['dnsQuery'], outboundTag: 'direct' });
+      DnsLeakProtection.enable(config);
+      DnsLeakProtection.disable(config);
+      expect(config.routing!.rules!.map((r) => r.name)).toEqual(['user 0']);
+    });
+  });
+
   it('skips the upstream rule when there is no proxy outbound', () => {
     const config = new XrayObject();
     DnsLeakProtection.enable(config);
@@ -86,7 +175,24 @@ describe('DnsLeakProtection', () => {
     config.dns!.servers = [{ address: 'https://xbox-dns.ru/dns-query', domains: ['browserleaks.com'] } as any];
     expect(DnsLeakProtection.hasFallbackServer(config)).toBe(false);
     config.dns!.servers.push('8.8.8.8');
+    expect(DnsLeakProtection.hasFallbackServer(config)).toBe(false);
+    (config.dns!.servers[0] as XrayDnsServerObject).skipFallback = true;
     expect(DnsLeakProtection.hasFallbackServer(config)).toBe(true);
+    config.dns!.disableFallback = true;
+    expect(DnsLeakProtection.hasFallbackServer(config)).toBe(false);
+    config.dns!.servers.reverse();
+    expect(DnsLeakProtection.hasFallbackServer(config)).toBe(true);
+  });
+
+  it('finds the DNS inbound that dnsmasq can use', () => {
+    const config = makeConfig(true);
+    expect(DnsLeakProtection.hasDnsInbound(config)).toBe(false);
+    const own = new XrayInboundObject<XrayDokodemoDoorInboundObject>(XrayProtocol.DOKODEMODOOR, new XrayDokodemoDoorInboundObject());
+    own.settings!.port = 53;
+    config.inbounds.push(own);
+    expect(DnsLeakProtection.hasDnsInbound(config)).toBe(true);
+    own.settings!.followRedirect = true;
+    expect(DnsLeakProtection.hasDnsInbound(config)).toBe(false);
   });
 
   it('hijacks DNS on existing tproxy inbounds (port 53 -> dns-out)', () => {

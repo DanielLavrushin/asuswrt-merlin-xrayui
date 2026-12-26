@@ -114,7 +114,7 @@ export const extractRunningRouting = (config: unknown): RunningRouting => {
 
   const rulesByBalancer: Record<string, string[]> = {};
   asArray(routing.rules).forEach((rule, index) => {
-    if (!isObject(rule)) return;
+    if (!isObject(rule) || asString(rule.name)?.startsWith('sys:')) return;
     const balancerTag = asString(rule.balancerTag);
     if (!balancerTag || asString(rule.outboundTag)) return;
     const names = rulesByBalancer[balancerTag] ?? [];

@@ -37,6 +37,28 @@ interface OutboundsVm {
   edit_proxy: (proxy: { tag: string }) => Promise<void>;
 }
 
+describe('Outbounds deleting an outbound', () => {
+  it('is not refused because of a rule that XRAYUI creates again on save', async () => {
+    const rule = (name: string, outboundTag: string) => ({ name, outboundTag, isSystem: () => name.startsWith('sys:') });
+    mockConfig.outbounds = ['isp', 'proxy'].map((tag) => ({ tag, protocol: 'vless', isSystem: () => false }));
+    mockConfig.inbounds = [];
+    mockConfig.routing = { rules: [rule('sys:dns.lookup', 'isp'), rule('video', 'proxy')], disabled_rules: [], balancers: [] };
+    (window as unknown as { xray: unknown }).xray = { server: { isRunning: false } };
+    const alert = jest.spyOn(window, 'alert').mockImplementation(() => undefined);
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    const wrapper = shallowMount(Outbounds, {
+      global: { stubs: { modal: ModalStub, Modal: ModalStub, draggable: true, RtlsScanner: true, hint: true }, provide: { uiResponse: ref({ xray: {} }) }, mocks: { $t: (k: string) => k } }
+    });
+    const vm = wrapper.vm as unknown as OutboundsVm & { remove_proxy: (proxy: { tag: string }) => Promise<void> };
+    await vm.remove_proxy(vm.config.outbounds[1]);
+    expect(alert).toHaveBeenCalledWith('com.Outbounds.alert_delete_tag_in_rules_use');
+    await vm.remove_proxy(vm.config.outbounds[0]);
+    expect(vm.config.outbounds.map((o) => o.tag)).toEqual(['proxy']);
+    alert.mockRestore();
+    confirm.mockRestore();
+  });
+});
+
 describe('Outbounds renaming an outbound', () => {
   const outbound = (tag: string) => ({ tag, protocol: 'vless', isSystem: () => false });
 

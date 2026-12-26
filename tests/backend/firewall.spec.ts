@@ -34,6 +34,15 @@ const dokodemo = (mode: 'tproxy' | 'redirect', network = 'tcp,udp', extra: Recor
   ...extra
 });
 
+const ownDnsInbound = (tproxy: string) => ({
+  tag: 'my-dns',
+  protocol: 'dokodemo-door',
+  port: 55100,
+  listen: '127.0.0.1',
+  settings: { address: '1.1.1.1', port: 53, network: 'tcp,udp' },
+  streamSettings: { sockopt: { tproxy } }
+});
+
 const vlessServer = (port: number) => ({ tag: `vless-${port}`, protocol: 'vless', port, settings: { clients: [] } });
 
 const config = (inbounds: unknown[], policies?: unknown[]) => ({
@@ -98,6 +107,17 @@ const scenarios: Record<string, Scenario> = {
     },
     env: { xray_dns_only: 'true' }
   },
+  'hand-made DNS inbound without a capture inbound': { config: config([ownDnsInbound('off')]) },
+  'hand-made DNS inbound with a policy for port 53 only': {
+    config: config([ownDnsInbound('off')], [policy('bypass', { tcp: '53', udp: '53' })])
+  },
+  'hand-made DNS inbound in tproxy mode before a tcp-only tproxy': { config: config([ownDnsInbound('tproxy'), dokodemo('tproxy', 'tcp')]) },
+  'hand-made DNS inbound in tproxy mode with a policy for web ports': {
+    config: config([ownDnsInbound('tproxy'), dokodemo('tproxy')], [policy('bypass', { tcp: '443,80,53', udp: '53' })])
+  },
+  'hand-made DNS inbound before a redirect inbound': { config: config([ownDnsInbound('off'), dokodemo('redirect')]) },
+  'tproxy next to a hand-made DNS inbound': { config: config([ownDnsInbound('off'), dokodemo('tproxy')]) },
+  'tproxy next to a hand-made DNS inbound in tproxy mode': { config: config([ownDnsInbound('tproxy'), dokodemo('tproxy')]) },
   'policy: redirect one device except mail ports': {
     config: config([dokodemo('tproxy')], [policy('redirect', { mac: [DEVICE_X], tcp: '25,465' })])
   },
@@ -229,6 +249,8 @@ const result = (name: string): Promise<Result> => {
 
 const ruleLines = (dump: string, needle: string) => dump.split('\n').filter((line) => line.startsWith('-') && line.includes(needle));
 
+const events = (dump: string) => (dump.split('== events\n')[1] ?? '').split('\n== ')[0];
+
 const verdict = async (name: string, pkt: Partial<Packet>, table = 'mangle'): Promise<Verdict> => {
   const { dump } = await result(name);
   const packet: Packet = { src: LAN_HOST, dst: INTERNET_HOST, proto: 'tcp', dport: 443, mac: DEVICE_Z, ...pkt };
@@ -333,7 +355,6 @@ describeOnLinux('firewall.sh behaviour', () => {
   });
 
   it('restarts dnsmasq from the firewall hooks only when its xrayui block is missing', async () => {
-    const events = (dump: string) => (dump.split('== events\n')[1] ?? '').split('\n== ')[0];
     expect(events((await result('firewall hook while dnsmasq already has the xrayui block')).dump)).not.toContain('dnsmasq_restart');
     expect(events((await result('firewall hook while dnsmasq lacks the xrayui block')).dump)).toContain('dnsmasq_restart');
     expect(events((await result('tproxy with default policy')).dump)).toContain('dnsmasq_restart');
@@ -459,6 +480,30 @@ describeOnLinux('firewall.sh behaviour', () => {
     const single = await result('tproxy with default policy');
     const racing = await run(scenarios['tproxy with default policy'], 3);
     expect(tables(racing.dump)).toBe(tables(single.dump));
+  });
+
+  it.each([
+    ['hand-made DNS inbound without a capture inbound', 'nat', 'direct', '55100'],
+    ['hand-made DNS inbound with a policy for port 53 only', 'nat', 'direct', '55100'],
+    ['hand-made DNS inbound before a redirect inbound', 'nat', '12345', '12345'],
+    ['hand-made DNS inbound in tproxy mode before a tcp-only tproxy', 'mangle', '12345', '55100'],
+    ['hand-made DNS inbound in tproxy mode with a policy for web ports', 'mangle', '12345', '12345'],
+    ['tproxy next to a hand-made DNS inbound in tproxy mode', 'mangle', '12345', '12345'],
+    ['tproxy next to a hand-made DNS inbound', 'mangle', '12345', '12345']
+  ])('gives the DNS inbound only DNS that no other inbound takes: %s', async (name, table, https, dns) => {
+    const { dump } = await result(name);
+    const port = (proto: 'tcp' | 'udp', dport: number) => {
+      const { verdict: way, rule } = decide(parseChain(dump, 'iptables', table), { src: LAN_HOST, dst: INTERNET_HOST, proto, dport, mac: DEVICE_Z });
+      return way === 'proxy' ? rule!.join(' ').match(/12345|55100/)![0] : way;
+    };
+    expect(port('tcp', 443)).toBe(https);
+    expect(port('udp', 53)).toBe(dns);
+    expect(events(dump)).toContain('dnsmasq_restart');
+  });
+
+  it('leaves the packets of a TPROXY inbound alone when the DNS inbound works without TPROXY', async () => {
+    const { dump } = await result('tproxy next to a hand-made DNS inbound');
+    expect(dump).not.toMatch(/55100/);
   });
 
   it('enables route_localnet when any dokodemo inbound listens on loopback', async () => {

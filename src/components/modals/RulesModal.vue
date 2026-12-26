@@ -311,7 +311,7 @@
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, computed, nextTick, watch, Ref } from 'vue';
+  import { defineComponent, ref, computed, nextTick, watch, toRaw, Ref } from 'vue';
   import Modal from '@main/Modal.vue';
   import xrayConfig from '@/modules/XrayConfig';
   import { XrayRoutingRuleObject } from '@/modules/CommonObjects';
@@ -567,6 +567,12 @@
         const indexOfRule = rulesArr.value.indexOf(currentRule.value);
         if (indexOfRule >= 0) {
           rulesArr.value[indexOfRule] = newRule;
+          const edited = toRaw(currentRule.value);
+          (xrayConfig.dns?.servers ?? []).forEach((server) => {
+            if (typeof server !== 'string' && Array.isArray(server.rules)) {
+              server.rules = (server.rules as (number | XrayRoutingRuleObject)[]).map((ref) => (toRaw(ref) === edited ? newRule : ref)) as number[] | XrayRoutingRuleObject[];
+            }
+          });
         } else {
           rulesArr.value.push(newRule);
         }

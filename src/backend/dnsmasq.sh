@@ -57,7 +57,7 @@ dnsmasq_configure() {
         | select(.settings and (.settings | length > 0))
         | select(.settings.followRedirect != true)
         | select((.settings.port // 0) == 53)
-        | "\(.listen // "127.0.0.1")#\(.port)"
+        | (.listen | if IN(null, "", "0.0.0.0", "::") then "127.0.0.1" else . end) + "#\(.port)"
  ' "$XRAY_CONFIG_FILE")
 
     if [ -n "$SRV_LIST" ]; then
@@ -127,7 +127,9 @@ dnsmasq_rule_entries() {
             and ((.sendThrough // "0.0.0.0") | (. == "0.0.0.0" or . == "::" or . == ""))
             and ((.proxySettings.tag // "") == "");
         [ (.outbounds // [])[] | select(plain_freedom) | .tag | strings ] as $free
+        | (.dns.tag // "") as $dns
         | (.routing.rules // [])[]
+        | select((.inboundTag | arr) as $in | ($in | length) == 0 or any($in[]; . != $dns))
         | select((.outboundTag as $t | any($free[]; . == $t)) == ($mode == "bypass"))
         | (((.domain | arr) + (.domains | arr))[] | "d " + tostring),
           ((.ip | arr)[] | "i " + tostring)

@@ -303,7 +303,7 @@
         if (!window.confirm(t('com.Outbounds.alert_delete_confirm'))) return;
 
         if (proxy.tag) {
-          const allRules = [...(config.value.routing?.rules || []), ...(config.value.routing?.disabled_rules || [])].filter((rule) => rule.outboundTag);
+          const allRules = [...(config.value.routing?.rules || []), ...(config.value.routing?.disabled_rules || [])].filter((rule) => rule.outboundTag && !rule.isSystem());
           const rulesWithTag = allRules.filter((rule) => rule.outboundTag && proxy.tag && rule.outboundTag === proxy.tag);
           if (rulesWithTag && rulesWithTag.length > 0) {
             alert(t('com.Outbounds.alert_delete_tag_in_rules_use', [rulesWithTag.map((rule) => rule.name).join(', '), proxy.tag]));

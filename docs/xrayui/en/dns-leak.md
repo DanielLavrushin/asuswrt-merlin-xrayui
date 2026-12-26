@@ -38,7 +38,7 @@ flowchart TD
     Resolver --> Pick{"Domain matches a<br/>DNS server rule?"}
     Pick -->|"e.g. browserleaks.com"| Doh["🔐 DoH resolver<br/>(your choice)"]
     Pick -->|"everything else"| Fallback["🌍 8.8.8.8<br/>fallback"]
-    Doh --> Upstream["📋 upstream lookup (dnsQuery)<br/>follows your routing rules"]
+    Doh --> Upstream["Lookup (dnsQuery)<br/>first proxy outbound, unless<br/>a rule for dnsQuery applies"]
     Fallback --> Upstream
     Upstream -->|"encrypted tunnel"| VPS["☁️ VPS"]
     VPS -->|"answer through tunnel"| App
@@ -58,7 +58,9 @@ flowchart TD
 ## How to configure XRAYUI
 
 > [!important]
-> This manual applies to **XRAYUI v0.68.0** and above. You can check your version with `xrayui version`. On older versions DNS leak protection was a manual, multi-step setup; if you followed the old guide, simply enable the switch below — XRAYUI rebuilds the wiring for you.
+> This manual applies to **XRAYUI v0.68.0** and above. The version is shown by `xrayui version`. On older versions DNS leak protection was a manual, multi-step setup. After an update from such a version it is enough to turn on the switch below.
+>
+> [Another outbound for some lookups](#send-some-lookups-through-another-outbound) and [**DNS only through Xray**](#dns-inbound-created-by-hand) need a version newer than v0.72.0.
 
 It is now a single switch. You no longer create a DNS inbound, a DNS outbound, transport settings, or routing rules by hand — XRAYUI provisions and maintains all of that automatically.
 
@@ -66,14 +68,14 @@ It is now a single switch. You no longer create a DNS inbound, a DNS outbound, t
 
 Open the **DNS** section (advanced mode) and turn on **DNS leak protection**.
 
-You don’t pick a tunnel: XRAYUI automatically routes the resolver’s upstream lookups through your **first proxy outbound** — the first non-system proxy in the Outbounds list. That’s the tunnel your lookups exit from; if DNS should leave through a specific tunnel, put that outbound first in the list.
+The lookups of the resolver leave through the **first proxy outbound**, the first non-system proxy in the Outbounds list. A routing rule can send some or all of them [through another outbound](#send-some-lookups-through-another-outbound).
 
 That’s it. On apply, XRAYUI creates and keeps in sync:
 
 - a dedicated DNS inbound (`sys:dns-in`) that dnsmasq forwards the router’s queries to;
 - a DNS outbound (`sys:dns-out`) — Xray’s built-in resolver;
-- routing rules that hand intercepted queries to the resolver and send the resolver’s **own** upstream lookups out through your first proxy outbound;
-- a hijack rule that catches LAN clients which bypass dnsmasq with a hardcoded resolver (e.g. `8.8.8.8`) and answers them from the tunnel instead of letting them leak.
+- routing rules that hand intercepted queries to the resolver and send its **own** lookups through the first proxy outbound;
+- a hijack rule that catches LAN clients which bypass dnsmasq with a hardcoded resolver (e.g. `8.8.8.8`) and answers them from the tunnel instead of letting them leak. This needs `tcp,udp` in the **Network** field of the TPROXY inbound that takes the LAN traffic. With `tcp` alone, the queries of these clients are blocked.
 
 ### Choose your resolvers (DoH and per-domain targets)
 
@@ -83,18 +85,67 @@ In the same DNS section, open **Servers**. This is where you decide *how* names 
 - Give a server **domain rules** to use it only for specific names — for example route `browserleaks.com`, `browserleaks.org`, `browserleaks.net` to a DoH resolver of your choice.
 - Leave a plain resolver such as `8.8.8.8` **at the bottom of the list** as a catch-all fallback. Its lookups still ride the tunnel, so it does not leak.
 
-Order matters: the first server whose domain rules match wins; the fallback (no rules) handles everything else.
+A name that matches domain rules goes to the server with these rules. Every other name goes to the first server in the list without **Skip fallback**, even if that server has domain rules for other names. **Skip fallback** is therefore turned on for every server with domain rules. The **advanced** button opens the form with **Domains** and **Skip fallback** for a new server, and **edit** opens it for a saved one. The **add** button creates a server without domain rules.
 
-```text
-https://xbox-dns.ru/dns-query     → browserleaks.com, browserleaks.org, browserleaks.net
-8.8.8.8                            → (no rules — fallback for everything else)
-```
+| Server | Domains | Skip fallback |
+| --- | --- | --- |
+| `https://xbox-dns.ru/dns-query` | `browserleaks.com`, `browserleaks.org`, `browserleaks.net` | on |
+| `8.8.8.8` | none, answers everything else | off |
 
 ![20260706212130](../.vuepress/public/images/dns-leak/20260706212130.png)
-![20260706212222](../.vuepress/public/images/dns-leak/20260706212222.png)
+![20261226170000](../.vuepress/public/images/dns-leak/20261226170000.png)
 ![20260706212158](../.vuepress/public/images/dns-leak/20260706212158.png)
 
-XRAYUI does not add any servers for you — the list stays fully under your control. Make sure it contains at least one catch-all server (no domain rules) as a fallback; XRAYUI shows a warning while none is set.
+XRAYUI does not add servers to the list. A warning is shown while the names without a match have no server of their own.
+
+### Send some lookups through another outbound
+
+Some names resolve only from the country or the network of the provider, for example the Wi-Fi calling gateway of a mobile operator. Their lookups have to leave past the tunnel, while all others stay in it. This takes a server for these names and a routing rule for that server:
+
+1. In **Servers**, press **advanced** and enter the address of the resolver, for example `77.88.8.8`. Enter the names in **Domains**, turn on **Skip fallback** and save.
+2. In **Routing**, add a rule with these settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | **Outbound connection** | the direct outbound |
+   | **Inbound connections** | `dnsQuery` |
+   | **Target IP List** | `77.88.8.8` |
+
+3. Apply.
+
+`dnsQuery` is the default **Tag** in the DNS section, and it stands for the lookups of Xray itself. Only rules with this tag decide where the lookups go. Other rules, such as one that sends all traffic directly, do not affect them.
+
+The rule matches the address of the resolver, not the name being looked up. For a DoH resolver such as `https://dns.yandex.ru/dns-query`, its host name `dns.yandex.ru` goes into **Domains** of the rule instead of an IP address. A rule with neither sends all lookups to its outbound.
+
+::: warning
+The provider sees the lookups that leave directly. The server for them should list only the names that need it.
+:::
+
+### DNS inbound created by hand
+
+The entries of **DNS leak protection** cannot be edited. A setup that needs another port or its own rules for DNS queries is created by hand:
+
+1. Leave **DNS leak protection** off.
+2. Add a DOKODEMO inbound:
+
+   | Setting | Value |
+   | --- | --- |
+   | **The listening address** | `127.0.0.1` |
+   | **Listening Port** | any free port, for example `55100` |
+   | **Follow redirect** | off |
+   | **Destination address** | any IP address, for example `1.1.1.1`; Xray answers the queries itself |
+   | **Destination port** | `53` |
+   | **Network** | `tcp,udp` |
+
+3. Add a DNS outbound.
+4. In **Servers** of the DNS section, add at least one server, for example `8.8.8.8`. With an empty list Xray asks the resolver of the router.
+5. Add a routing rule from the new inbound to the DNS outbound. For devices with a hardcoded resolver, add a second rule: the inbound that takes the LAN traffic, target port `53`, to the DNS outbound. When that inbound uses TPROXY, its **Network** has to be `tcp,udp`. With `tcp` alone, the DNS queries of these devices are blocked.
+6. Add a routing rule with `dnsQuery` in **Inbound connections** and the outbound for the lookups of Xray.
+7. Move these rules above all broader ones, such as a rule that sends all traffic directly. In this setup the first matching rule in the list decides.
+8. Apply.
+9. In **General Settings → DNS**, turn on **DNS only through Xray** and save. Saving this window reloads the page, and changes that are not applied yet are lost.
+
+The router then sends its DNS queries only to this inbound, and queries to port 53 that go past Xray are blocked. **Domains** and **Skip fallback** of the servers work as described above.
 
 ### Optional hardening
 
@@ -122,7 +173,7 @@ Go to **General Settings → DNS** and enable **Block QUIC**. This rejects all Q
 
 ## Testing
 
-1. In **Servers**, add a DoH resolver and give it the test domains as its domain rules:
+1. In **Servers**, press **advanced**, enter the address of a DoH resolver, turn on **Skip fallback** and enter the test domains in **Domains**:
 
    ```text
    browserleaks.com

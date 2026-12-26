@@ -4,6 +4,8 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-26
+
 ### Added
 
 - More Xray settings, which until now could only be written into the configuration by hand: **Excluded IPs** in the sniffing settings (Xray-core 26.4.13 and later), **Rule tag** in the routing rules, and in **Transparent Proxy Settings** the **Happy Eyeballs** settings of outbounds and **IPv6 only** for inbounds. Editing a rule in the UI also removed a rule tag written by hand, and it is kept now. ([#457](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/issues/457))

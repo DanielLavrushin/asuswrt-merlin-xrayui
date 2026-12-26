@@ -175,7 +175,7 @@
     }
 
     .xray-modal-footer {
-      margin-top: 20px;
+      margin-top: 6px;
       text-align: center;
 
       .row-buttons {

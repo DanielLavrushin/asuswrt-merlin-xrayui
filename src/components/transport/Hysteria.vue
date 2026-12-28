@@ -18,7 +18,7 @@
         <select class="input_option" v-model="congestion">
           <option v-for="(opt, index) in congestionOptions" :key="index" :value="opt">{{ opt === '' ? 'auto' : opt }}</option>
         </select>
-        <span class="hint-color">auto: brutal (with up) or bbr (without up)</span>
+        <span class="xray-note">auto: brutal (with up) or bbr (without up)</span>
       </td>
     </tr>
     <tr>
@@ -28,7 +28,7 @@
       </th>
       <td>
         <input type="text" class="input_15_table" v-model="brutalUp" autocomplete="off" autocorrect="off" autocapitalize="off" />
-        <span class="hint-color">e.g., 100 mbps</span>
+        <span class="xray-note">e.g., 100 mbps</span>
       </td>
     </tr>
     <tr>
@@ -38,7 +38,7 @@
       </th>
       <td>
         <input type="text" class="input_15_table" v-model="brutalDown" autocomplete="off" autocorrect="off" autocapitalize="off" />
-        <span class="hint-color">e.g., 100 mbps</span>
+        <span class="xray-note">e.g., 100 mbps</span>
       </td>
     </tr>
     <tr v-if="isOutbound">
@@ -48,8 +48,8 @@
       </th>
       <td>
         <input type="checkbox" v-model="udphopEnabled" />
-        <div v-if="hopBlockingMask" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_udphop_mask', [hopBlockingMask]) }}</div>
-        <div v-else-if="hopPausedBy" style="color: #ffcc00">{{ $t(`com.NetworkHysteria.warn_udphop_${hopPausedBy}`) }}</div>
+        <div v-if="hopBlockingMask" style="color: var(--x-accent)">{{ $t('com.NetworkHysteria.warn_udphop_mask', [hopBlockingMask]) }}</div>
+        <div v-else-if="hopPausedBy" style="color: var(--x-accent)">{{ $t(`com.NetworkHysteria.warn_udphop_${hopPausedBy}`) }}</div>
       </td>
     </tr>
     <tr v-if="isOutbound && hopSettings">
@@ -59,8 +59,8 @@
       </th>
       <td>
         <input type="text" class="input_15_table" v-model="hopSettings.remotePorts" autocomplete="off" autocorrect="off" autocapitalize="off" />
-        <span class="hint-color">e.g., 20000-50000</span>
-        <div v-if="hopPortsInvalid" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_udphop_ports') }}</div>
+        <span class="xray-note">e.g., 20000-50000</span>
+        <div v-if="hopPortsInvalid" style="color: var(--x-accent)">{{ $t('com.NetworkHysteria.warn_udphop_ports') }}</div>
       </td>
     </tr>
     <tr v-if="isOutbound && hopSettings">
@@ -70,7 +70,7 @@
       </th>
       <td>
         <input type="number" class="input_6_table" min="5" v-model.number="hopSettings.interval" autocomplete="off" autocorrect="off" autocapitalize="off" />
-        <span class="hint-color">default: 30 (seconds), min: 5</span>
+        <span class="xray-note">default: 30 (seconds), min: 5</span>
       </td>
     </tr>
     <tr>
@@ -80,7 +80,7 @@
       </th>
       <td>
         <input type="number" class="input_6_table" v-model.number="transport.hysteriaSettings.udpIdleTimeout" autocomplete="off" autocorrect="off" autocapitalize="off" />
-        <span class="hint-color">default: 60 (seconds)</span>
+        <span class="xray-note">default: 60 (seconds)</span>
       </td>
     </tr>
     <tr>
@@ -119,7 +119,7 @@
         </th>
         <td>
           <input type="text" class="input_25_table" v-model="finalmaskDomain" autocomplete="off" autocorrect="off" autocapitalize="off" />
-          <span class="hint-color">e.g., t.example.com</span>
+          <span class="xray-note">e.g., t.example.com</span>
         </td>
       </tr>
       <template v-if="xicmpSettings">
@@ -139,9 +139,9 @@
           </th>
           <td>
             <input type="text" class="input_25_table" v-model.lazy="xicmpIps" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">e.g., 203.0.113.10, 2001:db8::10</span>
-            <div v-if="invalidXicmpIps.length > 0" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidXicmpIps.join(', ')]) }}</div>
-            <div v-if="xicmpNeedsIps" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_needs_ips', [serverAddress]) }}</div>
+            <span class="xray-note">e.g., 203.0.113.10, 2001:db8::10</span>
+            <div v-if="invalidXicmpIps.length > 0" style="color: var(--x-accent)">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidXicmpIps.join(', ')]) }}</div>
+            <div v-if="xicmpNeedsIps" style="color: var(--x-accent)">{{ $t('com.NetworkHysteria.warn_xicmp_needs_ips', [serverAddress]) }}</div>
           </td>
         </tr>
       </template>
@@ -164,7 +164,7 @@
           </th>
           <td>
             <input type="number" class="input_6_table" v-model.number="sudokuSettings.paddingMin" min="0" max="100" />
-            <span class="hint-color">0-100 (%)</span>
+            <span class="xray-note">0-100 (%)</span>
           </td>
         </tr>
         <tr>
@@ -174,7 +174,7 @@
           </th>
           <td>
             <input type="number" class="input_6_table" v-model.number="sudokuSettings.paddingMax" min="0" max="100" />
-            <span class="hint-color">0-100 (%)</span>
+            <span class="xray-note">0-100 (%)</span>
           </td>
         </tr>
         <tr>
@@ -184,7 +184,7 @@
           </th>
           <td>
             <input type="text" class="input_25_table" v-model="sudokuCustomTablesStr" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">comma-separated 8-char patterns (2x, 2p, 4v)</span>
+            <span class="xray-note">comma-separated 8-char patterns (2x, 2p, 4v)</span>
           </td>
         </tr>
       </template>

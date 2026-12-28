@@ -5,7 +5,7 @@ import VmessClients from './VmessClients.vue';
 const codes = (mode?: string) =>
   mount(VmessClients, {
     props: { proxy: {}, clients: [new XrayVmessClientObject()], mode },
-    global: { stubs: { modal: true, Qr: { template: '<i class="qr" />' } } }
+    global: { stubs: { modal: true, Qr: { template: '<i class="qr" />' } }, mocks: { $t: (key: string) => key } }
   }).findAll('.qr').length;
 
 describe('VmessClients', () => {

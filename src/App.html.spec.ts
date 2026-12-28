@@ -45,7 +45,6 @@ const DEFAULTS: Handlers = {
   'nvram_get("territory_code")': 'EU/01',
   'nvram_get("wan_ipaddr")': '203.0.113.7',
   'nvram_get("link_internet")': '2',
-  'nvram_get("rc_support")': 'mssid 2.4G 5G',
   'nvram_get("extendno")': '0',
   'sysinfo("pid.xray")': '1234',
   'sysinfo("pid.b4sni")': '-1'

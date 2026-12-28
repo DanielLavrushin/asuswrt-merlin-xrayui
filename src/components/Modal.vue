@@ -1,14 +1,14 @@
 <template>
-  <Teleport to="#xrayui-modals">
-    <div class="xray-modal-overlay" v-if="isVisible" @mousedown.self="close" role="dialog" aria-modal="true">
-      <div :class="['xray-modal-content', { fill }]" @click.stop :style="{ width }">
+  <Teleport v-if="isVisible" to="#xrayui-modals">
+    <div class="xray-modal-overlay" :inert="!isTop" @mousedown.self="close">
+      <div ref="dialog" role="dialog" aria-modal="true" tabindex="-1" :aria-labelledby="titleId" :class="['xray-modal-content', { fill }]" @click.stop :style="{ width }">
         <header class="xray-modal-header">
-          <h2>
+          <h2 :id="titleId">
             <slot name="title">
               {{ title }}
             </slot>
           </h2>
-          <button class="close-btn" @click="close" aria-label="Close modal">×</button>
+          <button type="button" class="close-btn" @click="close" :aria-label="$t('labels.close')" :title="$t('labels.close')">×</button>
         </header>
         <div class="xray-modal-body">
           <slot></slot>
@@ -16,7 +16,7 @@
         <footer class="xray-modal-footer">
           <span class="row-buttons">
             <slot name="footer">
-              <button @click.prevent="close" class="button_gen button_gen_small">
+              <button type="button" @click.prevent="close" class="button_gen button_gen_small">
                 {{ $t('labels.close') }}
               </button>
             </slot>
@@ -28,7 +28,8 @@
 </template>
 
 <script lang="ts">
-  import { defineComponent, ref, onBeforeUnmount } from 'vue';
+  import { computed, defineComponent, nextTick, onBeforeUnmount, ref, shallowRef, useId } from 'vue';
+  import { closeLayer, isTopLayer, Layer, openLayer } from '@modules/Layers';
 
   export default defineComponent({
     name: 'Modal',
@@ -49,46 +50,57 @@
     },
     setup(props, { emit }) {
       const isVisible = ref(false);
+      const dialog = ref<HTMLElement>();
+      const titleId = useId();
+      const layer = shallowRef<Layer>();
+      const isTop = computed(() => isTopLayer(layer.value));
       let onCloseCallback: () => void = () => {};
 
+      const leave = () => {
+        document.removeEventListener('keydown', handleKeyDown);
+        void closeLayer(layer.value);
+        layer.value = undefined;
+      };
+
       const show = (onClose?: () => void) => {
-        isVisible.value = true;
         if (onClose) onCloseCallback = onClose;
-        // Add Escape key listener when modal is shown
+        if (isVisible.value) return;
+        isVisible.value = true;
+        layer.value = openLayer();
         document.addEventListener('keydown', handleKeyDown);
+        void nextTick(() => {
+          if (!dialog.value?.contains(document.activeElement)) dialog.value?.focus({ preventScroll: true });
+        });
       };
 
       const close = () => {
         isVisible.value = false;
+        leave();
         emit('close');
         if (typeof onCloseCallback === 'function') {
           onCloseCallback();
         }
-        // Remove Escape key listener when modal is closed
-        document.removeEventListener('keydown', handleKeyDown);
       };
 
       const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-          close();
-        }
+        if (event.key !== 'Escape' || !isTop.value) return;
+        event.stopImmediatePropagation();
+        close();
       };
 
-      onBeforeUnmount(() => {
-        document.removeEventListener('keydown', handleKeyDown);
-      });
+      onBeforeUnmount(leave);
 
-      return { isVisible, show, close, width: props.width.endsWith('%') ? props.width : `${props.width.replace('px', '')}px` };
+      return { isVisible, isTop, dialog, titleId, show, close, width: props.width.endsWith('%') ? props.width : `${props.width.replace('px', '')}px` };
     }
   });
 </script>
 <style scoped lang="scss">
   .xray-modal-overlay {
     position: fixed;
-    top: 0;
+    top: var(--x-view-top, 0px);
     left: 0;
     width: 100%;
-    height: 100%;
+    height: var(--x-view-height, 100%);
     box-sizing: border-box;
     background-color: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(6px);
@@ -106,12 +118,14 @@
     }
 
     .xray-modal-content {
-      background-color: #4d595d;
+      background-color: var(--x-surface);
+      color: var(--x-text);
       border-radius: 5px;
       max-width: 100%;
       padding: 5px;
       position: relative;
-      border: 1px solid #222;
+      border: 1px solid var(--x-border);
+      outline: none;
 
       width: clamp(320px, var(--modal-width, 755px), 90vw);
       max-height: calc(100% - 12px);
@@ -139,10 +153,11 @@
         padding-left: 5px;
         font-weight: bold;
         line-height: 140%;
-        color: #ffffff;
+        color: var(--x-text);
 
         h2 {
           margin: 0;
+          color: inherit;
         }
       }
     }
@@ -150,7 +165,11 @@
     .close-btn {
       background: none;
       border: none;
+      min-width: 32px;
+      min-height: 32px;
+      color: inherit;
       font-size: 1.5rem;
+      line-height: 1;
       cursor: pointer;
     }
 
@@ -161,7 +180,7 @@
       margin-top: 10px;
 
       :deep(a) {
-        color: #ffcc00;
+        color: var(--x-accent);
         text-decoration: underline;
       }
 

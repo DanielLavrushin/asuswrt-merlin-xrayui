@@ -4,6 +4,23 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-28
+
+### Added
+
+- **expand all** in the window with the configuration file opens all of its sections at once.
+
+### Changed
+
+- XRAYUI follows the design of the router's web interface: the classic one, ROG, TUF, the teal design of the GS models, ASUSWRT 6 and the Asuswrt 6 theme of Gnuton builds, the last two in light and dark. Windows, tabs, logs, the traffic chart and hints take their colours from the current design, and small buttons have the same size everywhere.
+- The page can be used with the keyboard, except for changing the order of list entries. The selected control has a visible frame, and **Esc** closes only the top window. Hints also open on keyboard focus, and screen readers get a name for every field and button.
+
+### Fixed
+
+- In the ASUSWRT 6 design, settings windows opened outside the visible part of the page, and hints did not open.
+- In the routing rule window, **Tab** or **Enter** wrote `geosite:undefined` into the rule when the list of suggestions was open and none was selected. A click on the name of a user did not select this user. In the **Associated rules** of a DNS server, a rule without a friendly name was an empty row.
+- A language change in the header of the router's page opened a second browser tab or did nothing, and the XRAYUI page kept the old language.
+
 ## [0.73.0] - 2026-12-26
 
 ### Added
@@ -1556,7 +1573,9 @@ All notable changes to XRAYUI are documented in this file.
 
 - Wireless devices could not connect when Xray was enabled in client mode.
 
-[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.72.0...HEAD
+[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.74.0...HEAD
+[0.74.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.73.0...v0.74.0
+[0.73.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.2...v0.71.0
 [0.70.2]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.1...v0.70.2

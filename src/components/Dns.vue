@@ -16,13 +16,13 @@
         </th>
         <td>
           <input type="checkbox" v-model="leakEnabled" />
-          <span class="hint-color">{{ $t('com.Dns.hint_leak_state') }}</span>
+          <span class="xray-note">{{ $t('com.Dns.hint_leak_state') }}</span>
         </td>
       </tr>
       <tr v-if="leakEnabled && !leakHasFallback">
         <th></th>
         <td>
-          <span class="hint-color" style="color: #ffcc00">{{ $t('com.Dns.warn_leak_no_fallback') }}</span>
+          <span class="xray-note" style="color: var(--x-accent)">{{ $t('com.Dns.warn_leak_no_fallback') }}</span>
         </td>
       </tr>
       <tr>
@@ -32,7 +32,7 @@
         </th>
         <td>
           <input type="text" class="input_20_table" v-model="dns.tag" />
-          <span class="hint-color"></span>
+          <span class="xray-note"></span>
         </td>
       </tr>
       <tr v-if="dns.hosts">
@@ -43,7 +43,7 @@
         <td>
           {{ Object.getOwnPropertyNames(dns.hosts).length }} item(s)
           <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_hosts()" />
-          <span class="hint-color"></span>
+          <span class="xray-note"></span>
           <dns-hosts-modal ref="modalHosts" v-model:hosts="dns.hosts"></dns-hosts-modal>
         </td>
       </tr>
@@ -55,7 +55,7 @@
         <td>
           {{ dns.servers.length }} item(s)
           <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_servers()" />
-          <span class="hint-color"></span>
+          <span class="xray-note"></span>
           <dns-servers-modal ref="modalServers" v-model:servers="dns.servers"></dns-servers-modal>
         </td>
       </tr>
@@ -67,7 +67,7 @@
         <td>
           {{ fakeDns.length }} item(s)
           <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_fakes()" />
-          <span class="hint-color"></span>
+          <span class="xray-note"></span>
           <fake-dns-modal ref="modalFakeDns" v-model:servers="fakeDns"></fake-dns-modal>
         </td>
       </tr>
@@ -86,7 +86,7 @@
             autocorrect="off"
             autocapitalize="off"
           />
-          <span class="hint-color"></span>
+          <span class="xray-note"></span>
         </td>
       </tr>
       <tr>
@@ -100,7 +100,7 @@
               {{ opt }}
             </option>
           </select>
-          <span class="hint-color">default: UseIP</span>
+          <span class="xray-note">default: UseIP</span>
         </td>
       </tr>
       <tr>
@@ -110,7 +110,7 @@
         </th>
         <td>
           <input type="checkbox" v-model="dns.disableCache" />
-          <span class="hint-color">default: false</span>
+          <span class="xray-note">default: false</span>
         </td>
       </tr>
       <tr>
@@ -120,7 +120,7 @@
         </th>
         <td>
           <input type="checkbox" v-model="dns.disableFallback" />
-          <span class="hint-color">default: false</span>
+          <span class="xray-note">default: false</span>
         </td>
       </tr>
       <tr>
@@ -130,7 +130,7 @@
         </th>
         <td>
           <input type="checkbox" v-model="dns.disableFallbackIfMatch" />
-          <span class="hint-color">default: false</span>
+          <span class="xray-note">default: false</span>
         </td>
       </tr>
     </tbody>

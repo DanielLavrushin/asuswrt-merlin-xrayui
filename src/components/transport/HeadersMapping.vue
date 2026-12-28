@@ -4,9 +4,9 @@
     <td>
       <div class="textarea-wrapper">
         <span v-for="(obj, index) in headers" :key="index">
-          <input type="text" class="input_15_table" v-model="obj.key" :placeholder="$t('com.HeadersMapping.pl_header_key')" /> :
-          <input type="text" class="input_20_table" v-model="obj.value" :placeholder="$t('com.HeadersMapping.pl_header_value')" />
-          <input class="button_gen button_gen_small" type="button" value="&#10005;" @click.prevent="remove_header(obj)" />
+          <input type="text" class="input_15_table" v-model="obj.key" :placeholder="$t('com.HeadersMapping.pl_header_key')" :aria-label="$t('com.HeadersMapping.pl_header_key')" /> :
+          <input type="text" class="input_20_table" v-model="obj.value" :placeholder="$t('com.HeadersMapping.pl_header_value')" :aria-label="$t('com.HeadersMapping.pl_header_value')" />
+          <input :aria-label="$t('labels.delete')" :title="$t('labels.delete')" class="button_gen button_gen_small" type="button" value="&#10005;" @click.prevent="remove_header(obj)" />
         </span>
         <span class="row-buttons">
           <input class="button_gen button_gen_small" type="button" :value="$t('labels.add')" @click.prevent="add_new_header()" />

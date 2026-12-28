@@ -1,9 +1,9 @@
 <template>
   <div class="version">
-    <a href="#" @click.prevent="open_update">
+    <button type="button" @click="open_update">
       <span class="button_gen button_gen_small button_info" :title="$t('com.Version.tooltip_update_avialable')" v-if="hasUpdate">!</span>
-      XRAYUI v{{ current_version }}</a
-    >
+      XRAYUI v{{ current_version }}
+    </button>
   </div>
   <modal ref="updateModal" width="760" :fill="!!changelog" :title="$t('com.Version.modal_title')">
     <div class="version-modal">
@@ -48,7 +48,7 @@
       <p class="changelog-link" v-html="$t('com.Version.open_chengelog')"></p>
     </div>
     <template v-slot:footer v-if="hasUpdate || selected_version">
-      <button class="button_gen button_gen_small" v-if="hasUpdate" @click.prevent="dont_want_update">{{ $t('com.Version.dont_want_update', [latest_version]) }}</button>
+      <button type="button" class="button_gen button_gen_small" v-if="hasUpdate" @click.prevent="dont_want_update">{{ $t('com.Version.dont_want_update', [latest_version]) }}</button>
       <input class="button_gen" type="button" :value="installLabel" @click.prevent="update" />
     </template>
   </modal>
@@ -195,10 +195,14 @@
   .version {
     padding-top: 10px;
 
-    a {
+    > button {
+      padding: 4px 0;
+      border: 0;
+      background: none;
       text-decoration: underline;
-      font-size: 10px;
-      color: #ffcc00;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--x-accent);
       font-weight: bold;
       position: absolute;
       bottom: 0;
@@ -222,15 +226,15 @@
     gap: 10px 14px;
     padding: 12px 14px;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.05));
-    border: 1px solid #222;
-    border-left: 3px solid #6b7a7f;
+    border: 1px solid var(--x-border);
+    border-left: 3px solid var(--x-border);
     border-radius: 4px;
 
     &.up-to-date {
-      border-left-color: #4caf50;
+      border-left-color: var(--x-success);
     }
     &.has-update {
-      border-left-color: #ffcc00;
+      border-left-color: var(--x-accent);
     }
   }
 
@@ -241,7 +245,7 @@
   }
 
   .version-status__arrow {
-    color: #ffcc00;
+    color: var(--x-accent);
     font-weight: bold;
     font-size: 16px;
     line-height: 1;
@@ -252,11 +256,11 @@
     align-items: baseline;
     gap: 6px;
     padding: 4px 12px;
-    background-color: #2f3a3e;
-    border: 1px solid #222;
+    background-color: var(--x-sunken);
+    border: 1px solid var(--x-border);
     border-radius: 999px;
     font-family: 'Courier New', Courier, monospace;
-    color: #ffffff;
+    color: var(--x-text);
 
     &__num {
       font-weight: bold;
@@ -272,10 +276,10 @@
     }
 
     &--latest {
-      border-color: #ffcc00;
-      box-shadow: 0 0 0 1px rgba(255, 204, 0, 0.25);
+      border-color: var(--x-accent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--x-accent) 25%, transparent);
       .version-pill__num {
-        color: #ffcc00;
+        color: var(--x-accent);
       }
     }
   }
@@ -290,19 +294,19 @@
     line-height: 1.3;
 
     &--ok {
-      color: #d4f0d6;
-      background-color: #3d524a;
-      border: 1px solid rgba(76, 175, 80, 0.45);
+      color: var(--x-success);
+      background-color: color-mix(in srgb, var(--x-success) 14%, var(--x-sunken));
+      border: 1px solid color-mix(in srgb, var(--x-success) 45%, transparent);
     }
 
     &--update {
-      color: #ffeaa0;
-      background-color: #4d4830;
-      border: 1px solid rgba(255, 204, 0, 0.45);
+      color: var(--x-accent);
+      background-color: color-mix(in srgb, var(--x-accent) 14%, var(--x-sunken));
+      border: 1px solid color-mix(in srgb, var(--x-accent) 45%, transparent);
 
       :deep(strong) {
         text-shadow: none;
-        color: #ffe066;
+        color: var(--x-accent);
       }
     }
   }
@@ -321,18 +325,18 @@
 
     label {
       font-weight: bold;
-      color: #ffffff;
+      color: var(--x-text);
     }
 
     &__warn {
       flex-basis: 100%;
-      color: #ff9a3c;
+      color: var(--x-accent);
       font-size: 11px;
     }
 
     &__error {
       margin: 0;
-      color: #ff9a3c;
+      color: var(--x-accent);
       font-size: 11px;
     }
   }
@@ -340,12 +344,12 @@
   .changelog-card {
     flex: 1 0 0;
     min-height: 60px;
-    background-color: #2f3a3e;
-    border: 1px solid #222;
+    background-color: var(--x-sunken);
+    border: 1px solid var(--x-border);
     border-radius: 4px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #ffffff #576d73;
+    scrollbar-color: var(--x-muted) var(--x-sunken);
   }
 
   .changelog {
@@ -353,7 +357,7 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     font-size: 12px;
     line-height: 1.55;
-    color: #e6e6e6;
+    color: var(--x-text);
 
     :deep(h1),
     :deep(h2),
@@ -364,9 +368,9 @@
       font-size: 12px;
       font-family: 'Courier New', Courier, monospace;
       font-weight: bold;
-      color: #ffe066;
-      background-color: #463e23;
-      border: 1px solid rgba(255, 204, 0, 0.35);
+      color: var(--x-accent);
+      background-color: color-mix(in srgb, var(--x-accent) 14%, var(--x-sunken));
+      border: 1px solid color-mix(in srgb, var(--x-accent) 35%, transparent);
       border-radius: 3px;
       letter-spacing: 0.3px;
     }
@@ -378,11 +382,11 @@
     :deep(blockquote) {
       margin: 10px 0;
       padding: 8px 12px;
-      background-color: #3d3a26;
-      border: 1px solid rgba(255, 204, 0, 0.3);
-      border-left: 3px solid #ffcc00;
+      background-color: color-mix(in srgb, var(--x-accent) 14%, var(--x-sunken));
+      border: 1px solid color-mix(in srgb, var(--x-accent) 30%, transparent);
+      border-left: 3px solid var(--x-accent);
       border-radius: 3px;
-      color: #f5e29a;
+      color: var(--x-accent);
       font-size: 12px;
 
       p {
@@ -391,7 +395,7 @@
 
       strong,
       em {
-        color: #ffe066;
+        color: var(--x-accent);
       }
     }
 
@@ -405,7 +409,7 @@
     :deep(ol li) {
       margin: 4px 0;
       padding: 4px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid color-mix(in srgb, var(--x-text) 6%, transparent);
 
       &:last-child {
         border-bottom: none;
@@ -417,14 +421,14 @@
       font-family: 'Courier New', Courier, monospace;
       font-size: 11px;
       font-weight: bold;
-      color: #ffcc00;
-      background-color: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--x-accent);
+      background-color: var(--x-hover);
+      border: 1px solid color-mix(in srgb, var(--x-text) 8%, transparent);
       border-radius: 3px;
     }
 
     :deep(strong) {
-      color: #ffffff;
+      color: var(--x-text);
     }
 
     :deep(p > a > img),
@@ -444,16 +448,16 @@
     margin: 0;
     text-align: center;
     font-size: 11px;
-    color: #a0a8ab;
+    color: var(--x-muted);
 
     :deep(a) {
-      color: #ffcc00;
+      color: var(--x-accent);
       text-decoration: underline;
     }
   }
 
   .version-modal :deep(a) {
-    color: #ffcc00;
+    color: var(--x-accent);
     text-decoration: underline;
   }
 </style>

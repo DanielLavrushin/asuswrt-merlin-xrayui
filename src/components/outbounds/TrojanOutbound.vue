@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>
@@ -34,7 +34,7 @@
               autocapitalize="off"
               onkeypress="return validator.isNumber(this,event);"
             />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>
@@ -44,7 +44,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].email" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">optional</span>
+            <span class="xray-note">optional</span>
           </td>
         </tr>
         <tr>
@@ -54,7 +54,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].password" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
       </tbody>

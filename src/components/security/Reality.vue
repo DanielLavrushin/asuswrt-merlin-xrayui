@@ -15,7 +15,7 @@
           </th>
           <td>
             <input v-model="transport.realitySettings.show" type="checkbox" class="input" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound'">
@@ -45,7 +45,7 @@
           </th>
           <td>
             <input v-model="transport.realitySettings.serverName" type="text" class="input_20_table" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound'">
@@ -55,7 +55,7 @@
           </th>
           <td>
             <input v-model="transport.realitySettings.shortId" type="text" class="input_20_table" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound' && transport.realitySettings.shortIds">
@@ -88,7 +88,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">default: 0</span>
+            <span class="xray-note">default: 0</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound'">
@@ -132,7 +132,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">optional</span>
+            <span class="xray-note">optional</span>
           </td>
         </tr>
       </tbody>
@@ -185,14 +185,16 @@
         return Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
       };
       const regenerate_keys = async () => {
+        if (!transport.value.realitySettings) return;
         window.showLoading();
-        if (transport.value.realitySettings) {
+        try {
           await engine.submit(SubmitActions.regenerateRealityKeys, null, 1000);
           let result = await engine.getRealityKeys();
           if (result) {
             transport.value.realitySettings.privateKey = result.privateKey;
             transport.value.realitySettings.publicKey = result.publicKey;
           }
+        } finally {
           window.hideLoading();
         }
       };

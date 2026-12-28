@@ -60,7 +60,7 @@
                     <th>{{ $t('com.DownloadSettings.label_path') }}</th>
                     <td>
                       <input type="text" class="input_20_table" v-model="downloadSettings.xhttpSettings.path" />
-                      <span class="hint-color">{{ $t('com.DownloadSettings.hint_path') }}</span>
+                      <span class="xray-note">{{ $t('com.DownloadSettings.hint_path') }}</span>
                     </td>
                   </tr>
                   <tr>
@@ -75,7 +75,7 @@
                       <select class="input_option" v-model="downloadSettings.xhttpSettings.mode">
                         <option v-for="opt in modes" :key="opt" :value="opt">{{ opt }}</option>
                       </select>
-                      <span class="hint-color">default: auto</span>
+                      <span class="xray-note">default: auto</span>
                     </td>
                   </tr>
                   <tr>

@@ -117,13 +117,13 @@
     </div>
 
     <Teleport to="body">
-      <div v-if="popoverDomains.length" class="rule-popover" :style="{ top: popoverPosition.top + 'px', left: popoverPosition.left + 'px' }" @click.stop>
+      <div v-if="popoverDomains.length" ref="popover" class="rule-popover" role="dialog" aria-modal="true" tabindex="-1" :aria-label="$t('com.SniLogs.add_to_rule')" @click.stop @keydown.esc.stop="closePopover">
         <div class="popover-header">
           <span class="popover-domain" :title="popoverDomains.join('\n')">{{ popoverDomains.length > 1 ? $t('com.SniLogs.selected', [popoverDomains.length]) : popoverDomains[0] }}</span>
           <button class="close-btn-small" type="button" :aria-label="$t('labels.close')" @click="closePopover">&times;</button>
         </div>
 
-        <div v-if="ruleAddedMessage" class="popover-success">{{ ruleAddedMessage }}</div>
+        <div v-if="ruleAddedMessage" class="popover-success" role="alert">{{ ruleAddedMessage }}</div>
 
         <div v-else class="popover-body">
           <div v-if="availableRules.length" class="existing-rules">
@@ -141,8 +141,8 @@
               {{ $t('com.SniLogs.create_new_rule') }}
             </label>
             <div v-if="selectedRuleIdx === -1" class="new-rule-fields">
-              <input type="text" v-model="newRuleName" :placeholder="$t('com.SniLogs.rule_name')" class="input-small" />
-              <select v-model="selectedOutbound" class="input_option input-small">
+              <input type="text" v-model="newRuleName" :placeholder="$t('com.SniLogs.rule_name')" :aria-label="$t('com.SniLogs.rule_name')" class="input-small" />
+              <select v-model="selectedOutbound" :aria-label="$t('com.RulesModal.label_outbound_tag')" class="input_option input-small">
                 <option v-for="tag in outboundTags" :key="tag" :value="tag">{{ tag }}</option>
               </select>
             </div>
@@ -164,6 +164,8 @@
   import engine, { SubmitActions } from '@/modules/Engine';
   import xrayConfig from '@/modules/XrayConfig';
   import { XrayRoutingRuleObject, XrayRoutingObject } from '@/modules/CommonObjects';
+  import { closeLayer, Layer, openLayer } from '@/modules/Layers';
+  import { placeBeside } from '@/modules/View';
   import { useI18n } from 'vue-i18n';
 
   interface SniEntry {
@@ -290,7 +292,8 @@
   };
 
   const popoverDomains = ref<string[]>([]);
-  const popoverPosition = reactive({ top: 0, left: 0 });
+  const popover = ref<HTMLElement>();
+  let layer: Layer | undefined;
   const newRuleName = ref('');
   const selectedOutbound = ref('');
   const selectedRuleIdx = ref(-1);
@@ -315,14 +318,14 @@
   const closePopover = () => {
     clearTimeout(closeTimer);
     popoverDomains.value = [];
+    void closeLayer(layer);
     document.removeEventListener('click', closePopover);
   };
 
   const openPopover = async (names: string[], event: MouseEvent) => {
     const rect = (event.target as HTMLElement).getBoundingClientRect();
     clearTimeout(closeTimer);
-    popoverPosition.top = rect.bottom + 4;
-    popoverPosition.left = Math.min(rect.left, window.innerWidth - 300);
+    if (!popoverDomains.value.length) layer = openLayer();
     popoverDomains.value = names;
     selectedRuleIdx.value = availableRules.value[0]?.idx ?? -1;
     newRuleName.value = '';
@@ -330,8 +333,9 @@
     ruleAddedMessage.value = '';
     document.addEventListener('click', closePopover);
     await nextTick();
-    const height = document.querySelector('.rule-popover')?.getBoundingClientRect().height ?? 0;
-    if (popoverPosition.top + height > window.innerHeight) popoverPosition.top = Math.max(0, rect.top - height - 4);
+    if (!popover.value) return;
+    placeBeside(popover.value, rect);
+    popover.value.focus({ preventScroll: true });
   };
 
   const createRule = () => {
@@ -354,6 +358,7 @@
     rule.domain = Array.from(new Set([...(rule.domain ?? []), ...popoverDomains.value.map((domain) => `domain:${domain}`)]));
     popoverDomains.value.forEach((domain) => selected.delete(domain));
     ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [rule.name || `Rule #${rule.idx + 1}`]);
+    popover.value?.focus({ preventScroll: true });
     closeTimer = setTimeout(closePopover, 1200);
   };
 
@@ -409,7 +414,7 @@
     flex: 1 0 auto;
     .sni-note,
     .sni-stats {
-      color: #b8c4c7;
+      color: var(--x-muted);
     }
     .sni-actions {
       display: flex;
@@ -420,20 +425,20 @@
       column-gap: 1.5rem;
       padding-top: 0;
       b {
-        color: #fff;
+        color: var(--x-text);
       }
     }
     .sni-selected {
-      background: #4a4526;
+      background: color-mix(in srgb, var(--x-accent) 14%, var(--x-surface));
     }
     .check {
       width: 1.5rem;
       padding-right: 0;
     }
     .group {
-      background: #3a484c;
+      background: var(--x-hover);
       td {
-        border-bottom-color: #21333e;
+        border-bottom-color: var(--x-border);
       }
     }
     .group-total {
@@ -443,7 +448,7 @@
       padding: 0;
       border: none;
       background: none;
-      color: #fff;
+      color: var(--x-text);
       font: inherit;
       font-weight: 600;
       cursor: pointer;
@@ -459,7 +464,7 @@
       margin-right: 0.25rem;
     }
     .badge.device {
-      color: #fff;
+      color: var(--x-text);
     }
   }
 </style>
@@ -468,12 +473,12 @@
   .rule-popover {
     position: fixed;
     z-index: 500;
-    background: #2f3a3e;
-    border: 1px solid #929ea1;
+    background: var(--x-sunken);
+    border: 1px solid var(--x-border);
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     width: 280px;
-    color: #fff;
+    color: var(--x-text);
     font-size: 0.85rem;
 
     .popover-header {
@@ -481,11 +486,11 @@
       justify-content: space-between;
       align-items: center;
       padding: 0.5rem 0.6rem;
-      border-bottom: 1px solid #475a5f;
+      border-bottom: 1px solid var(--x-border);
 
       .popover-domain {
         font-weight: 600;
-        color: #fc0;
+        color: var(--x-accent);
         max-width: 220px;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -495,20 +500,20 @@
       .close-btn-small {
         background: none;
         border: none;
-        color: #999;
+        color: var(--x-muted);
         font-size: 1.1rem;
         cursor: pointer;
         padding: 0 0.25rem;
 
         &:hover {
-          color: #fff;
+          color: var(--x-text);
         }
       }
     }
 
     .popover-success {
       padding: 0.75rem;
-      color: #00ff7f;
+      color: var(--x-success);
       text-align: center;
       font-weight: 600;
     }
@@ -521,12 +526,12 @@
 
     .existing-rules {
       margin-bottom: 0.5rem;
-      border-bottom: 1px solid #475a5f;
+      border-bottom: 1px solid var(--x-border);
       padding-bottom: 0.5rem;
     }
 
     .no-rules-hint {
-      color: #999;
+      color: var(--x-muted);
       font-size: 0.8rem;
       padding: 0.3rem 0.4rem;
       margin-bottom: 0.5rem;
@@ -542,11 +547,11 @@
 
       &:hover,
       &.selected {
-        background: #21333e;
+        background: var(--x-hover);
       }
 
       .rule-name {
-        color: #fc0;
+        color: var(--x-accent);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -554,7 +559,7 @@
       }
 
       .rule-outbound {
-        color: #999;
+        color: var(--x-muted);
         font-size: 0.75rem;
         margin-left: auto;
       }
@@ -577,10 +582,10 @@
 
       .input-small {
         padding: 0.3rem;
-        background: #21333e;
-        border: 1px solid #475a5f;
+        background: var(--x-field);
+        border: 1px solid var(--x-field-border);
         border-radius: 3px;
-        color: #eee;
+        color: var(--x-text);
         font-family: inherit;
         font-size: 0.8rem;
         width: 100%;
@@ -593,7 +598,7 @@
       justify-content: flex-end;
       gap: 0.4rem;
       padding: 0.5rem;
-      border-top: 1px solid #475a5f;
+      border-top: 1px solid var(--x-border);
       margin-top: 0.25rem;
     }
   }

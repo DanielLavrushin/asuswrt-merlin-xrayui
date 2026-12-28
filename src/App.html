@@ -30,9 +30,7 @@
           ip: '<% nvram_get("lan_ipaddr"); %>',
           territory: '<% nvram_get("territory_code"); %>',
           wan_ip: '<% nvram_get("wan_ipaddr"); %>',
-          wan_connected: '<% nvram_get("link_internet"); %>' == '2',
-          features: '<% nvram_get("rc_support"); %>',
-          is_gnuton: '<% nvram_get("extendno"); %>'.indexOf('gnuton') !== -1
+          wan_connected: '<% nvram_get("link_internet"); %>' == '2'
         },
         server: {
           isRunning: parseInt('<% sysinfo("pid.xray"); %>') > 0,
@@ -45,6 +43,8 @@
   <body>
     <div id="xrayui-app"></div>
     <div id="xrayui-modals"></div>
+    <iframe name="hidden_frame" id="hidden_frame" hidden></iframe>
+    <input type="hidden" id="preferred_lang" value="<% nvram_get("preferred_lang"); %>" />
     <xmp id="xrayui-data-custom-settings" hidden><% get_custom_settings(); %></xmp>
     <xmp id="xrayui-data-cpu" hidden><% cpu_core_num(); %></xmp>
     <xmp id="xrayui-data-devices-online" hidden><% get_clientlist(); %></xmp>
@@ -77,20 +77,6 @@
         xray.router.devices_online = readObject('xrayui-data-devices-online');
         xray.router.devices = readObject('xrayui-data-devices');
       })();
-    </script>
-    <script>
-      window.addEventListener('load', function () {
-        if (xray.router.features) {
-          if (xray.router.is_gnuton) {
-            return;
-          }
-          if (xray.router.features.indexOf('rog') !== -1) {
-            document.body.classList.add('xrayui-rog');
-          } else if (xray.router.features.indexOf('tuf') !== -1) {
-            document.body.classList.add('xrayui-tuf');
-          }
-        }
-      });
     </script>
     <script type="module" src="/ext/xrayui/app.js"></script>
   </body>

@@ -23,7 +23,6 @@ export interface XrayRouter {
   ip: string;
   language: string;
   firmware: string;
-  features: unknown;
   wan_ip: string;
   devices: [[string, string]];
   devices_online: Record<string, XrayRouterDeviceOnline>;
@@ -41,15 +40,10 @@ declare global {
   interface Window {
     xray: XrayUiGlobal;
     confirm: (message?: string) => boolean;
-    hint: (message: string) => void;
-    overlib: (message: string) => void;
+    isSupport?: (feature: string) => unknown;
     show_menu: () => void;
-    showLoading: (delay?: number | null, flag?: string | EngineLoadingProgress) => void;
+    showLoading: (seconds?: number | null, flag?: string | EngineLoadingProgress) => void;
     updateLoadingProgress: (progress?: EngineLoadingProgress) => void;
     hideLoading: () => void;
-    LoadingTime: (seconds: number, flag?: string) => void;
-    showtext: (element: HTMLElement | null, text: string) => void;
-    y: number;
-    progress: number;
   }
 }

@@ -7,7 +7,7 @@
       </th>
       <td>
         <input type="number" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.mtu" />
-        <span class="hint-color">default: 1350</span>
+        <span class="xray-note">default: 1350</span>
       </td>
     </tr>
     <tr>
@@ -17,7 +17,7 @@
       </th>
       <td>
         <input type="number" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.tti" />
-        <span class="hint-color">default: 50</span>
+        <span class="xray-note">default: 50</span>
       </td>
     </tr>
     <tr>
@@ -27,7 +27,7 @@
       </th>
       <td>
         <input type="number" maxlength="3" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.uplinkCapacity" />
-        <span class="hint-color">default: 5</span>
+        <span class="xray-note">default: 5</span>
       </td>
     </tr>
     <tr>
@@ -37,7 +37,7 @@
       </th>
       <td>
         <input type="number" maxlength="3" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.downlinkCapacity" />
-        <span class="hint-color">default: 20</span>
+        <span class="xray-note">default: 20</span>
       </td>
     </tr>
     <tr v-if="legacyTuningSupported">
@@ -47,7 +47,7 @@
       </th>
       <td>
         <input type="checkbox" class="input" v-model="transport.kcpSettings.congestion" />
-        <span class="hint-color">default: false</span>
+        <span class="xray-note">default: false</span>
       </td>
     </tr>
     <tr v-if="legacyTuningSupported">
@@ -57,7 +57,7 @@
       </th>
       <td>
         <input type="number" maxlength="3" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.readBufferSize" />
-        <span class="hint-color">default: 2</span>
+        <span class="xray-note">default: 2</span>
       </td>
     </tr>
     <tr v-if="legacyTuningSupported">
@@ -67,7 +67,7 @@
       </th>
       <td>
         <input type="number" maxlength="3" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.writeBufferSize" />
-        <span class="hint-color">default: 2</span>
+        <span class="xray-note">default: 2</span>
       </td>
     </tr>
     <tr v-if="cwndSupported">
@@ -77,7 +77,7 @@
       </th>
       <td>
         <input type="number" min="1" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.cwndMultiplier" />
-        <span class="hint-color">default: 1</span>
+        <span class="xray-note">default: 1</span>
       </td>
     </tr>
     <tr v-if="cwndSupported">
@@ -87,7 +87,7 @@
       </th>
       <td>
         <input type="number" maxlength="10" class="input_12_table" onkeypress="return validator.isNumber(this,event);" v-model="transport.kcpSettings.maxSendingWindow" />
-        <span class="hint-color">default: 2097152</span>
+        <span class="xray-note">default: 2097152</span>
       </td>
     </tr>
     <tr>
@@ -97,9 +97,9 @@
       </th>
       <td>
         <input type="text" class="input_25_table" v-model="transport.kcpSettings.seed" />
-        <span class="hint-color"></span>
+        <span class="xray-note"></span>
         <span class="row-buttons">
-          <a class="button_gen button_gen_small" href="#" @click="regenerate_seed()">{{ $t('labels.regenerate') }}</a>
+          <button type="button" class="button_gen button_gen_small" @click="regenerate_seed()">{{ $t('labels.regenerate') }}</button>
         </span>
       </td>
     </tr>
@@ -112,7 +112,7 @@
         <select class="input_option" v-model="transport.kcpSettings.header.type">
           <option v-for="(opt, index) in headerTypes" :key="index" :value="opt">{{ opt }}</option>
         </select>
-        <span class="hint-color">default: none</span>
+        <span class="xray-note">default: none</span>
       </td>
     </tr>
   </tbody>

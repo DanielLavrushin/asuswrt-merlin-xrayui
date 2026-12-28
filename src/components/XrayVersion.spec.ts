@@ -38,8 +38,8 @@ describe('XrayVersion.vue', () => {
     const { wrapper, respond } = mountVersion();
     await respond({ core_version: '26.7.28', core_error: '' });
     expect(wrapper.find('.core-version').isVisible()).toBe(true);
-    expect(wrapper.find('.core-version a').text()).toBe('26.7.28');
-    expect(wrapper.find('.core-version a').attributes('title')).toBeUndefined();
+    expect(wrapper.find('.core-version button').text()).toBe('26.7.28');
+    expect(wrapper.find('.core-version button').attributes('title')).toBeUndefined();
     expect(wrapper.find('.modal-stub').text()).toBe('26.7.28');
   });
 
@@ -47,14 +47,14 @@ describe('XrayVersion.vue', () => {
     const { wrapper, respond } = mountVersion();
     await respond({ core_version: '', core_error: 'not installed' });
     expect(wrapper.find('.core-version').isVisible()).toBe(true);
-    expect(wrapper.find('.core-version a').text()).toBe('com.XrayVersion.not_installed');
+    expect(wrapper.find('.core-version button').text()).toBe('com.XrayVersion.not_installed');
     expect(wrapper.find('.modal-stub').text()).toBe('');
   });
 
   it('shows a core that fails to run, with the reason on hover', async () => {
     const { wrapper, respond } = mountVersion();
     await respond({ core_version: '', core_error: 'fatal error: runtime: cannot allocate memory' });
-    expect(wrapper.find('.core-version a').text()).toBe('com.XrayVersion.not_working');
-    expect(wrapper.find('.core-version a').attributes('title')).toBe('fatal error: runtime: cannot allocate memory');
+    expect(wrapper.find('.core-version button').text()).toBe('com.XrayVersion.not_working');
+    expect(wrapper.find('.core-version button').attributes('title')).toBe('fatal error: runtime: cannot allocate memory');
   });
 });

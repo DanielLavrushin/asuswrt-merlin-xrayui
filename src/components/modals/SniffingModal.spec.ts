@@ -126,7 +126,7 @@ describe('SniffingModal.vue', () => {
 
     expect(wrapper.vm.sniffing.domainsExcluded).toEqual(['example.com', 'test.com']);
 
-    const badge = wrapper.find('a');
+    const badge = wrapper.find('.items-count');
     expect(badge.exists()).toBe(true);
     expect(badge.text()).toBe('items: 2');
   });

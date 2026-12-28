@@ -1,8 +1,8 @@
 <template>
-  <button @click.prevent="showQrCode" class="button_gen button_gen_small">QR</button>
+  <button type="button" @click.prevent="showQrCode" class="button_gen button_gen_small">QR</button>
   <modal ref="modalQr" title="QR Code">
     <div style="display: flex; flex-direction: column; align-items: center; gap: 15px">
-      <qrcode-vue v-if="link.length < 2900" :value="link" :size="350" :level="link.length < 1200 ? 'H' : 'L'" render-as="svg" />
+      <qrcode-vue aria-label="QR Code" style="max-width: 100%; height: auto" v-if="link.length < 2900" :value="link" :size="350" :level="link.length < 1200 ? 'H' : 'L'" render-as="svg" />
       <table class="FormTable" style="width: 100%; margin-top: 10px">
         <tbody>
           <tr>
@@ -23,14 +23,14 @@
               <div class="textarea-wrapper">
                 <textarea ref="urlTextarea" v-model="link" readonly rows="25" @focus="selectUrl"></textarea>
               </div>
-              <span class="hint-color">{{ $t('com.QrCodeClient.hint_link') }}</span>
+              <span class="xray-note">{{ $t('com.QrCodeClient.hint_link') }}</span>
             </td>
           </tr>
           <tr>
             <th>{{ $t('com.QrCodeClient.label_client_config') }}</th>
             <td style="text-align: left">
-              <button @click.prevent="downloadConfig" :disabled="!customAddress" class="button_gen button_gen_small">{{ $t('com.QrCodeClient.download') }}</button>
-              <div class="hint-color">{{ $t('com.QrCodeClient.hint_client_config') }}</div>
+              <button type="button" @click.prevent="downloadConfig" :disabled="!customAddress" class="button_gen button_gen_small">{{ $t('com.QrCodeClient.download') }}</button>
+              <div class="xray-note">{{ $t('com.QrCodeClient.hint_client_config') }}</div>
             </td>
           </tr>
         </tbody>

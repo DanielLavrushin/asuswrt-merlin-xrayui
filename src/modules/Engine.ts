@@ -721,7 +721,7 @@ export class Engine {
   }
 
   async executeWithLoadingProgress(action: () => Promise<void>, windowReload = true): Promise<void> {
-    let loadingProgress = new EngineLoadingProgress(0, 'Please, wait');
+    let loadingProgress = new EngineLoadingProgress();
     window.showLoading(null, loadingProgress);
 
     try {

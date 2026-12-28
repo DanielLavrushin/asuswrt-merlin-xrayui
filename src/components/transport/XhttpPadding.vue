@@ -16,7 +16,7 @@
         <select class="input_option" v-model="padding.xPaddingPlacement">
           <option v-for="opt in paddingPlacements" :key="opt" :value="opt">{{ opt }}</option>
         </select>
-        <span class="hint-color">default: queryInHeader</span>
+        <span class="xray-note">default: queryInHeader</span>
       </td>
     </tr>
     <tr v-if="padding.xPaddingObfsMode">
@@ -28,7 +28,7 @@
         <select class="input_option" v-model="padding.xPaddingMethod">
           <option v-for="opt in paddingMethods" :key="opt" :value="opt">{{ opt }}</option>
         </select>
-        <span class="hint-color">default: repeat-x</span>
+        <span class="xray-note">default: repeat-x</span>
       </td>
     </tr>
     <tr v-if="padding.xPaddingObfsMode">

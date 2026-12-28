@@ -14,12 +14,12 @@
         <td>
           <span class="label" :class="connectionClasses" v-text="statusLabel"></span>
           <span v-if="!isRunning">
-            <a class="button_gen button_gen_small button_info" href="#" @click.prevent="testConfig()" title="try to retrieve a server-side error">!</a>
+            <button type="button" class="button_gen button_gen_small button_info" @click="testConfig()" :aria-label="$t('com.ClientStatus.check_configuration')" :title="$t('com.ClientStatus.check_configuration')">!</button>
           </span>
           <span class="row-buttons">
-            <a v-if="!isRunning" class="button_gen button_gen_small" href="#" @click.prevent="handleStatus(connect)">{{ $t('labels.start') }} </a>
-            <a v-if="isRunning" class="button_gen button_gen_small" href="#" @click.prevent="handleStatus(reconnect)">{{ $t('labels.restart') }} </a>
-            <a v-if="isRunning" class="button_gen button_gen_small" href="#" @click.prevent="handleStatus(stop)">{{ $t('labels.stop') }}</a>
+            <button type="button" v-if="!isRunning" class="button_gen button_gen_small" @click="handleStatus(connect)">{{ $t('labels.start') }} </button>
+            <button type="button" v-if="isRunning" class="button_gen button_gen_small" @click="handleStatus(reconnect)">{{ $t('labels.restart') }} </button>
+            <button type="button" v-if="isRunning" class="button_gen button_gen_small" @click="handleStatus(stop)">{{ $t('labels.stop') }}</button>
             <input class="button_gen button_gen_small" type="button" :value="$t('labels.show_config')" @click.prevent="show_config_modal()" />
           </span>
           <config-modal ref="configModal" />
@@ -102,7 +102,7 @@
 
       const testConfig = async () => {
         let delay = 1000;
-        window.showLoading(delay);
+        window.showLoading(delay / 1000);
         await engine.submit(SubmitActions.serverTestConfig, null, delay);
         let users = await engine.getXrayResponse();
         window.hideLoading();

@@ -19,7 +19,7 @@
             <select v-model="inbound.settings.auth" class="input_option">
               <option v-for="flow in authentications" :value="flow" :key="flow">{{ flow }}</option>
             </select>
-            <span class="hint-color">default: noauth</span>
+            <span class="xray-note">default: noauth</span>
           </td>
         </tr>
         <tr>
@@ -29,7 +29,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="inbound.settings.udp" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="inbound.settings.udp">
@@ -39,7 +39,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="inbound.settings.ip" @keypress="filterIPAddressKey" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">default: 127.0.0.1</span>
+            <span class="xray-note">default: 127.0.0.1</span>
           </td>
         </tr>
       </tbody>

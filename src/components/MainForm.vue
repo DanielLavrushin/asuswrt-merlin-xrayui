@@ -28,11 +28,12 @@
                         <tr bgcolor="#4D595D">
                           <td valign="top">
                             <div class="formfontdesc">
-                              <div>&nbsp;</div>
-                              <div class="formfonttitle" style="text-align: left">X-RAY UI v{{ version }}</div>
-                              <div class="mode-group">
-                                <div @click="set_mode('advanced')" :class="{ active: mode === 'advanced' }">advanced</div>
-                                <div @click="set_mode('simple')" :class="{ active: mode === 'simple' }">simple</div>
+                              <div class="xray-head">
+                                <div role="heading" aria-level="1" :class="['xray-title', { formfonttitle: !hasShellTitle }]">X-RAY UI v{{ version }}</div>
+                                <div class="mode-group" role="group" :aria-label="$t('labels.mode')">
+                                  <button type="button" @click="set_mode('advanced')" :aria-pressed="isAdvanced">{{ $t('labels.mode_advanced') }}</button>
+                                  <button type="button" @click="set_mode('simple')" :aria-pressed="isSimple">{{ $t('labels.mode_simple') }}</button>
+                                </div>
                               </div>
                               <div id="formfontdesc" class="formfontdesc" v-html="$t('labels.xrayui_desc')"></div>
                               <div style="margin: 10px 0 10px 5px" class="splitLine"></div>
@@ -78,6 +79,7 @@
   import { useI18n } from 'vue-i18n';
   import engine, { EngineResponseConfig, SubmitActions } from '@/modules/Engine';
   import { coreSupports, getCoreVersion } from '@/modules/CoreVersion';
+  import { unlockPage } from '@/modules/Loading';
   import { XhttpConfigError } from '@/modules/TransportObjects';
   import { ApplyCheckError, balancersWithoutOutbounds, checkBeforeApply } from '@/modules/ApplyChecks';
 
@@ -168,6 +170,7 @@
         if (engine.unloadConfirmed || !engine.hasUnappliedChanges(config.value)) return;
         event.preventDefault();
         event.returnValue = '';
+        setTimeout(unlockPage);
       };
       onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
       onBeforeUnmount(() => {
@@ -192,10 +195,7 @@
         )
           return;
 
-        if (logsManager.value?.follow) {
-          logsManager.value.follow = false;
-          window.showLoading(6000);
-        }
+        if (logsManager.value) logsManager.value.follow = false;
 
         try {
           await engine.executeWithLoadingProgress(async () => {
@@ -229,6 +229,7 @@
         unapplied,
         version: window.xray.custom_settings.xray_version,
         page: window.location.pathname.substring(1),
+        hasShellTitle: document.documentElement.dataset.xrayuiSkin === 'ui4',
         mode,
         isAdvanced,
         isSimple,
@@ -246,7 +247,7 @@
     margin-bottom: 10px;
     .unapplied-changes {
       margin-top: 6px;
-      color: $c_yellow;
+      color: var(--x-accent);
     }
   }
   .FormTable {
@@ -255,53 +256,56 @@
     }
 
     tr.proxy-row:hover th {
-      text-shadow: 2px 2px 25px $c_yellow;
+      text-shadow: 2px 2px 25px var(--x-accent);
     }
 
     tr.proxy-row:hover > :last-child {
-      border-right-color: $c_yellow;
+      border-right-color: var(--x-accent);
     }
 
     tr.proxy-row:hover > * {
-      border-left-color: $c_yellow;
+      border-left-color: var(--x-accent);
     }
   }
+  .xray-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+  .xray-title {
+    margin: 0;
+    color: var(--x-text);
+    font-size: 18px;
+    font-weight: bold;
+    text-align: left;
+  }
   .mode-group {
-    margin-top: -40px;
-    float: right;
-    & > div {
-      cursor: pointer;
-      background: linear-gradient(to bottom, #758084 0%, #546166 36%, #394245 100%);
-      border-color: #222728;
-      border-width: 1px;
-      border-style: solid;
-      text-align: center;
-      color: #cccccc;
-      font-size: 14px;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    & > div:first-child {
-      width: 110px;
-      height: 30px;
-      float: left;
-      border-top-left-radius: 8px;
-      border-bottom-left-radius: 8px;
-    }
-    & > div:last-child {
-      width: 110px;
-      height: 30px;
-      float: left;
-      border-top-right-radius: 8px;
-      border-bottom-right-radius: 8px;
-    }
+    display: flex;
+    margin-left: auto;
 
-    & > div.active {
-      background: unset;
-      background-color: #353d40;
-      color: white;
+    button {
+      min-width: 110px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--x-border);
+      background: var(--x-mode);
+      color: var(--x-tab-text);
+      font: 14px Arial, Helvetica, sans-serif;
+      cursor: pointer;
+
+      &:first-child {
+        border-radius: 8px 0 0 8px;
+      }
+      &:last-child {
+        margin-left: -1px;
+        border-radius: 0 8px 8px 0;
+      }
+      &[aria-pressed='true'] {
+        background: var(--x-mode-on);
+        color: var(--x-tab-on-text);
+        font-weight: bold;
+      }
     }
   }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <span class="core-version" v-show="xray_version || core_error">
     X-RAY Core
-    <a href="#" :title="xray_version || core_error === 'not installed' ? undefined : core_error" @click="show">{{ label }}</a>
+    <button type="button" :title="xray_version || core_error === 'not installed' ? undefined : core_error" @click="show">{{ label }}</button>
   </span>
   <xray-core-version-modal ref="modal" v-model:current-version="xray_version"></xray-core-version-modal>
 </template>
@@ -51,12 +51,18 @@
   });
 </script>
 <style scoped>
-  .core-version {
+  .FormTable td span.core-version {
     background: initial;
+    color: inherit;
     float: right;
     padding-right: 5px;
   }
-  .core-version :deep(a) {
+  .core-version button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
     text-decoration: underline;
   }

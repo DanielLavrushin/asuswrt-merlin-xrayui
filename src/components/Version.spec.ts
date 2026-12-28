@@ -45,7 +45,7 @@ describe('Version.vue', () => {
     };
     return { wrapper, respond };
   }
-  const label = (wrapper: ReturnType<typeof mountWith>['wrapper']) => wrapper.find('.version a').text().replace(/\s+/g, ' ').trim();
+  const label = (wrapper: ReturnType<typeof mountWith>['wrapper']) => wrapper.find('.version button').text().replace(/\s+/g, ' ').trim();
 
   it('opens without a stored version and shows the one reported by the router', async () => {
     const { wrapper, respond } = mountWith({});

@@ -9,8 +9,8 @@
       <tr>
         <th>{{ $t('com.Inbounds.label_create_new') }}</th>
         <td>
-          <select class="input_option" v-model="selectedInboundType" @change="edit_proxy()">
-            <option></option>
+          <select class="input_option" v-model="selectedInboundType" @keydown="openList" @change="edit_proxy()">
+            <option :value="undefined" disabled hidden></option>
             <option v-for="(opt, index) in availableProxies" :key="index" :value="opt.protocol">
               {{ opt.protocol }}
             </option>
@@ -22,7 +22,7 @@
         tag="slot"
         :list="config.inbounds"
         handle=".drag-handle"
-        :item-key="(o: XrayInboundObject<IProtocolType>) => o.tag"
+        :item-key="rowKey"
         :filter="'input,select,textarea,label,.row-buttons'"
         :delay="100"
         :delayOnTouchOnly="true"
@@ -30,16 +30,16 @@
       >
         <template #item="{ element: proxy, index }">
           <tr v-show="!proxy.isSystem()" class="proxy-row">
-            <th class="drag-handle" aria-label="Drag to reorder">
+            <th class="drag-handle">
               <span class="grip drag-handle" aria-hidden="true"></span>
               {{ proxy.tag == '' ? 'no tag' : proxy.tag! }}
             </th>
             <td>
-              <a class="hint tag" href="#" @click.prevent="edit_proxy(proxy)">
+              <button type="button" class="hint tag" @click="edit_proxy(proxy)">
                 <span v-show="proxy.streamSettings?.network" :class="['proxy-label', 'tag']">
                   {{ proxy.protocol }}
                 </span>
-              </a>
+              </button>
               <span v-show="proxy.streamSettings?.network && proxy.streamSettings?.network != 'tcp'" :class="['proxy-label', proxy.streamSettings?.network]">
                 {{ proxy.streamSettings?.network }}
               </span>
@@ -50,14 +50,14 @@
                 proxy.streamSettings?.sockopt?.tproxy
               }}</span>
               <span class="row-buttons">
-                <a class="button_gen button_gen_small" href="#" @click.prevent="show_transport(proxy)">
+                <button type="button" class="button_gen button_gen_small" @click="show_transport(proxy)">
                   {{ $t('labels.transport') }}
-                </a>
-                <a class="button_gen button_gen_small" href="#" @click.prevent="show_sniffing(proxy)">
+                </button>
+                <button type="button" class="button_gen button_gen_small" @click="show_sniffing(proxy)">
                   {{ $t('labels.sniffing') }}
-                </a>
-                <a class="button_gen button_gen_small" href="#" @click.prevent="edit_proxy(proxy)" title="edit">&#8494;</a>
-                <a class="button_gen button_gen_small" href="#" @click.prevent="remove_proxy(proxy)" title="delete">&#10005;</a>
+                </button>
+                <button type="button" :aria-label="$t('labels.edit')" class="button_gen button_gen_small" @click="edit_proxy(proxy)" :title="$t('labels.edit')">&#8494;</button>
+                <button type="button" :aria-label="$t('labels.delete')" class="button_gen button_gen_small" @click="remove_proxy(proxy)" :title="$t('labels.delete')">&#10005;</button>
               </span>
             </td>
           </tr>
@@ -98,6 +98,8 @@
   import TunInbound from '@ibd/TunInbound.vue';
   import HysteriaInbound from '@ibd/HysteriaInbound.vue';
   import draggable from 'vuedraggable';
+  import { rowKey } from '@/modules/RowKey';
+  import { openList } from '@/modules/View';
 
   import { useI18n } from 'vue-i18n';
 
@@ -220,6 +222,8 @@
         selectedInbound,
         availableProxies,
         selectedInboundType,
+        openList,
+        rowKey,
         edit_proxy,
         remove_proxy,
         save_inbound,

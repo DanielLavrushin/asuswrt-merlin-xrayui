@@ -19,7 +19,7 @@
           </th>
           <td>
             <input type="text" class="input_25_table" v-model="inbound.settings.secretKey" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
             <span class="row-buttons">
               <input class="button_gen button_gen_small" type="button" value="regenerate" @click.prevent="regen()" />
             </span>
@@ -32,7 +32,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="inbound.settings.noKernelTun" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr>
@@ -42,7 +42,7 @@
           </th>
           <td>
             <input v-model="inbound.settings.mtu" type="number" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" />
-            <span class="hint-color">default: 1420</span>
+            <span class="xray-note">default: 1420</span>
           </td>
         </tr>
       </tbody>
@@ -80,7 +80,7 @@
       const privatekey = ref<string>(inbound.value.settings.secretKey);
       const regen = async (privatekey: string | undefined = undefined) => {
         const delay = 2000;
-        window.showLoading(delay);
+        window.showLoading(delay / 1000);
         await engine.submit(SubmitActions.regenerateWireguardKeys, privatekey, delay);
         let result = await engine.getXrayResponse();
         if (inbound.value.settings) {

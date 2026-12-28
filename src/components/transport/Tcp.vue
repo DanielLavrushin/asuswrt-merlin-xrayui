@@ -7,7 +7,7 @@
       </th>
       <td>
         <input type="checkbox" name="xray_network_tcp_accept_proxy" class="input" v-model="transport.tcpSettings.acceptProxyProtocol" />
-        <span class="hint-color">default: false</span>
+        <span class="xray-note">default: false</span>
       </td>
     </tr>
     <tr>
@@ -19,7 +19,7 @@
         <select class="input_option" v-model="headerType">
           <option v-for="opt in headerTypes" :key="opt" :value="opt">{{ opt }}</option>
         </select>
-        <span class="hint-color">default: none</span>
+        <span class="xray-note">default: none</span>
       </td>
     </tr>
     <template v-if="headerType === 'http'">
@@ -30,7 +30,7 @@
         </th>
         <td>
           <input type="text" class="input_20_table" v-model.lazy="requestPath" placeholder="/" />
-          <span class="hint-color">default: /</span>
+          <span class="xray-note">default: /</span>
         </td>
       </tr>
       <tr>

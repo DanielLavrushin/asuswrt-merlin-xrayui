@@ -1,6 +1,7 @@
 import { shallowMount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import DnsServersModal from '@modal/DnsServersModal.vue';
+import { ruleLabel, XrayRoutingRuleObject } from '@/modules/CommonObjects';
 
 const ModalStub = defineComponent({
   name: 'ModalStub',
@@ -21,6 +22,13 @@ describe('DnsServersModal rule domains', () => {
     expect(mountModal().domainHint(['domain:<img src=x onerror=alert(1)>', 'full:a&b.example', 'geosite:"x"'])).toBe(
       'domain:&lt;img src=x onerror=alert(1)&gt;<br/>full:a&amp;b.example<br/>geosite:&quot;x&quot;'
     );
+  });
+
+  it('names a rule without a friendly name by its target and lists', () => {
+    const rule = Object.assign(new XrayRoutingRuleObject(), { outboundTag: 'direct', domain: ['a', 'b', 'c', 'd'] });
+    expect(ruleLabel(rule)).toBe('to direct | dmns: a, b, c … | ips: n/a');
+    rule.name = 'Banks';
+    expect(ruleLabel(rule)).toBe('Banks');
   });
 
   it('keeps ordinary domains unchanged', () => {

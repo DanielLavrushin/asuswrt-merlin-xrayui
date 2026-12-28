@@ -17,7 +17,7 @@
     <td>
       <input type="text" class="input_32_table" v-model="proxy.surl" />
       <span class="row-buttons">
-        <input class="button_gen button_gen_small" type="button" :title="$t('labels.delete')" value="&#10005;" v-show="isLocked" @click="clear_url" />
+        <input :aria-label="$t('labels.delete')" class="button_gen button_gen_small" type="button" :title="$t('labels.delete')" value="&#10005;" v-show="isLocked" @click="clear_url" />
       </span>
     </td>
   </tr>
@@ -50,7 +50,7 @@
     <th>
       {{ $t('com.OutboundCommon.label_auto_fallback') }}
     </th>
-    <td style="color: #ffcc00">
+    <td style="color: var(--x-accent)">
       {{ $t('com.OutboundCommon.warn_auto_fallback_requires_observatory') }}
     </td>
   </tr>
@@ -75,7 +75,7 @@
     </th>
     <td>
       <input type="text" class="input_20_table" v-model="proxy.sendThrough" autocomplete="off" autocorrect="off" autocapitalize="off" />
-      <span class="hint-color">default: 0.0.0.0</span>
+      <span class="xray-note">default: 0.0.0.0</span>
     </td>
   </tr>
 </template>
@@ -232,7 +232,7 @@
     }
   }
   .pool-warning {
-    color: #ffcc00;
+    color: var(--x-accent);
     margin-left: 6px;
   }
 </style>

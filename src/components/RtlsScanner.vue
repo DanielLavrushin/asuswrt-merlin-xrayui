@@ -27,10 +27,10 @@
                   autocorrect="off"
                   autocapitalize="off"
                 />
-                <select class="input_option" v-model="rtls.cidr">
+                <select class="input_option" v-model="rtls.cidr" :aria-label="$t('com.Rtls.mask_label')">
                   <option v-for="cidr in cidrs" :key="cidr" :value="cidr">{{ cidr }}</option>
                 </select>
-                <span class="hint-color"></span>
+                <span class="xray-note"></span>
               </td>
             </tr>
             <tr>
@@ -48,7 +48,7 @@
                   autocapitalize="off"
                   onkeypress="return validator.isNumber(this,event);"
                 />
-                <span class="hint-color">default: 5</span>
+                <span class="xray-note">default: 5</span>
               </td>
             </tr>
             <tr>
@@ -66,7 +66,7 @@
                   autocapitalize="off"
                   onkeypress="return validator.isNumber(this,event);"
                 />
-                <span class="hint-color">default: 1000</span>
+                <span class="xray-note">default: 1000</span>
               </td>
             </tr>
           </tbody>
@@ -99,15 +99,15 @@
 
             <div class="controls">
               <input class="input_20_table input_small" type="text" v-model="filterText" :placeholder="$t('com.Rtls.search') || 'Search...'" />
-              <select class="input_option input_small" v-model="issuerFilter">
+              <select class="input_option input_small" v-model="issuerFilter" :aria-label="$t('com.Rtls.issuer_filter')">
                 <option value="All">{{ $t('com.Rtls.issuer_filter') || 'Issuer: All' }}</option>
                 <option v-for="i in issuers" :key="i" :value="i">{{ i }}</option>
               </select>
-              <select class="input_option input_small" v-model="countryFilter">
+              <select class="input_option input_small" v-model="countryFilter" :aria-label="$t('com.Rtls.country_filter')">
                 <option value="All">{{ $t('com.Rtls.country_filter') || 'Country: All' }}</option>
                 <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
               </select>
-              <select class="input_option input_small" v-model="sortKey">
+              <select class="input_option input_small" v-model="sortKey" :aria-label="$t('com.Rtls.sort_label')">
                 <option value="proximity">{{ $t('com.Rtls.sort_by_proximity') || 'Sort: Proximity' }}</option>
                 <option value="ip">{{ $t('com.Rtls.sort_by_ip') || 'Sort: IP' }}</option>
                 <option value="domain">{{ $t('com.Rtls.sort_by_domain') || 'Sort: Domain' }}</option>
@@ -369,7 +369,7 @@
 <style scoped lang="scss">
   .scan-progress {
     float: left;
-    color: #fc0;
+    color: var(--x-accent);
   }
   .rtls-grid {
     display: grid;
@@ -403,13 +403,13 @@
   }
 
   .summary .card {
-    background: #353d40;
-    border: 1px solid #222728;
+    background: var(--x-sunken);
+    border: 1px solid var(--x-border);
     border-radius: 6px;
     padding: 8px 10px;
     min-height: 56px;
     text-align: center;
-    color: #fff;
+    color: var(--x-text);
     box-shadow: 0 0 2px #000;
   }
 
@@ -421,7 +421,7 @@
     font-weight: 700;
     font-size: 18px;
     margin-top: 2px;
-    color: #fff;
+    color: var(--x-text);
   }
 
   .summary .card-closest {
@@ -438,8 +438,8 @@
   }
 
   .controls {
-    background: #353d40;
-    border: 1px solid #222728;
+    background: var(--x-sunken);
+    border: 1px solid var(--x-border);
     border-radius: 6px;
     padding: 8px 10px;
     display: flex;
@@ -455,8 +455,8 @@
   .bar-container {
     width: 120px;
     height: 8px;
-    background: #576d73;
-    border: 1px solid #929ea1;
+    background: var(--x-field);
+    border: 1px solid var(--x-border);
     border-radius: 4px;
     overflow: hidden;
     display: inline-block;
@@ -466,7 +466,7 @@
 
   .bar {
     height: 100%;
-    background: $c_yellow;
+    background: var(--x-accent);
   }
 
   .proximity-cell {

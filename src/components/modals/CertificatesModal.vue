@@ -9,7 +9,7 @@
           </th>
           <td>
             <input v-model="certificate.ocspStapling" type="number" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" />
-            <span class="hint-color">default: 3600</span>
+            <span class="xray-note">default: 3600</span>
           </td>
         </tr>
         <tr>
@@ -27,11 +27,13 @@
             <hint v-html="$t('com.CertificatesModal.hint_usage')"></hint>
           </th>
           <td>
-            <template v-for="(opt, index) in usageOptions" :key="index">
-              <input v-model="certificate.usage" type="radio" class="input" :value="opt" :id="'destopt-' + index" @click="validate_usage(opt)" />
-              <label :for="'destopt-' + index" class="settingvalue">{{ opt.toUpperCase() }}</label>
-            </template>
-            <span class="hint-color">default: encipherment</span>
+            <div role="radiogroup" :aria-label="$t('com.CertificatesModal.label_usage')">
+              <template v-for="(opt, index) in usageOptions" :key="index">
+                <input v-model="certificate.usage" type="radio" class="input" :value="opt" :id="'destopt-' + index" @click="validate_usage(opt)" />
+                <label :for="'destopt-' + index" class="settingvalue">{{ opt.toUpperCase() }}</label>
+              </template>
+              <span class="xray-note">default: encipherment</span>
+            </div>
           </td>
         </tr>
         <tr v-if="certificate.usage == 'issue'">

@@ -92,14 +92,7 @@ export default tseslint.config(
         ...globals.browser,
         // ASUS firmware globals injected by the stock scripts loaded in App.html. They are not
         // declared anywhere in this repo -- see src/global.d.ts for the typed subset.
-        validator: 'readonly',
-        overlib: 'readonly',
-        OFFSETX: 'readonly',
-        RIGHT: 'readonly',
-        DELAY: 'readonly',
-        WIDTH: 'readonly',
-        STICKY: 'readonly',
-        CAPTION: 'readonly'
+        validator: 'readonly'
       }
     },
     rules: {

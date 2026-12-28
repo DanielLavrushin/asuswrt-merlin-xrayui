@@ -1573,7 +1573,9 @@ All notable changes to XRAYUI are documented in this file.
 
 - Wireless devices could not connect when Xray was enabled in client mode.
 
-[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.72.0...HEAD
+[Unreleased]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.74.0...HEAD
+[0.74.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.74.0...v0.74.0
+[0.73.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.2...v0.71.0
 [0.70.2]: https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/compare/v0.70.1...v0.70.2

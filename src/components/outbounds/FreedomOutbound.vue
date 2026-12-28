@@ -48,6 +48,28 @@
             <span class="xray-note"></span>
           </td>
         </tr>
+        <template v-if="supportsRules">
+          <tr>
+            <th>
+              {{ $t('com.FreedomOutbound.label_allowed_addresses') }}
+              <hint v-html="$t('com.FreedomOutbound.hint_allowed_addresses')"></hint>
+            </th>
+            <td>
+              <textarea class="input_32_table" rows="3" v-model="allowedAddresses" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+              <span class="xray-note">{{ $t('com.FreedomOutbound.note_allowed_addresses') }}</span>
+            </td>
+          </tr>
+          <tr v-if="allowedAddresses !== ''">
+            <th>
+              {{ $t('com.FreedomOutbound.label_allowed_ports') }}
+              <hint v-html="$t('com.FreedomOutbound.hint_allowed_ports')"></hint>
+            </th>
+            <td>
+              <input type="text" class="input_20_table" v-model="allowedPorts" autocomplete="off" autocorrect="off" autocapitalize="off" />
+              <span class="xray-note">{{ $t('com.FreedomOutbound.note_allowed_ports') }}</span>
+            </td>
+          </tr>
+        </template>
       </tbody>
       <tbody v-if="proxy.settings.fragment">
         <tr>
@@ -160,10 +182,11 @@
   </div>
 </template>
 <script lang="ts">
-  import { defineComponent, ref } from 'vue';
+  import { computed, defineComponent, ref } from 'vue';
   import OutboundCommon from './OutboundCommon.vue';
   import { XrayNoiseObject, XrayProtocol } from '@/modules/CommonObjects';
-  import { XrayFreedomOutboundObject, XrayOutboundObject } from '@/modules/OutboundObjects';
+  import { XrayFreedomOutboundObject, XrayFreedomRuleObject, XrayOutboundObject } from '@/modules/OutboundObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import Modal from '@main/Modal.vue';
   import Hint from '@main/Hint.vue';
 
@@ -181,6 +204,25 @@
       const proxy = ref<XrayOutboundObject<XrayFreedomOutboundObject>>(
         props.proxy ?? new XrayOutboundObject<XrayFreedomOutboundObject>(XrayProtocol.FREEDOM, new XrayFreedomOutboundObject())
       );
+      const allowRule = ref<XrayFreedomRuleObject>((proxy.value.settings && XrayFreedomOutboundObject.allowRuleOf(proxy.value.settings)) ?? { action: 'allow' });
+      const allowedAddresses = computed({
+        get: () => [allowRule.value.ip ?? []].flat().join('\n'),
+        set: (value: string) => {
+          const settings = proxy.value.settings;
+          if (!settings) return;
+          const rule = allowRule.value;
+          const rules = XrayFreedomOutboundObject.rulesOf(settings);
+          rule.ip = value.split(/[\s,]+/).filter((address) => address !== '');
+          if (rule.ip.length === 0) XrayFreedomOutboundObject.setRules(settings, rules.filter((other) => other !== rule));
+          else if (!rules.includes(rule)) XrayFreedomOutboundObject.setRules(settings, [rule, ...rules]);
+        }
+      });
+      const allowedPorts = computed({
+        get: () => String(allowRule.value.port ?? ''),
+        set: (value: string) => {
+          allowRule.value.port = value.replace(/\s+/g, '') || undefined;
+        }
+      });
       const noiseItem = ref<XrayNoiseObject>();
       const modalNoise = ref();
       const modalNoises = ref();
@@ -209,6 +251,9 @@
 
       return {
         proxy,
+        allowedAddresses,
+        allowedPorts,
+        supportsRules: computed(() => coreSupports('freedomRules')),
         modalNoise,
         modalNoises,
         noiseItem,

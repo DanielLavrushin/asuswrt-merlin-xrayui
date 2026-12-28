@@ -394,6 +394,17 @@ const refusedConfig = (env: Record<string, string>, config: object = { ...REFUSE
   env,
   files: { 'opt/etc/xray/config.json': JSON.stringify(config) }
 });
+const FREEDOM_RULES = [{ action: 'allow', ip: ['192.0.2.1'], port: '80' }];
+const FREEDOM_CORES: [string, 'finalRules' | 'firewall'][] = [
+  ['26.4.25', 'finalRules'],
+  ['26.11.9', 'finalRules'],
+  ['26.12.22', 'firewall']
+];
+const freedomConfig = (settings: object) => ({
+  inbounds: [],
+  outbounds: [{ tag: 'direct', protocol: 'freedom', settings }],
+  dns: ACCEPTED_CONFIG.dns
+});
 const NESTED_CONFIG = JSON.stringify({ log: { loglevel: 'warning' }, inbounds: [], outbounds: NESTED_OUTBOUNDS, routing: { rules: [] } });
 
 type Bin = 'host' | 'nobase64' | 'bare';
@@ -641,6 +652,17 @@ const scenarios: Record<string, Scenario> = {
   'refused settings on 26.4.25': refusedConfig({ RS_XRAY_VERSION: '26.4.25' }),
   'refused settings on 26.4.17': refusedConfig({ RS_XRAY_VERSION: '26.4.17' }),
   'accepted settings on 26.12.22': refusedConfig(FLAT_CORE, ACCEPTED_CONFIG),
+  ...Object.fromEntries(
+    FREEDOM_CORES.flatMap(([core, name]) => {
+      const other = name === 'firewall' ? 'finalRules' : 'firewall';
+      const env = { RS_XRAY_VERSION: core };
+      return [
+        [`renamed freedom rules on ${core}`, refusedConfig(env, freedomConfig({ domainStrategy: 'UseIP', [other]: FREEDOM_RULES }))],
+        [`both names of freedom rules on ${core}`, refusedConfig(env, freedomConfig({ [name]: FREEDOM_RULES, [other]: [] }))],
+        [`freedom rules on ${core}`, refusedConfig(env, freedomConfig({ [name]: FREEDOM_RULES }))]
+      ];
+    })
+  ),
   'flat config on 26.7.28': refusedConfig({ RS_XRAY_VERSION: '26.7.28' }, { ...FLAT_CONFIG, ...REVERSE }),
   'flat config on 25.8.3': refusedConfig({ RS_XRAY_VERSION: '25.8.3' }, { ...FLAT_CONFIG, ...REVERSE }),
   ...Object.fromEntries(
@@ -1394,6 +1416,17 @@ describe.each(SHELLS)('response backend under %s', (_label, shell) => {
       expect(r.events).toContain('migrate rc=0');
       expect(r.events).toContain('migrate again rc=0');
       expect(r.events.some((e) => e.startsWith('ERROR'))).toBe(false);
+    });
+
+    it.each(FREEDOM_CORES)('names the freedom rules the way core %s reads them, as Apply does: %s', async (core, name) => {
+      const renamed = await get(`renamed freedom rules on ${core}`);
+      const other = name === 'firewall' ? 'finalRules' : 'firewall';
+      const settings = { domainStrategy: 'UseIP', [name]: FREEDOM_RULES };
+      expect(saved(renamed)).toEqual(freedomConfig(settings));
+      expect(savedForCore(core, freedomConfig({ domainStrategy: 'UseIP', [other]: FREEDOM_RULES }).outbounds)[0].settings).toEqual(settings);
+      expect(renamed.events.filter((e) => e === 'backup')).toHaveLength(1);
+      expect(saved(await get(`both names of freedom rules on ${core}`))).toEqual(freedomConfig({ [name]: FREEDOM_RULES }));
+      expect((await get(`freedom rules on ${core}`)).events).toEqual(['migrate rc=0', 'migrate again rc=0']);
     });
 
     it.each(HOP_CORES)('moves port hopping to where core %s reads it, as Apply does', async (core, place) => {

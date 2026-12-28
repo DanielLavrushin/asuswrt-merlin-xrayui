@@ -4,6 +4,10 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Allowed addresses** and **Allowed ports** in the settings of a Freedom outbound let clients of `VLESS`, `VMess`, `Trojan` and other proxy inbounds open the router's page or a device in the local network. Xray blocks private addresses for these clients by default. The setting needs Xray 26.5.3 or newer.
+
 ## [0.74.0] - 2026-12-28
 
 ### Added

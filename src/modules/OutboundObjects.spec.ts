@@ -2,6 +2,7 @@ import { XrayFreedomOutboundObject, XrayOutboundObject, XrayVlessOutboundObject 
 import { XrayStreamSettingsObject, XrayVlessServerObject } from './CommonObjects';
 import { IClient } from './Interfaces';
 import { XrayVlessClientObject } from './ClientsObjects';
+import { setCoreVersion } from './CoreVersion';
 
 jest.mock('class-transformer', () => ({
   plainToInstance: jest.fn((_cls, obj) => obj)
@@ -114,6 +115,52 @@ describe('XrayOutboundObject', () => {
       const result = ob.normalize();
       expect(result).toBe(ob);
       expect(result!.subPool).toBeUndefined();
+    });
+  });
+
+  describe('XrayFreedomOutboundObject rules', () => {
+    const rules = [
+      { action: 'block', ip: ['192.168.50.7'] },
+      { action: 'allow', ip: ['192.168.50.1'], port: '80,8443' }
+    ];
+    const normalized = (settings: Partial<XrayFreedomOutboundObject>) => JSON.parse(JSON.stringify(Object.assign(new XrayFreedomOutboundObject(), settings).normalize() ?? {}));
+
+    afterEach(() => setCoreVersion('0.0.0'));
+
+    it.each([
+      ['26.5.3', 'finalRules'],
+      ['26.11.9', 'finalRules'],
+      ['26.12.22', 'firewall'],
+      ['0.0.0', 'firewall']
+    ])('writes the rules under the name core %s reads: %s', (core, name) => {
+      setCoreVersion(core);
+
+      expect(normalized({ firewall: rules })).toEqual({ [name]: rules });
+      expect(normalized({ finalRules: rules })).toEqual({ [name]: rules });
+    });
+
+    it.each([
+      ['26.11.9', 'finalRules', rules],
+      ['26.12.22', 'firewall', [rules[0]]]
+    ])('keeps the list core %s applies when both are set', (core, name, expected) => {
+      setCoreVersion(core);
+
+      expect(normalized({ firewall: [rules[0]], finalRules: rules })).toEqual({ [name]: expected });
+    });
+
+    it('drops an empty list', () => {
+      expect(normalized({ firewall: [], finalRules: [] })).toEqual({});
+    });
+
+    it.each([
+      ['a rule without addresses', { action: 'allow', port: '443' }],
+      ['a rule with an empty address list', { action: 'allow', ip: [] }],
+      ['a block rule', { action: 'block', ip: ['192.168.50.1'] }],
+      ['a rule for one network', { action: 'allow', network: 'udp', ip: ['192.168.50.1'] }]
+    ])('does not offer %s for editing', (_, rule) => {
+      const settings = Object.assign(new XrayFreedomOutboundObject(), { firewall: [rule, rules[1]] });
+
+      expect(XrayFreedomOutboundObject.allowRuleOf(settings)).toBe(rules[1]);
     });
   });
 

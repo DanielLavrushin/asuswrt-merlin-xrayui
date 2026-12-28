@@ -294,6 +294,13 @@ export class XrayLoopbackOutboundObject implements IProtocolType {
   };
 }
 
+export interface XrayFreedomRuleObject {
+  action: string;
+  network?: string;
+  port?: string | number;
+  ip?: string | string[];
+}
+
 export class XrayFreedomOutboundObject implements IProtocolType {
   static readonly strategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6'];
   static readonly fragmentOptions = ['1-3', 'tlshello'];
@@ -302,8 +309,26 @@ export class XrayFreedomOutboundObject implements IProtocolType {
   public fragment?: { packets: string; length: string; interval: string } | null = { packets: '', length: '100-200', interval: '10-20' };
   public noises?: XrayNoiseObject[] = [];
   public proxyProtocol? = 0; // 0: off, 1, 2
+  public firewall?: XrayFreedomRuleObject[];
+  public finalRules?: XrayFreedomRuleObject[];
+
+  static readonly rulesOf = (settings: XrayFreedomOutboundObject): XrayFreedomRuleObject[] =>
+    (coreSupports('freedomFirewall') ? settings.firewall ?? settings.finalRules : settings.finalRules ?? settings.firewall) ?? [];
+
+  static readonly setRules = (settings: XrayFreedomOutboundObject, rules: XrayFreedomRuleObject[]): void => {
+    const written = rules.length > 0 ? rules : undefined;
+    const renamed = coreSupports('freedomFirewall');
+    settings.firewall = renamed ? written : undefined;
+    settings.finalRules = renamed ? undefined : written;
+  };
+
+  static readonly allowRuleOf = (settings: XrayFreedomOutboundObject): XrayFreedomRuleObject | undefined =>
+    XrayFreedomOutboundObject.rulesOf(settings).find(
+      (rule) => rule.action?.toLowerCase() === 'allow' && [rule.ip ?? []].flat().length > 0 && Object.keys(omit(rule, 'action', 'ip', 'port')).length === 0
+    );
 
   normalize = (): this | undefined => {
+    XrayFreedomOutboundObject.setRules(this, XrayFreedomOutboundObject.rulesOf(this));
     this.domainStrategy = this.domainStrategy === 'AsIs' ? undefined : this.domainStrategy;
     this.fragment = this.fragment?.packets === '' ? undefined : this.fragment;
     this.redirect = this.redirect === '' ? undefined : this.redirect;

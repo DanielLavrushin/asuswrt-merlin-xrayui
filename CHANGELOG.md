@@ -4,6 +4,8 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-28
+
 ### Added
 
 - **expand all** in the window with the configuration file opens all of its sections at once.

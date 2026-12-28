@@ -20,7 +20,7 @@
               {{ opt }}
             </option>
           </select>
-          <span class="hint-color">default: AsIs</span>
+          <span class="xray-note">default: AsIs</span>
         </td>
       </tr>
       <tr v-if="routing.policies">
@@ -55,7 +55,7 @@
           <geodat-modal ref="geodatModal"></geodat-modal>
           <input class="button_gen button_gen_small" type="button" :value="$t('com.Routing.update_community_files')" @click.prevent="update_geodat()" />
           <span class="hint-small" v-if="daysPassed > 1"> updated {{ daysPassed }} days ago</span>
-          <span class="hint-color"> [<a href="https://github.com/v2fly/domain-list-community/tree/master/data" target="_blank">geosite</a>] </span>
+          <span class="xray-note"> [<a href="https://github.com/v2fly/domain-list-community/tree/master/data" target="_blank">geosite</a>] </span>
         </td>
       </tr>
       <tr v-if="routing.balancers">

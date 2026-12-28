@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.vnext[0].address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>

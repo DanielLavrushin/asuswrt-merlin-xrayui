@@ -19,7 +19,7 @@
           <td>{{ client.email.filter((email) => email).join(', ') }}</td>
         </tr>
         <tr v-if="!clients.length" class="data_tr">
-          <td colspan="3" style="color: #ffcc00">{{ $t('com.ClientsOnline.noone_is_online') }}</td>
+          <td colspan="3" style="color: var(--x-accent)">{{ $t('com.ClientsOnline.noone_is_online') }}</td>
         </tr>
       </tbody>
     </table>

@@ -3,8 +3,10 @@
     <fieldset v-if="inbound">
       <legend>Inbound Settings</legend>
       <div class="form-row">
-        {{ $t('com.InboundCommon.label_listen') }}
-        <hint v-html="$t('com.InboundCommon.hint_listen')"></hint>
+        <span class="row-label">
+          {{ $t('com.InboundCommon.label_listen') }}
+          <hint v-html="$t('com.InboundCommon.hint_listen')"></hint>
+        </span>
         <input
           type="text"
           class="input_20_table"
@@ -16,8 +18,10 @@
         />
       </div>
       <div class="form-row">
-        {{ $t('com.InboundCommon.label_port') }}
-        <hint v-html="$t('com.InboundCommon.hint_port')"></hint>
+        <span class="row-label">
+          {{ $t('com.InboundCommon.label_port') }}
+          <hint v-html="$t('com.InboundCommon.hint_port')"></hint>
+        </span>
         <input
           type="number"
           maxlength="5"
@@ -29,14 +33,14 @@
         />
       </div>
       <div class="form-row" v-if="inbound.streamSettings && inbound.streamSettings.sockopt">
-        <label for="simple-port">Enable Transparent Proxy</label>
+        <span class="row-label">Enable Transparent Proxy</span>
         <input type="checkbox" v-model="tproxy" />
       </div>
       <div class="form-row" v-if="inbound.streamSettings && inbound.streamSettings.sockopt">
         <span class="row-buttons">
-          <a class="button_gen button_gen_small" href="#" @click.prevent="show_sniffing(inbound)">
+          <button type="button" class="button_gen button_gen_small" @click="show_sniffing(inbound)">
             {{ $t('labels.sniffing') }}
-          </a>
+          </button>
         </span>
       </div>
     </fieldset>
@@ -44,30 +48,36 @@
       <legend>Outbound Settings</legend>
 
       <div class="form-row unlocked">
-        {{ $t(`com.OutboundCommon.label_subscription_url`) }}
-        <hint v-html="$t(`com.OutboundCommon.hint_subscription_url`)"></hint>
+        <span class="row-label">
+          {{ $t(`com.OutboundCommon.label_subscription_url`) }}
+          <hint v-html="$t(`com.OutboundCommon.hint_subscription_url`)"></hint>
+        </span>
         <input type="text" class="input_20_table" v-model="proxySubscribeUrl" autocomplete="off" autocorrect="off" autocapitalize="off" />
       </div>
 
       <div class="form-row">
-        {{ $t(`com.${proxyTransCode}.label_address`) }}
-        <hint v-html="$t(`com.${proxyTransCode}.hint_address`)"></hint>
+        <span class="row-label">
+          {{ $t(`com.${proxyTransCode}.label_address`) }}
+          <hint v-html="$t(`com.${proxyTransCode}.hint_address`)"></hint>
+        </span>
         <input type="text" maxlength="255" class="input_20_table" v-model="proxyAddress" autocomplete="off" autocorrect="off" autocapitalize="off" />
       </div>
 
       <div class="form-row">
-        {{ $t(`com.${proxyTransCode}.label_port`) }}
-        <hint v-html="$t(`com.${proxyTransCode}.hint_port`)"></hint>
+        <span class="row-label">
+          {{ $t(`com.${proxyTransCode}.label_port`) }}
+          <hint v-html="$t(`com.${proxyTransCode}.hint_port`)"></hint>
+        </span>
         <input type="number" maxlength="5" class="input_6_table" v-model="proxyPort" onkeypress="return validator.isNumber(this,event);" autocorrect="off" autocapitalize="off" />
       </div>
 
       <div class="form-row">
-        User Id
+        <span class="row-label">User Id</span>
         <input type="text" maxlength="255" class="input_20_table" v-model="proxyUserId" autocomplete="off" autocorrect="off" autocapitalize="off" />
       </div>
 
       <div class="form-row">
-        User Flow
+        <span class="row-label">User Flow</span>
         <select v-model="proxyUserFlow" class="input_12_table">
           <option v-for="flow in flows" :value="flow" :key="flow">{{ flow }}</option>
         </select>
@@ -76,15 +86,15 @@
     <fieldset v-if="proxy">
       <legend>{{ $t('com.Routing.title') }}</legend>
       <div class="form-row">
-        Proxy
+        <span class="row-label">Proxy</span>
         <textarea v-model="routingProxyDomain"></textarea>
       </div>
       <div class="form-row">
-        Block
+        <span class="row-label">Block</span>
         <textarea v-model="routingBlockDomain"></textarea>
       </div>
 
-      <span class="hint-color"><a href="https://github.com/v2fly/domain-list-community/tree/master/data" target="_blank">community geosite database</a></span>
+      <span class="xray-note"><a href="https://github.com/v2fly/domain-list-community/tree/master/data" target="_blank">community geosite database</a></span>
     </fieldset>
   </div>
 </template>
@@ -265,10 +275,17 @@
   :root {
     --c-bg: rgb(40, 58, 70);
     --c-panel: #475a5f;
-    --c-border: #374045;
+    --c-border: var(--x-border);
     --c-accent: rgb(0, 114, 0);
     --c-text: #e5e7eb;
     --c-dark: #1f2a30;
+  }
+
+  :root:not([data-xrayui-skin='classic']) {
+    --c-bg: var(--x-sunken);
+    --c-panel: var(--x-surface);
+    --c-text: var(--x-text);
+    --c-dark: var(--x-field);
   }
 </style>
 <style scoped lang="scss">
@@ -281,14 +298,13 @@
     font-size: 0.95rem;
 
     fieldset {
-      border: 0;
+      border: 1px solid var(--c-border);
       padding: 1.25rem 1rem 1rem;
       margin: 0;
 
       position: relative;
       background: var(--c-bg);
       border-radius: 0.5rem;
-      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
@@ -328,13 +344,6 @@
         border: 1px solid var(--c-border);
         background: var(--c-dark);
         color: var(--c-text);
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-        &:focus {
-          outline: none;
-          border-color: var(--c-border);
-          box-shadow: 0 0 0 1px var(--c-border);
-        }
       }
 
       input[type='number'] {
@@ -345,20 +354,14 @@
         border: 1px solid var(--c-border);
         background: var(--c-dark);
         color: var(--c-text);
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-
-        &:focus {
-          outline: none;
-          border-color: var(--c-border);
-          box-shadow: 0 0 0 1px var(--c-border);
-        }
       }
 
       input[type='checkbox'] {
         appearance: none;
         width: 2.5rem;
         height: 1.25rem;
-        outline: 1px solid var(--c-panel);
+        background: var(--c-dark);
+        box-shadow: 0 0 0 1px var(--x-field-border);
         border-radius: 1.25rem;
         position: relative;
         cursor: pointer;
@@ -383,11 +386,6 @@
             transform: translateX(1.25rem);
           }
         }
-
-        &:focus-visible {
-          outline: 1px solid var(--c-border);
-          outline-offset: 2px;
-        }
       }
       select {
         width: 100%;
@@ -396,10 +394,7 @@
         border: 1px solid var(--c-border);
         background: var(--c-dark);
         height: 30px;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        &:focus {
-          outline: none;
-        }
+        color: var(--c-text);
 
         &:disabled {
           opacity: 0.5;

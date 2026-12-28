@@ -327,13 +327,13 @@
 </script>
 
 <style scoped lang="scss">
-  $card-bg: rgba(255, 255, 255, 0.05);
-  $card-border: rgba(255, 255, 255, 0.08);
-  $card-hover: rgba(255, 255, 255, 0.09);
-  $text-secondary: rgba(255, 255, 255, 0.7);
-  $accent: #fc0;
-  $danger: #ff6666;
-  $ok: #7bd07b;
+  $card-bg: color-mix(in srgb, var(--x-text) 5%, transparent);
+  $card-border: color-mix(in srgb, var(--x-text) 8%, transparent);
+  $card-hover: color-mix(in srgb, var(--x-text) 9%, transparent);
+  $text-secondary: var(--x-muted);
+  $accent: var(--x-accent);
+  $danger: var(--x-danger);
+  $ok: var(--x-success);
 
   .backup-manager {
     text-align: left;
@@ -349,11 +349,11 @@
     color: $text-secondary;
 
     &__icon {
-      color: rgba(255, 255, 255, 0.25);
+      color: color-mix(in srgb, var(--x-text) 25%, transparent);
       margin-bottom: 10px;
     }
     &__title {
-      color: #fff;
+      color: var(--x-text);
       font-size: 14px;
       font-weight: 600;
       margin-bottom: 4px;
@@ -387,8 +387,8 @@
     }
 
     &--confirming {
-      border-color: rgba(255, 204, 0, 0.4);
-      background: rgba(255, 204, 0, 0.06);
+      border-color: color-mix(in srgb, var(--x-accent) 40%, transparent);
+      background: color-mix(in srgb, var(--x-accent) 6%, transparent);
     }
 
     &__main {
@@ -408,7 +408,7 @@
       flex: 1;
     }
     &__title {
-      color: #fff;
+      color: var(--x-text);
       font-size: 13px;
       font-weight: 600;
       overflow: hidden;
@@ -442,7 +442,7 @@
     }
     &__confirm-text {
       font-size: 11px;
-      color: #fff;
+      color: var(--x-text);
       text-align: right;
       max-width: 220px;
     }
@@ -455,7 +455,7 @@
   .backup-icon-btn {
     background: transparent;
     border: 1px solid transparent;
-    color: rgba(255, 255, 255, 0.7);
+    color: color-mix(in srgb, var(--x-text) 70%, transparent);
     cursor: pointer;
     border-radius: 4px;
     width: 28px;
@@ -467,11 +467,10 @@
     padding: 0;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
+      background: color-mix(in srgb, var(--x-text) 8%, transparent);
+      color: var(--x-text);
     }
     &:focus-visible {
-      outline: none;
       border-color: $accent;
     }
     &--accent:hover {
@@ -483,9 +482,9 @@
   }
 
   .backup-confirm-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #fff;
+    background: color-mix(in srgb, var(--x-text) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--x-text) 15%, transparent);
+    color: var(--x-text);
     border-radius: 4px;
     padding: 4px 10px;
     font-size: 11px;
@@ -493,22 +492,22 @@
     transition: background 120ms ease, border-color 120ms ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.14);
+      background: color-mix(in srgb, var(--x-text) 14%, transparent);
     }
     &--accent {
-      background: rgba(255, 204, 0, 0.15);
-      border-color: rgba(255, 204, 0, 0.4);
+      background: var(--x-sunken);
+      border-color: color-mix(in srgb, var(--x-accent) 40%, transparent);
       color: $accent;
       &:hover {
-        background: rgba(255, 204, 0, 0.25);
+        background: var(--x-hover);
       }
     }
     &--danger {
-      background: rgba(255, 102, 102, 0.15);
-      border-color: rgba(255, 102, 102, 0.4);
+      background: var(--x-sunken);
+      border-color: color-mix(in srgb, var(--x-danger) 45%, transparent);
       color: $danger;
       &:hover {
-        background: rgba(255, 102, 102, 0.25);
+        background: var(--x-hover);
       }
     }
   }
@@ -535,11 +534,12 @@
       grid-template-columns: 1fr 1fr;
       gap: 4px 12px;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.85);
+      color: color-mix(in srgb, var(--x-text) 85%, transparent);
 
       li {
         position: relative;
         padding-left: 12px;
+        list-style: none;
       }
       li::before {
         content: '';
@@ -601,7 +601,7 @@
 
     &__text {
       font-size: 11px;
-      color: #fff;
+      color: var(--x-text);
     }
   }
 

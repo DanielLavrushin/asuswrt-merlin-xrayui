@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.secretKey" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>
@@ -28,7 +28,7 @@
             <div class="textarea-wrapper">
               <textarea v-model="addresses" rows="25"></textarea>
             </div>
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -38,7 +38,7 @@
           </th>
           <td>
             <input v-model="proxy.settings.mtu" type="number" maxlength="4" class="input_6_table" onkeypress="return validator.isNumber(this,event);" />
-            <span class="hint-color">default: 1420</span>
+            <span class="xray-note">default: 1420</span>
           </td>
         </tr>
         <tr v-if="domainStrategySupported">
@@ -52,7 +52,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">default: ForceIP</span>
+            <span class="xray-note">default: ForceIP</span>
           </td>
         </tr>
         <template v-else>
@@ -65,7 +65,7 @@
               <select class="input_option" v-model="proxy.targetStrategy">
                 <option v-for="opt in targetStrategyOptions" :key="opt" :value="opt">{{ opt }}</option>
               </select>
-              <span class="hint-color">default: AsIs</span>
+              <span class="xray-note">default: AsIs</span>
             </td>
           </tr>
           <tr>
@@ -75,8 +75,8 @@
             </th>
             <td>
               <input type="text" class="input_25_table" v-model.lazy="remoteDNS" autocomplete="off" autocorrect="off" autocapitalize="off" />
-              <span class="hint-color">e.g., 10.0.0.1, fd00::1</span>
-              <div v-if="invalidRemoteDNS.length > 0" style="color: #ffcc00">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidRemoteDNS.join(', ')]) }}</div>
+              <span class="xray-note">e.g., 10.0.0.1, fd00::1</span>
+              <div v-if="invalidRemoteDNS.length > 0" style="color: var(--x-accent)">{{ $t('com.NetworkHysteria.warn_xicmp_invalid_ips', [invalidRemoteDNS.join(', ')]) }}</div>
             </td>
           </tr>
         </template>
@@ -87,7 +87,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="proxy.settings.noKernelTun" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr>
@@ -97,7 +97,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="reserved" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">optional, comma-separated numbers</span>
+            <span class="xray-note">optional, comma-separated numbers</span>
           </td>
         </tr>
         <tr>
@@ -116,12 +116,12 @@
                     <td>
                       <span class="row-buttons">
                         <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="modal_peer_open(peer)" />
-                        <input class="button_gen button_gen_small" type="button" :title="$t('labels.delete')" value="&#10005;" @click.prevent="proxy.settings.peers.splice(index, 1)" />
+                        <input :aria-label="$t('labels.delete')" class="button_gen button_gen_small" type="button" :title="$t('labels.delete')" value="&#10005;" @click.prevent="proxy.settings.peers.splice(index, 1)" />
                       </span>
                     </td>
                   </tr>
                   <tr v-if="!proxy.settings.peers.length" class="data_tr">
-                    <td colspan="2" style="color: #ffcc00">{{ $t('com.WireguardOutbound.text_no_peers') }}</td>
+                    <td colspan="2" style="color: var(--x-accent)">{{ $t('com.WireguardOutbound.text_no_peers') }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -140,7 +140,7 @@
                     </th>
                     <td>
                       <input type="text" class="input_20_table" v-model="peerItem.endpoint" autocomplete="off" autocorrect="off" autocapitalize="off" />
-                      <span class="hint-color">required</span>
+                      <span class="xray-note">required</span>
                     </td>
                   </tr>
                   <tr>
@@ -150,7 +150,7 @@
                     </th>
                     <td>
                       <input type="text" class="input_20_table" v-model="peerItem.publicKey" autocomplete="off" autocorrect="off" autocapitalize="off" />
-                      <span class="hint-color">required</span>
+                      <span class="xray-note">required</span>
                     </td>
                   </tr>
                   <tr>
@@ -160,7 +160,7 @@
                     </th>
                     <td>
                       <input type="text" class="input_20_table" v-model="peerItem.preSharedKey" autocomplete="off" autocorrect="off" autocapitalize="off" />
-                      <span class="hint-color">optional</span>
+                      <span class="xray-note">optional</span>
                     </td>
                   </tr>
                   <tr>
@@ -170,7 +170,7 @@
                     </th>
                     <td>
                       <input v-model="peerItem.keepAlive" type="number" maxlength="2" min="0" max="32" class="input_6_table" onkeypress="return validator.isNumber(this,event);" />
-                      <span class="hint-color">default: 0, optional, in seconds</span>
+                      <span class="xray-note">default: 0, optional, in seconds</span>
                     </td>
                   </tr>
                   <tr>
@@ -182,7 +182,7 @@
                       <div class="textarea-wrapper">
                         <textarea v-model="peerIps" rows="25"></textarea>
                       </div>
-                      <span class="hint-color">optional</span>
+                      <span class="xray-note">optional</span>
                     </td>
                   </tr>
                 </tbody>

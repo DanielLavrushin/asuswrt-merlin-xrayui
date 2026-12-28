@@ -28,8 +28,8 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color" v-if="!inbounds.length">no inbound tags defined.</span>
-            <span class="hint-color" v-if="inbounds.length">Use as an inbound tag for routing.</span>
+            <span class="xray-note" v-if="!inbounds.length">no inbound tags defined.</span>
+            <span class="xray-note" v-if="inbounds.length">Use as an inbound tag for routing.</span>
           </td>
         </tr>
       </tbody>

@@ -15,7 +15,7 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.serverName" type="text" class="input_20_table" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound'">
@@ -25,8 +25,8 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.allowInsecure" type="checkbox" class="input" :disabled="!allowInsecureSupported" />
-            <span class="hint-color" v-if="allowInsecureSupported">default: false</span>
-            <span class="hint-color" v-else v-html="$t('com.Tls.hint_allow_insecure_removed')"></span>
+            <span class="xray-note" v-if="allowInsecureSupported">default: false</span>
+            <span class="xray-note" v-else v-html="$t('com.Tls.hint_allow_insecure_removed')"></span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound'">
@@ -36,7 +36,7 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.rejectUnknownSni" type="checkbox" class="input" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr>
@@ -46,7 +46,7 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.disableSystemRoot" type="checkbox" class="input" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound' && useSystemCASupported">
@@ -56,7 +56,7 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.useSystemCA" type="checkbox" class="input" :aria-label="$t('com.Tls.label_use_system_ca')" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound'">
@@ -66,7 +66,7 @@
           </th>
           <td>
             <input v-model="transport.tlsSettings.enableSessionResumption" type="checkbox" class="input" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr>
@@ -79,7 +79,7 @@
               <input type="checkbox" v-model="transport.tlsSettings.alpn" class="input" :value="opt" :id="'destopt-' + index" />
               <label :for="'destopt-' + index" class="settingvalue">{{ opt.toUpperCase() }}</label>
             </template>
-            <span class="hint-color">default: H2 & HTTP/1.1</span>
+            <span class="xray-note">default: H2 & HTTP/1.1</span>
           </td>
         </tr>
         <tr>
@@ -88,18 +88,18 @@
             <hint v-html="$t('com.Tls.hint_tls_version')"></hint>
           </th>
           <td>
-            <select v-model="transport.tlsSettings.minVersion" class="input_option">
+            <select v-model="transport.tlsSettings.minVersion" class="input_option" :aria-label="$t('com.Tls.label_min_version')">
               <option v-for="opt in tlsVersions" :key="opt" :value="opt">
                 {{ opt }}
               </option>
             </select>
             -
-            <select v-model="transport.tlsSettings.maxVersion" class="input_option">
+            <select v-model="transport.tlsSettings.maxVersion" class="input_option" :aria-label="$t('com.Tls.label_max_version')">
               <option v-for="opt in tlsVersions" :key="opt" :value="opt">
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">min and max version, default: 1.3</span>
+            <span class="xray-note">min and max version, default: 1.3</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound'">
@@ -113,7 +113,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">optional</span>
+            <span class="xray-note">optional</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound'">
@@ -135,7 +135,7 @@
                 @click.prevent="fetch_fingerprints()"
               />
             </span>
-            <span class="hint-color">SHA256 fingerprints, one per line (optional)</span>
+            <span class="xray-note">SHA256 fingerprints, one per line (optional)</span>
             <modal ref="tlsPingModal" :title="$t('com.Tls.modal_fetch_title')">
               <div class="formfontdesc tlsping-modal">
                 <p v-html="$t('com.Tls.modal_fetch_desc')"></p>
@@ -208,7 +208,7 @@
             <div class="textarea-wrapper">
               <textarea rows="3" v-model.trim="transport.tlsSettings.echConfigList" placeholder="udp://1.1.1.1 or base64 ECHConfig"></textarea>
             </div>
-            <span class="hint-color">optional</span>
+            <span class="xray-note">optional</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'outbound' && isDnsEchConfig && echForceQuerySupported">
@@ -222,7 +222,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">default: none</span>
+            <span class="xray-note">default: none</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound'">
@@ -246,7 +246,7 @@
             <div class="textarea-wrapper">
               <textarea rows="3" v-model.trim="transport.tlsSettings.echServerKeys"></textarea>
             </div>
-            <span v-if="generatedEchConfigList" class="hint-color" style="word-break: break-all;">
+            <span v-if="generatedEchConfigList" class="xray-note" style="word-break: break-all;">
               {{ $t('com.Tls.label_ech_config_list') }}: {{ generatedEchConfigList }}
             </span>
           </td>
@@ -314,13 +314,16 @@
           return;
         }
         window.showLoading();
-        await engine.submit(SubmitActions.generateEchKeys, { serverName: echServerName.value }, 1000);
-        const result = await engine.getEchKeys();
-        if (result && transport.value.tlsSettings) {
-          transport.value.tlsSettings.echServerKeys = result.serverKeys;
-          generatedEchConfigList.value = result.configList;
+        try {
+          await engine.submit(SubmitActions.generateEchKeys, { serverName: echServerName.value }, 1000);
+          const result = await engine.getEchKeys();
+          if (result && transport.value.tlsSettings) {
+            transport.value.tlsSettings.echServerKeys = result.serverKeys;
+            generatedEchConfigList.value = result.configList;
+          }
+        } finally {
+          window.hideLoading();
         }
-        window.hideLoading();
       };
 
       const certificate_manage = () => {
@@ -328,7 +331,7 @@
       };
       const certificate_renew = async () => {
         const delay = 5000;
-        window.showLoading(delay);
+        window.showLoading(delay / 1000);
         await engine.submit(SubmitActions.regenerateSslCertificates, null, delay);
         const result = await engine.getSslCertificates();
         if (result && transport.value.tlsSettings) {
@@ -496,7 +499,7 @@
 
 <style scoped lang="scss">
   .tlsping-note {
-    color: #fc0;
+    color: var(--x-accent);
     vertical-align: middle;
   }
 
@@ -508,20 +511,20 @@
     }
 
     .tlsping-warning {
-      color: #fc0;
-      border-left: 3px solid #fc0;
+      color: var(--x-accent);
+      border-left: 3px solid var(--x-accent);
       padding-left: 8px;
       margin: 0 0 10px 0;
     }
 
     .tlsping-muted {
-      color: #a9b1b3;
+      color: var(--x-muted);
       font-weight: normal;
     }
 
     .tlsping-reason {
       display: block;
-      color: #a9b1b3;
+      color: var(--x-muted);
       font-family: 'Courier New', Courier, monospace;
       font-size: 11px;
       margin-top: 3px;
@@ -559,7 +562,7 @@
     }
 
     .tlsping-pinned {
-      color: #7fbf7f;
+      color: var(--x-success);
       margin-left: 8px;
       white-space: nowrap;
     }

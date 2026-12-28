@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>
@@ -34,7 +34,7 @@
               autocapitalize="off"
               onkeypress="return validator.isNumber(this,event);"
             />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>
@@ -44,7 +44,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].email" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">optional</span>
+            <span class="xray-note">optional</span>
           </td>
         </tr>
         <tr>
@@ -58,8 +58,8 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">required</span>
-            <div v-if="plainCipherRemoved" style="color: #ffcc00">{{ $t('com.ApplyChecks.warn_ss_plain_cipher') }}</div>
+            <span class="xray-note">required</span>
+            <div v-if="plainCipherRemoved" style="color: var(--x-accent)">{{ $t('com.ApplyChecks.warn_ss_plain_cipher') }}</div>
           </td>
         </tr>
         <tr v-show="!['none', 'plain'].includes(proxy.settings.servers[0].method)">
@@ -69,8 +69,8 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].password" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <button @click.prevent="generate_password()" class="button_gen button_gen_small">generate</button>
-            <span class="hint-color">required</span>
+            <button type="button" @click.prevent="generate_password()" class="button_gen button_gen_small">generate</button>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr v-if="uotSupported">

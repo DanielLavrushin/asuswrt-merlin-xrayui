@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="inbound.settings.name" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">default: xray0</span>
+            <span class="xray-note">default: xray0</span>
           </td>
         </tr>
         <tr>
@@ -34,7 +34,7 @@
               autocapitalize="off"
               onkeypress="return validator.isNumber(this, event);"
             />
-            <span class="hint-color">default: 1500</span>
+            <span class="xray-note">default: 1500</span>
           </td>
         </tr>
         <tr>
@@ -44,7 +44,7 @@
           </th>
           <td>
             <textarea class="input_32_table" rows="3" v-model="gatewayList" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-            <span class="hint-color">{{ $t('com.TunInbound.hint_gateway_placeholder') }}</span>
+            <span class="xray-note">{{ $t('com.TunInbound.hint_gateway_placeholder') }}</span>
           </td>
         </tr>
         <tr v-if="supportsAutoRoute">
@@ -54,7 +54,7 @@
           </th>
           <td>
             <textarea class="input_32_table" rows="3" v-model="autoRoutingList" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-            <span class="hint-color">{{ $t('com.TunInbound.hint_auto_routing_placeholder') }}</span>
+            <span class="xray-note">{{ $t('com.TunInbound.hint_auto_routing_placeholder') }}</span>
             <div v-if="autoRoutingConflictsWithFull" class="tun-warning" v-html="$t('com.TunInbound.warn_auto_routing_conflict')"></div>
             <div v-if="autoRoutingBindsOutbounds" class="tun-warning" v-html="$t('com.TunInbound.warn_auto_routing_binds_outbounds')"></div>
           </td>
@@ -74,7 +74,7 @@
               autocapitalize="off"
               spellcheck="false"
             />
-            <span class="hint-color">{{ $t('com.TunInbound.hint_auto_outbounds_interface_placeholder') }}</span>
+            <span class="xray-note">{{ $t('com.TunInbound.hint_auto_outbounds_interface_placeholder') }}</span>
           </td>
         </tr>
         <tr v-if="supportsGateway">
@@ -84,7 +84,7 @@
           </th>
           <td>
             <textarea class="input_32_table" rows="2" v-model="dnsList" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-            <span class="hint-color">{{ $t('com.TunInbound.hint_dns_placeholder') }}</span>
+            <span class="xray-note">{{ $t('com.TunInbound.hint_dns_placeholder') }}</span>
           </td>
         </tr>
         <tr v-if="supportsDesc">
@@ -94,7 +94,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="inbound.settings.desc" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">default: Wintun</span>
+            <span class="xray-note">default: Wintun</span>
           </td>
         </tr>
         <tr>
@@ -110,7 +110,7 @@
               v-model.number="inbound.settings.userLevel"
               onkeypress="return validator.isNumber(this, event);"
             />
-            <span class="hint-color">default: 0</span>
+            <span class="xray-note">default: 0</span>
           </td>
         </tr>
       </tbody>
@@ -187,9 +187,9 @@
   .tun-warning {
     margin-top: 6px;
     padding: 6px 8px;
-    border-left: 3px solid #ffcc00;
-    background: #3a2d00;
-    color: #ffe08a;
+    border-left: 3px solid var(--x-accent);
+    background: color-mix(in srgb, var(--x-accent) 14%, var(--x-sunken));
+    color: var(--x-accent);
     font-size: 11px;
     line-height: 1.4;
   }

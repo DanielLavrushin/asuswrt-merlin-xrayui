@@ -14,7 +14,7 @@
             {{ opt }}
           </option>
         </select>
-        <span class="hint-color">default: auto</span>
+        <span class="xray-note">default: auto</span>
       </td>
     </tr>
     <tr>
@@ -63,7 +63,7 @@
                   <select class="input_option" v-model="extra.uplinkHTTPMethod">
                     <option v-for="opt in uplinkMethods" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
-                  <span class="hint-color">default: POST</span>
+                  <span class="xray-note">default: POST</span>
                 </td>
               </tr>
             </tbody>
@@ -77,7 +77,7 @@
                   <select class="input_option" v-model="extra.sessionIDPlacement">
                     <option v-for="opt in sessionPlacements" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
-                  <span class="hint-color">default: path</span>
+                  <span class="xray-note">default: path</span>
                 </td>
               </tr>
               <tr v-if="extra.sessionIDPlacement && extra.sessionIDPlacement !== 'path'">
@@ -98,7 +98,7 @@
                   <select class="input_option" v-model="extra.seqPlacement">
                     <option v-for="opt in sessionPlacements" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
-                  <span class="hint-color">default: path</span>
+                  <span class="xray-note">default: path</span>
                 </td>
               </tr>
               <tr v-if="extra.seqPlacement && extra.seqPlacement !== 'path'">
@@ -162,7 +162,7 @@
                   <select class="input_option" v-model="extra.uplinkDataPlacement">
                     <option v-for="opt in uplinkDataPlacements" :key="opt" :value="opt">{{ opt }}</option>
                   </select>
-                  <span class="hint-color">default: auto</span>
+                  <span class="xray-note">default: auto</span>
                 </td>
               </tr>
               <tr v-if="extra.uplinkDataPlacement && extra.uplinkDataPlacement !== 'body'">

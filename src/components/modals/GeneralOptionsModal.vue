@@ -2,7 +2,7 @@
   <modal ref="modal" :title="$t('com.GeneralOptionsModal.modal_title')" width="700">
     <div class="formfontdesc">
       <div class="go-tabs-nav">
-        <button v-for="(tab, idx) in tabs" :key="idx" :class="{ active: currentTab.n === tab.n }" @click="currentTab = tab">
+        <button type="button" v-for="(tab, idx) in tabs" :key="idx" :class="{ active: currentTab.n === tab.n }" :aria-pressed="currentTab.n === tab.n" @click="currentTab = tab">
           {{ tab.t }}
         </button>
       </div>
@@ -164,7 +164,7 @@
                 <select class="input_option" v-model="options.ipsec">
                   <option v-for="opt in ipset_options" :value="opt">{{ opt }}</option>
                 </select>
-                <span class="hint-color">
+                <span class="xray-note">
                   <a :href="$t('guide.ipset')" target="_blank">{{ $t('labels.help') }}</a></span
                 >
               </td>
@@ -176,10 +176,10 @@
               </th>
               <td>
                 <label class="go-option"><input type="checkbox" v-model="options.dns_only" /></label>
-                <span class="hint-color">
+                <span class="xray-note">
                   <a :href="$t('guide.dns_leak')" target="_blank">{{ $t('labels.help') }}</a></span
                 >
-                <div v-if="options.dns_only && !DnsLeakProtection.hasDnsInbound(config)" style="color: #ffcc00">
+                <div v-if="options.dns_only && !DnsLeakProtection.hasDnsInbound(config)" style="color: var(--x-accent)">
                   {{ $t('com.GeneralOptionsModal.warn_dns_only_no_inbound') }}
                 </div>
               </td>
@@ -206,7 +206,7 @@
                   <option></option>
                   <option v-for="source in known_geodat_sources" :value="source">{{ source.name }}</option>
                 </select>
-                <span class="hint-color">
+                <span class="xray-note">
                   <a v-if="selected_wellknown?.source" :href="selected_wellknown?.source" target="_blank">{{ selected_wellknown?.name }}</a>
                 </span>
               </td>
@@ -298,7 +298,7 @@
                 <select class="input_option" v-model="options.logs_level">
                   <option v-for="level in log_levels" :value="level">{{ level }}</option>
                 </select>
-                <span class="hint-color">`none` also turn-off access logs</span>
+                <span class="xray-note">`none` also turn-off access logs</span>
               </td>
             </tr>
             <tr>
@@ -314,7 +314,7 @@
               </th>
               <td>
                 <label class="go-option"><input v-model="options.logs_max_size" type="number" class="input_6_table" /></label>
-                <span class="hint-color">MB</span>
+                <span class="xray-note">MB</span>
               </td>
             </tr>
             <tr>
@@ -347,7 +347,7 @@
                 <div class="textarea-wrapper">
                   <textarea v-model="subscriptionLinks"></textarea>
                   <span class="row-buttons">
-                    <button class="button_gen button_gen_small" @click.prevent="fetch_subscription_protocols">
+                    <button type="button" class="button_gen button_gen_small" @click.prevent="fetch_subscription_protocols">
                       {{ $t('com.GeneralOptionsModal.button_subscription_fetch') }}
                     </button>
                   </span>
@@ -383,7 +383,7 @@
               <th>
                 {{ $t('com.GeneralOptionsModal.label_subscription_auto_fallback') }}
               </th>
-              <td style="color: #ffcc00">
+              <td style="color: var(--x-accent)">
                 {{ $t('com.GeneralOptionsModal.warn_auto_fallback_requires_observatory') }}
               </td>
             </tr>
@@ -618,7 +618,8 @@
 <style scoped>
   .go-tabs-nav {
     display: flex;
-    background: #4d595d; /* dark bar (bjælke) */
+    flex-wrap: wrap;
+    background: var(--x-surface);
     padding: 0 4px;
     border-radius: 4px 4px 0 0;
   }
@@ -626,11 +627,11 @@
   .go-tabs-nav button {
     min-width: 90px; /* same width as Merlin tabs */
     padding: 6px 14px;
-    color: #e0e0e0;
+    color: var(--x-tab-text);
     font-size: 13px;
-    border: 1px solid #000;
+    border: 1px solid var(--x-border);
     border-bottom: none;
-    background: linear-gradient(#2b393f 0%, #1c242a 100%);
+    background: var(--x-tab);
     border-radius: 4px 4px 0 0;
     margin-right: 2px;
     cursor: pointer;
@@ -641,9 +642,8 @@
   }
 
   .go-tabs-nav button.active {
-    background: linear-gradient(#3477aa 0%, #215c9f 100%);
-    color: #fff;
-    border-color: #1e3d58 #1e3d58 #19232b; /* hide (skjul) bottom edge */
+    background: var(--x-tab-on);
+    color: var(--x-tab-on-text);
     z-index: 2;
   }
 
@@ -656,12 +656,12 @@
     margin-right: 10px;
   }
   .go-option:hover {
-    text-shadow: 0 0 5px #000;
+    text-decoration: underline;
   }
 
   .filter-match-summary {
     margin-top: 4px;
     font-size: 12px;
-    color: #fc0;
+    color: var(--x-accent);
   }
 </style>

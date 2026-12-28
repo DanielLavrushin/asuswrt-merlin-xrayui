@@ -25,7 +25,7 @@
               <input type="number" class="input_20_table" v-model.number="s.poolSize" min="1" max="65535" />
             </td>
             <td>
-              <button class="button_gen button_gen_small" @click.prevent="removeRow(idx)" :title="$t('labels.delete')">&#10005;</button>
+              <button type="button" :aria-label="$t('labels.delete')" class="button_gen button_gen_small" @click.prevent="removeRow(idx)" :title="$t('labels.delete')">&#10005;</button>
             </td>
           </tr>
         </tbody>
@@ -33,7 +33,7 @@
     </div>
 
     <template #footer>
-      <button class="button_gen button_gen_small" @click.prevent="addRow">{{ $t('labels.add') }}</button>
+      <button type="button" class="button_gen button_gen_small" @click.prevent="addRow">{{ $t('labels.add') }}</button>
       <input class="button_gen button_gen_small" type="button" :value="$t('labels.save')" @click.prevent="save" />
     </template>
   </modal>

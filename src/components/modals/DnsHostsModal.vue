@@ -21,17 +21,17 @@
               <input v-model="host.address" type="text" class="input_25_table" placeholder="address" />
             </td>
             <td>
-              <button class="add_btn" @click.prevent="add"></button>
+              <button type="button" :aria-label="$t('labels.add')" :title="$t('labels.add')" class="add_btn" @click.prevent="add"></button>
             </td>
           </tr>
           <tr v-if="!hostsList.length" class="data_tr">
-            <td colspan="3" style="color: #ffcc00">No hosts defined</td>
+            <td colspan="3" style="color: var(--x-accent)">No hosts defined</td>
           </tr>
           <tr v-for="(host, index) in hostsList" :key="index" class="data_tr">
             <td>{{ host.domain }}</td>
             <td>{{ host.address }}</td>
             <td>
-              <button @click.prevent="remove(host)" class="button_gen button_gen_small">remove</button>
+              <button type="button" @click.prevent="remove(host)" class="button_gen button_gen_small">remove</button>
             </td>
           </tr>
         </tbody>

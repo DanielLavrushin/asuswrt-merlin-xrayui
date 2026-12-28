@@ -1,8 +1,8 @@
 <template>
   <modal ref="modal" :title="$t('com.ConfigModal.modal_title')" width="800">
     <div class="formfontdesc">
-      <div class="configArea">
-        <json-pretty :data="configJson" :deep="2" :show-line-number="true" :show-icon="true" :show-line="false" :show-length="true"> </json-pretty>
+      <div class="configArea" role="region" tabindex="0" :aria-label="$t('com.ConfigModal.modal_title')">
+        <json-pretty :data="configJson" :deep="isExpanded ? undefined : 2" :show-line-number="true" :show-icon="true" :show-line="false" :show-length="true"> </json-pretty>
       </div>
       <label class="config-size-label"> {{ configSize }}/8000 ({{ ((configSize / 8000) * 100).toFixed(0) }}%) </label>
     </div>
@@ -10,6 +10,10 @@
       <label class="hide-sensitive">
         <input type="checkbox" v-model="hideSenseData" @change="hide_sense_data" />
         {{ $t('com.ConfigModal.hide_sensetive_data') }}
+      </label>
+      <label class="hide-sensitive">
+        <input type="checkbox" v-model="isExpanded" />
+        {{ $t('com.ConfigModal.expand_all') }}
       </label>
       <input class="button_gen button_gen_small" type="button" :value="$t('com.ConfigModal.save_to_file')" @click.prevent="save_to_file" />
       <input class="button_gen button_gen_small" type="button" :value="$t('com.ConfigModal.open_raw')" @click.prevent="open_raw" />
@@ -38,6 +42,7 @@
       const configJson = ref<any>(null);
       const configSize = ref<number>(0);
       const hideSenseData = ref<boolean>(true);
+      const isExpanded = ref(false);
 
       const load = async () => {
         try {
@@ -52,6 +57,7 @@
 
       const show = async () => {
         hideSenseData.value = true;
+        isExpanded.value = false;
         await load();
         modal.value.show();
       };
@@ -86,6 +92,7 @@
         configJson,
         configSize,
         hideSenseData,
+        isExpanded,
         open_raw,
         show,
         save_to_file,
@@ -97,16 +104,22 @@
 
 <style scoped>
   .configArea {
-    background-color: #475a5f;
+    background-color: var(--x-surface);
     text-align: left;
     height: 500px;
     overflow: scroll;
     scrollbar-width: thin;
-    scrollbar-color: #ffffff #576d73;
+    scrollbar-color: var(--x-muted) var(--x-sunken);
   }
 
-  :deep(.vjs-value-string) {
-    color: #fc0;
+  :deep(.vjs-comment) {
+    color: var(--x-muted);
+  }
+
+  :deep(.vjs-tree-brackets:hover),
+  :deep(.vjs-carets:hover),
+  :deep(.vjs-value) {
+    color: var(--x-accent);
   }
 
   :deep(.vjs-tree-node.is-highlight),

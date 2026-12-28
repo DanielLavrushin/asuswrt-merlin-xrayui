@@ -38,7 +38,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="inbound.settings.password" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <button @click.prevent="generate_password()" class="button_gen button_gen_small">generate</button>
+            <button type="button" @click.prevent="generate_password()" class="button_gen button_gen_small">generate</button>
           </td>
         </tr>
         <tr>

@@ -3,7 +3,7 @@
     <th>{{ $t('com.ImportConfig.import_config_file') }}</th>
     <td>
       <span class="row-buttons">
-        <a class="button_gen button_gen_small" href="#" @click.prevent="show">{{ $t('labels.import') }}</a>
+        <button type="button" class="button_gen button_gen_small" @click="show">{{ $t('labels.import') }}</button>
       </span>
       <import-config-modal ref="parserModal" v-model:config="config"></import-config-modal>
     </td>

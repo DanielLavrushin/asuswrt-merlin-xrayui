@@ -9,8 +9,7 @@
       <tr>
         <th>{{ $t('com.Outbounds.label_create_new') }}</th>
         <td>
-          <select class="input_option" v-model="selectedProxyType" @change="edit_proxy()">
-            <option></option>
+          <select class="input_option" v-model="selectedProxyType" @keydown="openList" @change="edit_proxy()">
             <option v-for="(opt, index) in availableProxies" :key="index" :value="opt.protocol">
               {{ opt.protocol }}
             </option>
@@ -24,7 +23,7 @@
         tag="slot"
         :list="config.outbounds"
         handle=".drag-handle"
-        :item-key="(o: XrayOutboundObject<IProtocolType>) => o.tag"
+        :item-key="rowKey"
         :filter="'input,select,textarea,label,.row-buttons'"
         :delay="100"
         :delayOnTouchOnly="true"
@@ -32,7 +31,7 @@
       >
         <template #item="{ element: proxy, index }">
           <tr v-show="!proxy.isSystem()" :class="['proxy-row', rowClass(proxy.tag)]">
-            <th class="drag-handle" aria-label="Drag to reorder">
+            <th class="drag-handle">
               <span class="grip drag-handle" aria-hidden="true"></span>
               {{ proxy.surl ? '🔗' : '' }}<span v-if="proxy.subPool?.enabled && !proxy.surl" :class="{ 'pool-inactive': !fallbackActive }" :title="fallbackActive ? '' : $t('com.Outbounds.hint_pool_inactive')">🔄</span>
               <span class="proxy-tag">{{ proxy.tag == '' ? 'no tag' : proxy.tag! }}</span>
@@ -48,11 +47,11 @@
               </span>
             </th>
             <td>
-              <a class="hint" href="#" @click.prevent="edit_proxy(proxy)">
+              <button type="button" class="hint tag" @click="edit_proxy(proxy)">
                 <span v-show="proxy.streamSettings?.network" :class="['proxy-label', 'tag']">
                   {{ proxy.protocol }}
                 </span>
-              </a>
+              </button>
               <span v-show="proxy.streamSettings?.network && proxy.streamSettings?.network != 'tcp'" :class="['proxy-label', proxy.streamSettings?.network]">
                 {{ proxy.streamSettings?.network }}
               </span>
@@ -63,11 +62,11 @@
                 proxy.streamSettings?.sockopt?.tproxy
               }}</span>
               <span class="row-buttons">
-                <a class="button_gen button_gen_small" href="#" @click.prevent="show_transport(proxy)">
+                <button type="button" class="button_gen button_gen_small" @click="show_transport(proxy)">
                   {{ $t('labels.transport') }}
-                </a>
-                <a class="button_gen button_gen_small" href="#" @click.prevent="edit_proxy(proxy)" :title="$t('labels.edit')">&#8494;</a>
-                <a class="button_gen button_gen_small" href="#" @click.prevent="remove_proxy(proxy)" :title="$t('labels.delete')">&#10005;</a>
+                </button>
+                <button type="button" :aria-label="$t('labels.edit')" class="button_gen button_gen_small" @click="edit_proxy(proxy)" :title="$t('labels.edit')">&#8494;</button>
+                <button type="button" :aria-label="$t('labels.delete')" class="button_gen button_gen_small" @click="remove_proxy(proxy)" :title="$t('labels.delete')">&#10005;</button>
               </span>
             </td>
           </tr>
@@ -112,6 +111,8 @@
   import WireguardOutbound from '@obd/WireguardOutbound.vue';
   import HysteriaOutbound from '@obd/HysteriaOutbound.vue';
   import draggable from 'vuedraggable';
+  import { rowKey } from '@/modules/RowKey';
+  import { openList } from '@/modules/View';
   import { useI18n } from 'vue-i18n';
   import RtlsScanner from './RtlsScanner.vue';
 
@@ -413,6 +414,8 @@
         markTitle,
         showImportModal,
         show_transport,
+        openList,
+        rowKey,
         edit_proxy,
         remove_proxy,
         save_proxy,
@@ -433,16 +436,16 @@
   }
   .proxy-row {
     &.bal-next th {
-      box-shadow: inset 3px 0 0 $c_purple;
+      box-shadow: inset 3px 0 0 var(--x-purple);
       .proxy-tag {
-        color: $c_purple;
+        color: var(--x-purple);
       }
     }
     &.bal-tied th {
-      box-shadow: inset 3px 0 0 rgba($c_purple, 0.6);
+      box-shadow: inset 3px 0 0 color-mix(in srgb, var(--x-purple) 60%, transparent);
     }
     &.bal-rotating th {
-      box-shadow: inset 3px 0 0 rgba($c_purple, 0.35);
+      box-shadow: inset 3px 0 0 color-mix(in srgb, var(--x-purple) 35%, transparent);
     }
   }
   .balancer-badge {
@@ -450,24 +453,25 @@
     margin-left: 6px;
     padding: 0 5px;
     border-radius: 3px;
-    border: 1px solid rgba($c_purple, 0.55);
+    border: 1px solid color-mix(in srgb, var(--x-purple) 55%, transparent);
     font-size: 11px;
     font-weight: normal;
     line-height: 15px;
     white-space: nowrap;
-    color: #fff;
-    background-color: rgba($c_purple, 0.3);
+    color: var(--x-text);
+    background-color: color-mix(in srgb, var(--x-purple) 30%, transparent);
     cursor: help;
     &.next,
     &.fallback,
     &.default {
-      border-color: $c_purple;
+      border-color: var(--x-purple);
       background-color: $c_purple_dark;
+      color: #fff;
     }
     &.dead {
-      border-color: $c_yellow;
+      border-color: var(--x-accent);
       background-color: transparent;
-      color: $c_yellow;
+      color: var(--x-accent);
     }
   }
 </style>

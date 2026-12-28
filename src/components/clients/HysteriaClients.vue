@@ -19,19 +19,19 @@
           <input v-model="newClient.email" class="input_25_table" placeholder="Email" />
         </td>
         <td>
-          <button class="add_btn" @click.prevent="addClient"></button>
+          <button type="button" :aria-label="$t('labels.add')" :title="$t('labels.add')" class="add_btn" @click.prevent="addClient"></button>
         </td>
       </tr>
       <tr v-if="!clients.length" class="data_tr">
-        <td colspan="3" style="color: #ffcc00">No clients registered</td>
+        <td colspan="3" style="color: var(--x-accent)">No clients registered</td>
       </tr>
       <tr v-for="(client, index) in clients" :key="index" class="data_tr">
         <td>{{ client.auth }}</td>
         <td>{{ client.email }}</td>
         <td>
           <qr :client="client" :proxy="proxy"></qr>
-          <button @click.prevent="editClient(client, index)" class="button_gen button_gen_small">&#8494;</button>
-          <button @click.prevent="removeClient(client)" class="button_gen button_gen_small">&#10005;</button>
+          <button type="button" @click.prevent="editClient(client, index)" :aria-label="$t('labels.edit')" :title="$t('labels.edit')" class="button_gen button_gen_small">&#8494;</button>
+          <button type="button" @click.prevent="removeClient(client)" :aria-label="$t('labels.delete')" :title="$t('labels.delete')" class="button_gen button_gen_small">&#10005;</button>
         </td>
       </tr>
     </tbody>

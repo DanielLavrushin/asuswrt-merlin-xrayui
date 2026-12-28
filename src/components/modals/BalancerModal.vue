@@ -11,7 +11,7 @@
           <th>
             {{ $t('com.BalancerModal.balancer_no', [index + 1]) }}
           </th>
-          <td style="color: #ffcc00">{{ b.tag || 'unnamed' }}</td>
+          <td style="color: var(--x-accent)">{{ b.tag || 'unnamed' }}</td>
           <td>{{ b.strategy?.type || 'random' }}</td>
           <td>
             <span :class="['balancer-now', nowClass(b)]" :title="nowText(b) + '\n' + $t('com.BalancerModal.hint_now')">{{ nowText(b) }}</span>
@@ -19,14 +19,14 @@
           <td>
             <span class="row-buttons">
               <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="editBalancer(b)" />
-              <input class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteBalancer(b)" />
+              <input :aria-label="$t('labels.delete')" class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteBalancer(b)" />
             </span>
           </td>
         </tr>
       </tbody>
       <tbody v-else>
         <tr>
-          <td colspan="5" style="color: #ffcc00">{{ $t('com.BalancerModal.no_balancers_defined') }}</td>
+          <td colspan="5" style="color: var(--x-accent)">{{ $t('com.BalancerModal.no_balancers_defined') }}</td>
         </tr>
       </tbody>
     </table>
@@ -51,7 +51,7 @@
         </tr>
         <template v-if="burst">
           <tr v-if="autoFallback">
-            <td colspan="2" style="color: #ffcc00">{{ $t('com.BalancerModal.warn_burst_auto_fallback') }}</td>
+            <td colspan="2" style="color: var(--x-accent)">{{ $t('com.BalancerModal.warn_burst_auto_fallback') }}</td>
           </tr>
           <tr>
             <th>
@@ -150,7 +150,7 @@
             <div class="textarea-wrapper">
               <textarea v-model="selectorText" rows="6" :placeholder="$t('com.BalancerModal.placeholder_selector')"></textarea>
             </div>
-            <div class="hint-color" v-if="matchingOutbounds.length">
+            <div class="xray-note" v-if="matchingOutbounds.length">
               {{ $t('com.BalancerModal.label_matching') }}: {{ matchingOutbounds.join(', ') }}
             </div>
           </td>
@@ -364,14 +364,14 @@
     &.next,
     &.fallback,
     &.default {
-      color: $c_purple;
+      color: var(--x-purple);
     }
     &.tied,
     &.rotating {
-      color: rgba($c_purple, 0.8);
+      color: color-mix(in srgb, var(--x-purple) 80%, transparent);
     }
     &.muted {
-      opacity: 0.6;
+      color: var(--x-muted);
     }
   }
 </style>

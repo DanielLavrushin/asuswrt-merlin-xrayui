@@ -23,7 +23,7 @@
                 <option disabled value="">────────────</option>
                 <option :value="CUSTOM_VALUE">{{ $t('com.XrayCoreVersionModal.custom_option') }}</option>
               </select>
-              <span class="hint-color prerelease-tag" v-if="selectedIsPrerelease">
+              <span class="xray-note prerelease-tag" v-if="selectedIsPrerelease">
                 {{ $t('com.XrayCoreVersionModal.prerelease_warning') }}
               </span>
             </td>
@@ -41,7 +41,7 @@
                 autocomplete="off"
                 spellcheck="false"
               />
-              <span class="hint-color">{{ $t('com.XrayCoreVersionModal.custom_version_hint') }}</span>
+              <span class="xray-note">{{ $t('com.XrayCoreVersionModal.custom_version_hint') }}</span>
             </td>
           </tr>
         </tbody>
@@ -189,10 +189,9 @@
   .current-version {
     display: inline-block;
     margin-left: 6px;
-    opacity: 0.9;
 
     strong {
-      color: #ffcc00;
+      color: var(--x-accent);
       font-family: 'Courier New', Courier, monospace;
     }
   }
@@ -200,7 +199,7 @@
   .prerelease-tag {
     display: inline-block;
     margin-left: 8px;
-    color: #ff9a3c;
+    color: var(--x-accent);
     font-weight: bold;
   }
 
@@ -212,7 +211,7 @@
     margin-right: 6px;
   }
 
-  td .hint-color {
+  td .xray-note {
     display: inline-block;
     margin-top: 4px;
     font-size: 11px;

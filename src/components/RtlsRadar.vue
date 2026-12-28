@@ -1,6 +1,6 @@
 <template>
   <div class="radar">
-    <svg :width="width" :height="height">
+    <svg :width="width" :height="height" aria-hidden="true">
       <g :transform="'translate(' + center + ',' + center + ')'">
         <circle v-for="i in 4" :key="i" :cx="0" :cy="0" :r="(radius / 4) * i" class="grid"></circle>
         <line v-for="i in 8" :key="'a' + i" :x1="0" :y1="0" :x2="polarToX((2 * Math.PI * i) / 8, radius)" :y2="polarToY((2 * Math.PI * i) / 8, radius)" class="grid"></line>
@@ -39,14 +39,14 @@
     display: inline-block;
   }
   .grid {
-    stroke: var(--border-color, #ccc);
+    stroke: var(--x-muted);
     fill: none;
     opacity: 0.6;
   }
   .point circle {
-    fill: var(--accent-color, #5b9bd5);
+    fill: var(--x-info);
   }
   .point circle.highlight {
-    fill: var(--accent-strong, #d9534f);
+    fill: var(--x-danger);
   }
 </style>

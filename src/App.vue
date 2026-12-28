@@ -80,13 +80,129 @@
 </script>
 
 <style lang="scss">
-  #Loading,
-  #overDiv {
-    z-index: 9999;
+  :root {
+    --x-surface: #4d595d;
+    --x-sunken: #2f3a3e;
+    --x-border: #6b7f86;
+    --x-text: #fff;
+    --x-muted: #cfd8da;
+    --x-accent: #fc0;
+    --x-on-accent: #1c242a;
+    --x-hover: color-mix(in srgb, var(--x-text) 8%, var(--x-sunken));
+    --x-purple: #dfc4ff;
+    --x-success: #6fe8a6;
+    --x-danger: #fcc;
+    --x-info: #4cc2ff;
+    --x-down: #4c8fc0;
+    --x-up: #4cc08f;
+    --x-hue-light: 85%;
+    --x-field: #596e74;
+    --x-field-border: #929ea1;
+    --x-placeholder: #ffeb99;
+    --x-bar: linear-gradient(#92a0a5 0%, #66757c 100%);
+    --x-bar-text: #fff;
+    --x-tab: linear-gradient(#2b393f 0%, #1c242a 100%);
+    --x-tab-text: #fff;
+    --x-tab-on: linear-gradient(#3477aa 0%, #215c9f 100%);
+    --x-tab-on-text: #fff;
+    --x-mode: linear-gradient(to bottom, #758084 0%, #546166 36%, #394245 100%);
+    --x-mode-on: #353d40;
+  }
+
+  :root[data-xrayui-skin='flat'] {
+    --x-surface: #181818;
+    --x-sunken: #262626;
+    --x-border: #4c4c4c;
+    --x-muted: #b4b4b4;
+    --x-tab: #262626;
+    --x-tab-on: var(--x-bar);
+    --x-tab-on-text: var(--x-bar-text);
+  }
+
+  :root:is([data-xrayui-skin='ui4'], [data-xrayui-skin='modern']) {
+    --x-surface: var(--surface-card);
+    --x-sunken: var(--surface-body);
+    --x-border: var(--border-default);
+    --x-text: var(--text-primary);
+    --x-muted: color-mix(in srgb, var(--text-secondary) 80%, var(--text-primary));
+    --x-field: var(--wrt-input-bg);
+    --x-field-border: var(--border-default);
+    --x-placeholder: var(--text-secondary);
+    --x-bar: var(--surface-banner);
+    --x-bar-text: var(--text-primary);
+    --x-tab: var(--surface-body);
+    --x-tab-text: var(--text-primary);
+    --x-tab-on: color-mix(in srgb, var(--brand-primary) 80%, #000);
+  }
+
+  :root:not([data-xrayui-skin='classic']) {
+    --x-mode: var(--x-tab);
+    --x-mode-on: var(--x-tab-on);
+  }
+
+  :root[data-xrayui-skin='modern'] {
+    --x-tab-on: var(--wm-accent);
+    --x-tab-on-text: var(--wm-on-accent);
+  }
+
+  :root:is([data-xrayui-skin='ui4'][data-asuswrt-color='light'], [data-xrayui-skin='modern'][data-webui-variant='light']) {
+    --x-accent: #7a4f00;
+    --x-on-accent: #fff;
+    --x-purple: #7a2fd6;
+    --x-success: #14652b;
+    --x-danger: #a31f18;
+    --x-info: #0b63a5;
+    --x-down: #1f6fb2;
+    --x-up: #1a7f53;
+    --x-hue-light: 26%;
+  }
+
+  :root[data-xrayui-skin='ui4'][data-asuswrt-theme='tuf'][data-asuswrt-color='light'] {
+    --x-tab-on: color-mix(in srgb, var(--brand-primary) 55%, #000);
+  }
+
+  :root[data-xrayui-skin='ui4']:is([data-asuswrt-theme='tuf'], [data-asuswrt-theme='proart']):not([data-asuswrt-color='light']) {
+    --x-tab-on-text: #000;
+  }
+
+  :root[data-xrayui-skin='ui4'] body {
+    --wrt-btn-outline-primary-hover-color: color-mix(in srgb, var(--brand-primary) 85%, #fff);
+  }
+
+  :root[data-xrayui-skin='ui4'][data-asuswrt-color='light'] body {
+    --wrt-btn-outline-primary-color: var(--x-tab-on);
+    --wrt-btn-outline-primary-border: var(--x-tab-on);
+    --wrt-btn-outline-primary-hover-color: var(--x-tab-on);
+    --wrt-btn-outline-primary-hover-border: var(--x-tab-on);
+    --wrt-link-color: var(--x-tab-on);
+    --wrt-table-link-color: var(--x-tab-on);
+  }
+
+  :is(#FormTitle, #xrayui-modals, .rule-popover) :focus-visible:where(:not([tabindex='-1'])) {
+    outline: 2.25px solid var(--x-ring, var(--x-accent)) !important;
+  }
+
+  .FormTable thead :is(a, button, input, select) {
+    --x-ring: var(--x-bar-text);
+  }
+
+  :where(#FormTitle, #xrayui-modals, .rule-popover) :focus-visible {
+    outline-offset: 2px;
+  }
+
+  .rule-popover {
+    outline: none;
+  }
+
+  button.hint {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
   }
 
   .hint {
-    color: $c_yellow !important;
+    color: var(--x-accent) !important;
     text-decoration: underline;
     cursor: pointer;
 
@@ -94,18 +210,15 @@
       text-decoration: none;
     }
   }
-  input {
-    outline: none;
-  }
   input[type='checkbox'],
   input[type='radio'] {
     vertical-align: bottom;
   }
 
   input[type='text'] {
-    background: #596e74;
-    border: 1px solid #929ea1;
-    color: #ffffff;
+    background: var(--x-field);
+    border: 1px solid var(--x-field-border);
+    color: var(--x-text);
   }
   input[list]::-webkit-calendar-picker-indicator {
     opacity: 1;
@@ -113,20 +226,19 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: $c_yellow;
-    font-weight: bold;
-    opacity: 0.5;
+    color: var(--x-placeholder);
+    opacity: 1;
     font-style: italic;
   }
 
-  .hint-color {
-    color: $c_yellow;
+  .xray-note {
+    color: var(--x-accent);
     float: right;
     margin-right: 5px;
 
     a {
       text-decoration: underline;
-      color: $c_yellow;
+      color: var(--x-accent);
     }
   }
 
@@ -143,17 +255,17 @@
       border-radius: 4px;
       margin-left: 4px;
       font-weight: bold;
-      background-color: #929ea1;
+      background-color: #5f6d71;
       box-shadow: 0 0 2px #000;
 
       &.tag {
-        border: 1px solid $c_yellow;
+        border: 1px solid var(--x-accent);
         text-decoration: none;
         background: transparent;
-        color: $c_yellow;
+        color: var(--x-accent);
 
         &:hover {
-          box-shadow: 0 0 5px $c_yellow;
+          box-shadow: 0 0 5px var(--x-accent);
         }
       }
       &.reality {
@@ -172,17 +284,17 @@
         background-color: rgb(2, 0, 150);
       }
       &.xhttp {
-        background-color: rgb(153, 130, 0);
+        background-color: rgb(133, 112, 0);
       }
       &.grpc {
-        background-color: rgb(207, 78, 2);
+        background-color: rgb(196, 72, 0);
       }
       &.httpupgrade {
         background-color: rgb(2, 82, 119);
       }
 
       &.tproxy {
-        background: rgb(207, 78, 2);
+        background: rgb(196, 72, 0);
       }
     }
 
@@ -202,27 +314,28 @@
 
       span {
         &.label-error {
-          background-color: red;
+          background-color: #c62828;
         }
         &.label-success {
           background-color: green;
         }
         &.label-warning {
-          background-color: $c_yellow;
-          color: #596e74;
+          background-color: #fc0;
+          color: #1c242a;
         }
       }
 
-      &.height-overflow {
+      .height-overflow {
         max-height: 140px;
         overflow: hidden;
         overflow-y: scroll;
         scrollbar-width: thin;
-        scrollbar-color: #ffffff #576d73;
+        scrollbar-color: var(--x-muted) var(--x-sunken);
       }
 
-      .hint-color {
+      .xray-note {
         margin-left: 5px;
+        color: var(--x-accent);
         vertical-align: middle;
       }
     }
@@ -236,7 +349,7 @@
         display: inline-block;
         width: 0.8rem;
         height: 1rem;
-        background-image: radial-gradient(white 1px, transparent 1px);
+        background-image: radial-gradient(var(--x-text) 1px, transparent 1px);
         background-size: 4px 4px;
         background-repeat: repeat-y;
         opacity: 0.55;
@@ -255,8 +368,8 @@
     .sortable-chosen {
       td,
       th {
-        background: #2e2e2e;
-        color: #fc0;
+        background: var(--x-sunken);
+        color: var(--x-accent);
       }
     }
 
@@ -274,16 +387,75 @@
     }
   }
 
-  .button_gen_small {
-    min-width: auto;
-    border-radius: 4px;
-    padding: 3px 5px 5px 5px;
-    margin: 2px;
-    font-weight: normal;
+  :where([data-xrayui-skin='ui4'], [data-xrayui-skin='modern']) .FormTable td span {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  :root[data-xrayui-skin='modern'] .input_6_table {
+    width: 80px;
+  }
+
+  :root[data-xrayui-skin='modern'] .tableApi_table td span.label {
+    color: #fff;
+  }
+
+  :root:is([data-xrayui-skin='ui4'], [data-xrayui-skin='modern']) {
+    textarea {
+      box-sizing: border-box;
+    }
+
+    .xray-note a {
+      display: inline-block;
+      min-width: 28px;
+      line-height: 28px;
+      text-align: center;
+    }
+  }
+
+  [data-xrayui-skin='flat'] .FormTable thead td {
+    &,
+    span:not(.xray-tooltip *) {
+      color: var(--x-bar-text);
+    }
+  }
+
+  :root[data-xrayui-skin='flat'] input[type='checkbox'] + label {
+    border: 0;
+    background: none;
+  }
+
+  :root[data-xrayui-skin='ui4'] select.input_12_table {
+    appearance: auto;
+    width: auto !important;
+  }
+
+  :root[data-xrayui-skin='ui4'] .input_option:has(+ .button_gen_small) {
+    width: 60% !important;
+  }
+
+  :root[data-xrayui-skin] .button_gen.button_gen_small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: auto;
+    min-width: 24px;
+    max-width: none;
     height: auto;
-    font-size: 11px;
-    color: white !important;
-    text-decoration: none !important;
+    min-height: 24px;
+    margin: 2px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: normal;
+    font-size: 12px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  :root[data-xrayui-skin='ui4'] .button_gen.button_gen_small {
+    font-size: 14px !important;
   }
 
   .input_100_table {
@@ -295,9 +467,9 @@
   }
 
   textarea {
-    color: #ffffff;
-    background: #596d74;
-    border: 1px solid #929ea1;
+    color: var(--x-text);
+    background: var(--x-field);
+    border: 1px solid var(--x-field-border);
     font-family:
       Courier New,
       Courier,
@@ -319,7 +491,8 @@
 
   .button_info {
     background: initial;
-    background-color: $c_yellow;
+    background-color: var(--x-accent);
+    color: var(--x-on-accent);
     font-weight: bold;
     border-radius: 10px;
     padding: 3px 8px 5px 8px;
@@ -329,19 +502,7 @@
     vertical-align: middle;
 
     > option[disabled] {
-      color: $c_yellow;
-    }
-  }
-
-  .xrayui-hint {
-    display: none;
-  }
-
-  #overDiv {
-    blockquote {
-      margin: 10px;
-      padding: 0 0 0 1em;
-      border-left: 3px solid #ffcc00;
+      color: var(--x-accent);
     }
   }
 
@@ -353,6 +514,8 @@
 
     > * {
       flex: 0 1 calc(25%);
+      box-sizing: border-box;
+      padding-right: 8px;
     }
 
     &.flex-checkbox-25 {
@@ -371,7 +534,7 @@
   blockquote {
     margin: 10px 0;
     padding: 5px;
-    border-left: 3px solid $c_yellow;
+    border-left: 3px solid var(--x-accent);
   }
 
   .locked {
@@ -393,105 +556,14 @@
     }
   }
 
-  .xrayui-rog {
-    textarea {
-      background: rgb(62, 3, 13) !important;
-      border-color: rgb(145, 7, 31) !important;
-    }
-    .button_gen_small:hover {
-      height: 20px !important;
-      width: auto !important;
-      min-width: auto !important;
-      border-radius: 4px !important;
-      padding: 3px 5px 5px 5px !important;
-      margin: 2px !important;
-      font-weight: normal !important;
-      font-size: 12px !important;
-    }
-    .xray-modal-content {
-      background-color: #000 !important;
-    }
-    .logs-area-content {
-      background-color: #000 !important;
-      scrollbar-color: #ffffff rgb(145, 7, 31) !important;
-    }
-
-    .FormTable {
-      tr:hover th {
-        text-shadow: 2px 2px 25px rgb(145, 7, 31) !important;
-      }
-
-      tr:hover > * {
-        border-left-color: rgb(145, 7, 31) !important;
-      }
-
-      tr:hover > :last-child {
-        border-right-color: rgb(145, 7, 31) !important;
-      }
-    }
-
-    .configArea {
-      background-color: rgb(62, 3, 13) !important;
-      text-align: left;
-      height: 500px;
-      overflow: scroll;
-      scrollbar-width: thin;
-      scrollbar-color: #ffffff rgb(145, 7, 31) !important;
-    }
-  }
-
-  .xrayui-tuf {
-    textarea {
-      color: #ffffff !important;
-      background-color: rgb(55, 55, 55) !important;
-      border-color: rgb(76, 76, 76) !important;
-    }
-    .button_gen_small {
-      width: initial !important;
-      &:hover {
-        height: 20px !important;
-        width: auto !important;
-        min-width: auto !important;
-        border-radius: 4px !important;
-        padding: 3px 5px 5px 5px !important;
-        margin: 2px !important;
-        font-weight: normal !important;
-        font-size: 12px !important;
-      }
-    }
-    .xray-modal-content {
-      background-color: rgba(38, 38, 38, 0.9) !important;
-    }
-    .logs-area-content {
-      background-color: rgba(38, 38, 38, 0.9) !important;
-      scrollbar-color: #ffffff rgb(17, 17, 17) !important;
-    }
-
-    .FormTable {
-      font-family: Arial, Helvetica, sans-serif !important;
-      tr:hover th {
-        text-shadow: 2px 2px 25px rgb(255, 165, 35) !important;
-      }
-
-      tr:hover > * {
-        border-left-color: rgb(255, 165, 35) !important;
-      }
-
-      tr:hover > :last-child {
-        border-right-color: rgb(255, 165, 35) !important;
-      }
-    }
-
-    .configArea {
-      background-color: rgba(68, 79, 83, 0.9) !important;
-      text-align: left;
-      height: 500px;
-      overflow: scroll;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(68, 79, 83, 0.9) rgba(38, 38, 38, 0.9) !important;
-    }
-    .hint-color {
-      color: rgb(8, 255, 240) !important;
+  @media (prefers-reduced-motion: reduce) {
+    #xrayui-app *,
+    #xrayui-modals *,
+    .xray-loading *,
+    .rule-popover * {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
     }
   }
 </style>

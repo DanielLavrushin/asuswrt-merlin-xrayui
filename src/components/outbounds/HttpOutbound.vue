@@ -19,7 +19,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.servers[0].address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color">required</span>
+            <span class="xray-note">required</span>
           </td>
         </tr>
         <tr>

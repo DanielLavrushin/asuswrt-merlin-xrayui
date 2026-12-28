@@ -21,7 +21,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">default: AsIs</span>
+            <span class="xray-note">default: AsIs</span>
           </td>
         </tr>
         <tr>
@@ -31,7 +31,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.redirect" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -45,7 +45,7 @@
                 {{ opt.value }}
               </option>
             </select>
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
       </tbody>
@@ -62,7 +62,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr v-if="proxy.settings.fragment.packets !== ''">
@@ -104,7 +104,7 @@
                     </td>
                   </tr>
                   <tr v-if="!proxy.settings.noises.length" class="data_tr">
-                    <td colspan="3" style="color: #ffcc00">no entries</td>
+                    <td colspan="3" style="color: var(--x-accent)">no entries</td>
                   </tr>
                 </tbody>
               </table>

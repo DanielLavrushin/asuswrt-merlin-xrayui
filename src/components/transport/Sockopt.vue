@@ -17,7 +17,7 @@
             <select class="input_option" v-model="sockopt.tproxy">
               <option v-for="(opt, index) in tproxyOptions" :key="index" :value="opt">{{ opt }}</option>
             </select>
-            <span class="hint-color">default: off</span>
+            <span class="xray-note">default: off</span>
           </td>
         </tr>
         <tr>
@@ -47,7 +47,7 @@
             <select class="input_option" v-model="sockopt.domainStrategy">
               <option v-for="(opt, index) in domainStrategyOptions" :key="index" :value="opt">{{ opt }}</option>
             </select>
-            <span class="hint-color">default: AsIs</span>
+            <span class="xray-note">default: AsIs</span>
           </td>
         </tr>
         <tr>
@@ -66,7 +66,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="sockopt.tcpMptcp" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr>
@@ -76,7 +76,7 @@
           </th>
           <td>
             <input type="number" :min="keepAliveMin" :max="keepAliveMax" class="input_6_table" v-model.number="sockopt.tcpKeepAliveIdle" />
-            <span class="hint-color">{{ keepAliveDefault }}</span>
+            <span class="xray-note">{{ keepAliveDefault }}</span>
           </td>
         </tr>
         <tr>
@@ -86,7 +86,7 @@
           </th>
           <td>
             <input type="number" :min="keepAliveMin" :max="keepAliveMax" class="input_6_table" v-model.number="sockopt.tcpKeepAliveInterval" />
-            <span class="hint-color">{{ keepAliveDefault }}</span>
+            <span class="xray-note">{{ keepAliveDefault }}</span>
           </td>
         </tr>
         <tr v-if="proxyType === 'inbound'">
@@ -96,7 +96,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="sockopt.v6only" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="supportsHappyEyeballs">
@@ -106,7 +106,7 @@
           </th>
           <td>
             <input type="number" min="0" :max="happyEyeballsMax" class="input_6_table" v-model.number="tryDelayMs" />
-            <span class="hint-color">default: 0 = off</span>
+            <span class="xray-note">default: 0 = off</span>
           </td>
         </tr>
         <tr v-if="happyEyeballs">
@@ -116,7 +116,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="happyEyeballs.prioritizeIPv6" />
-            <span class="hint-color">default: false</span>
+            <span class="xray-note">default: false</span>
           </td>
         </tr>
         <tr v-if="happyEyeballs">
@@ -126,7 +126,7 @@
           </th>
           <td>
             <input type="number" min="0" :max="happyEyeballsMax" class="input_6_table" v-model.number="happyEyeballs.interleave" />
-            <span class="hint-color">default: 1</span>
+            <span class="xray-note">default: 1</span>
           </td>
         </tr>
         <tr v-if="happyEyeballs">
@@ -136,7 +136,7 @@
           </th>
           <td>
             <input type="number" min="1" :max="happyEyeballsMax" class="input_6_table" v-model.number="happyEyeballs.maxConcurrentTry" />
-            <span class="hint-color">default: 4</span>
+            <span class="xray-note">default: 4</span>
           </td>
         </tr>
         <tr>

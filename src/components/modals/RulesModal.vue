@@ -19,7 +19,7 @@
       >
         <template #item="{ element: r, index }">
           <tr v-show="(r.filtered && filterText) || !filterText" v-if="!r.isSystem()">
-            <th class="drag-handle" aria-label="Drag to reorder">
+            <th class="drag-handle">
               <span class="grip drag-handle" aria-hidden="true"></span>
               <label>
                 <input type="checkbox" v-model="r.enabled" @change.prevent="on_off_rule(r, index)" />
@@ -27,7 +27,7 @@
               </label>
             </th>
 
-            <td style="color: #ffcc00">
+            <td style="color: var(--x-accent)">
               {{ !r.name ? getRuleName(r) : r.name }}
             </td>
             <td>
@@ -46,7 +46,7 @@
               <text v-show="r.isSystem()">system rule</text>
               <span class="row-buttons">
                 <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="editRule(r)" />
-                <input class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteRule(r)" />
+                <input :aria-label="$t('labels.delete')" class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteRule(r)" />
               </span>
             </td>
           </tr>
@@ -54,13 +54,13 @@
       </draggable>
       <tbody v-else>
         <tr>
-          <td colspan="4" style="color: #ffcc00">{{ $t('com.RulesModal.no_rules_defined') }}</td>
+          <td colspan="4" style="color: var(--x-accent)">{{ $t('com.RulesModal.no_rules_defined') }}</td>
         </tr>
       </tbody>
     </table>
     <template v-slot:footer>
       <label class="rule-filter">
-        <input type="text" placeholder="rule filter" v-model="filterText" @input="filter_rules" />
+        <input type="text" :placeholder="$t('com.RulesModal.filter')" :aria-label="$t('com.RulesModal.filter')" v-model="filterText" @input="filter_rules" />
       </label>
       <input class="button_gen button_gen_small" type="button" :value="$t('com.RulesModal.reassign')" :disabled="!usedTargets.length" @click.prevent="openReassign" />
       <input class="button_gen button_gen_small" type="button" :value="$t('com.RulesModal.add_new_rule')" @click.prevent="addRule" />
@@ -90,7 +90,7 @@
             <select class="input_option" v-model="reassignFrom" v-if="reassignFromOptions.length" :aria-label="$t('com.RulesModal.label_reassign_from')">
               <option v-for="opt in reassignFromOptions" :key="opt.key" :value="opt.key">{{ opt.label }} ({{ opt.count }})</option>
             </select>
-            <span class="hint-color" v-else>{{ $t('com.RulesModal.reassign_nothing') }}</span>
+            <span class="xray-note" v-else>{{ $t('com.RulesModal.reassign_nothing') }}</span>
           </td>
         </tr>
         <tr>
@@ -105,12 +105,12 @@
           </td>
         </tr>
         <tr v-if="reassignReady && reassignPlan.skip.length">
-          <td colspan="2" class="hint-color">{{ $t('com.RulesModal.reassign_skipped', [reassignPlan.skip.length]) }}</td>
+          <td colspan="2" class="xray-note">{{ $t('com.RulesModal.reassign_skipped', [reassignPlan.skip.length]) }}</td>
         </tr>
       </tbody>
     </table>
     <template v-slot:footer>
-      <span class="hint-color reassign-summary" v-if="reassignReady">{{ $t('com.RulesModal.reassign_summary', [reassignPlan.change.length]) }}</span>
+      <span class="xray-note reassign-summary" v-if="reassignReady">{{ $t('com.RulesModal.reassign_summary', [reassignPlan.change.length]) }}</span>
       <input class="button_gen button_gen_small" type="button" :value="$t('com.RulesModal.reassign_apply')" :disabled="!reassignReady || !reassignPlan.change.length" @click.prevent="reassign" />
     </template>
   </modal>
@@ -124,7 +124,7 @@
           </th>
           <td>
             <input v-model="currentRule.name" type="text" class="input_25_table" :readonly="currentRule.isSystem()" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -172,7 +172,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color" v-if="!balancerTags.length">{{ $t('com.RulesModal.no_balancers') }}</span>
+            <span class="xray-note" v-if="!balancerTags.length">{{ $t('com.RulesModal.no_balancers') }}</span>
           </td>
         </tr>
         <tr>
@@ -194,12 +194,14 @@
             {{ $t('com.RulesModal.label_users') }}
             <hint v-html="$t('com.RulesModal.hint_users')"></hint>
           </th>
-          <td class="flex-checkbox">
-            <div v-for="(opt, index) in users" :key="index">
-              <label :for="'user-' + index" class="settingvalueclass">
-                <input v-model="currentRule.user" type="checkbox" class="input" :value="opt" :id="'inbound-' + index" />
-                {{ opt }}
-              </label>
+          <td>
+            <div class="flex-checkbox">
+              <div v-for="(opt, index) in users" :key="index">
+                <label :for="'user-' + index" class="settingvalueclass">
+                  <input v-model="currentRule.user" type="checkbox" class="input" :value="opt" :id="'user-' + index" />
+                  {{ opt }}
+                </label>
+              </div>
             </div>
           </td>
         </tr>
@@ -214,7 +216,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -235,8 +237,8 @@
           <th class="tags-cell">
             {{ $t('com.RulesModal.label_domains') }}
             <div class="prefix-tags">
-              <span class="proxy-label tag geo-tag-prefix" @click.prevent="setPrefix('geosite:', domainsRef)">geosite:</span>
-              <span class="proxy-label tag geo-tag-prefix" @click.prevent="setPrefix('ext:xrayui:', domainsRef)">ext:xrayui:</span>
+              <button type="button" class="proxy-label tag geo-tag-prefix" @click="setPrefix('geosite:', domainsRef)">geosite:</button>
+              <button type="button" class="proxy-label tag geo-tag-prefix" @click="setPrefix('ext:xrayui:', domainsRef)">ext:xrayui:</button>
             </div>
             <hint v-html="$t('com.RulesModal.hint_domains')"></hint>
           </th>
@@ -255,7 +257,7 @@
           <th class="tags-cell">
             {{ $t('com.RulesModal.label_target_ips') }}
             <div class="prefix-tags">
-              <span class="proxy-label tag geo-tag-prefix" @click.prevent="setPrefix('geoip:', ipsRef)">geoip:</span>
+              <button type="button" class="proxy-label tag geo-tag-prefix" @click="setPrefix('geoip:', ipsRef)">geoip:</button>
             </div>
             <hint v-html="$t('com.RulesModal.hint_target_ips')"></hint>
           </th>
@@ -277,7 +279,7 @@
           </th>
           <td>
             <input v-model="currentRule.port" type="text" class="input_25_table" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -289,7 +291,7 @@
             <div class="textarea-wrapper">
               <textarea v-model="source" rows="3"></textarea>
             </div>
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -299,7 +301,7 @@
           </th>
           <td>
             <input v-model="currentRule.sourcePort" type="text" class="input_25_table" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
       </tbody>
@@ -756,11 +758,16 @@
           suggestionIndex.value = (suggestionIndex.value - 1 + suggestionList.value.length) % suggestionList.value.length;
           e.preventDefault();
         } else if (e.key === 'Enter' || e.key === 'Tab') {
+          if (suggestionIndex.value < 0) {
+            suggestionList.value = [];
+            return;
+          }
           chooseSuggestion(suggestionIndex.value, e.target as HTMLTextAreaElement);
           e.preventDefault();
         } else if (e.key === 'Escape') {
           suggestionList.value = [];
           e.preventDefault();
+          e.stopPropagation();
         }
       };
 
@@ -841,7 +848,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
-    color: $c_purple;
+    color: var(--x-purple);
     cursor: help;
   }
   .FormTable {
@@ -850,15 +857,15 @@
     }
 
     tr:hover th {
-      text-shadow: 2px 2px 25px #fc0;
+      text-shadow: 2px 2px 25px var(--x-accent);
     }
 
     tr:hover > * {
-      border-left-color: #fc0;
+      border-left-color: var(--x-accent);
     }
 
     tr:hover > :last-child {
-      border-right-color: #fc0;
+      border-right-color: var(--x-accent);
     }
 
     tbody tr.rule-system td text {
@@ -867,11 +874,20 @@
     }
 
     tbody tr.rule-system td {
-      color: rgb(255, 0, 255);
+      color: var(--x-purple);
     }
   }
   .rule-target {
     max-width: 160px;
+  }
+  @media (max-width: 600px) {
+    .rule-target {
+      min-width: 104px !important;
+    }
+    th.drag-handle,
+    th.drag-handle ~ td {
+      padding-inline: 4px !important;
+    }
   }
   .reassign-summary {
     margin-right: 8px;
@@ -893,8 +909,8 @@
     right: 0;
     max-height: 150px;
     overflow-y: auto;
-    background: #2f3a3e;
-    border: 1px solid #929ea1;
+    background: var(--x-sunken);
+    border: 1px solid var(--x-border);
     z-index: 10;
     list-style: none;
     padding: 10px;
@@ -908,9 +924,9 @@
   }
   .suggestion-list li.active,
   .suggestion-list li:hover {
-    background: #2e2e2e;
+    background: var(--x-hover);
     cursor: pointer;
-    color: #fc0;
+    color: var(--x-accent);
   }
 
   .tags-cell {
@@ -922,8 +938,15 @@
       position: absolute;
       bottom: 4px;
       left: 0;
-      span {
+      button {
+        font: inherit;
         cursor: pointer;
+      }
+      @media (max-width: 600px) {
+        display: inline-flex;
+        position: static;
+        flex-wrap: wrap;
+        margin-top: 4px;
       }
     }
   }

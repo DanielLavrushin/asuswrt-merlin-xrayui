@@ -34,7 +34,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="proxy.settings.address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -53,7 +53,7 @@
               autocorrect="off"
               autocapitalize="off"
             />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>

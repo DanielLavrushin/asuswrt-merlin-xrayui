@@ -15,7 +15,7 @@
       </th>
       <td>
         <input type="checkbox" name="xray_network_tcp_accept_proxy" class="input" v-model="transport.wsSettings.acceptProxyProtocol" />
-        <span class="hint-color">default: false</span>
+        <span class="xray-note">default: false</span>
       </td>
     </tr>
     <tr>
@@ -29,7 +29,7 @@
       </th>
       <td>
         <input type="text" maxlength="256" class="input_20_table" v-model="transport.wsSettings.path" />
-        <span class="hint-color"></span>
+        <span class="xray-note"></span>
       </td>
     </tr>
     <tr>
@@ -45,7 +45,7 @@
       </th>
       <td>
         <input type="text" maxlength="256" class="input_20_table" v-model="transport.wsSettings.host" />
-        <span class="hint-color"></span>
+        <span class="xray-note"></span>
       </td>
     </tr>
     <headers-mapping :headersMap="transport.wsSettings.headers" @on:header:update="onheaderapupdate" />

@@ -16,7 +16,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="inbound.settings.followRedirect" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -26,7 +26,7 @@
           </th>
           <td>
             <input type="text" class="input_20_table" v-model="inbound.settings.address" autocomplete="off" autocorrect="off" autocapitalize="off" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -36,7 +36,7 @@
           </th>
           <td>
             <input type="number" maxlength="5" class="input_6_table" v-model="inbound.settings.port" autocorrect="off" autocapitalize="off" onkeypress="return validator.isNumber(this,event);" />
-            <span class="hint-color"></span>
+            <span class="xray-note"></span>
           </td>
         </tr>
         <tr>
@@ -50,7 +50,7 @@
                 {{ opt }}
               </option>
             </select>
-            <span class="hint-color">default: tcp</span>
+            <span class="xray-note">default: tcp</span>
           </td>
         </tr>
       </tbody>

@@ -159,12 +159,8 @@
 </script>
 
 <style scoped lang="scss">
-  $down: #4c8fc0;
-  $up: #4cc08f;
-  $chart: #2f3e44;
-
   .log-card {
-    background: #475a5f;
+    background: var(--x-surface);
     border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
     overflow: hidden;
@@ -178,13 +174,13 @@
     h3 {
       margin: 0;
       font-weight: 600;
-      color: #fff;
+      color: var(--x-text);
     }
   }
 
   .traffic {
     padding: 5px;
-    color: #fff;
+    color: var(--x-text);
     text-align: left;
     font-size: 12px;
   }
@@ -195,17 +191,18 @@
     justify-content: space-between;
     gap: 8px;
     button {
+      min-height: 24px;
       padding: 5px 10px;
       margin-right: 2px;
-      color: #e0e0e0;
+      color: var(--x-tab-text);
       font-size: 12px;
-      border: 1px solid #000;
+      border: 1px solid var(--x-border);
       border-radius: 4px;
-      background: linear-gradient(#2b393f 0%, #1c242a 100%);
+      background: var(--x-tab);
       cursor: pointer;
       &.active {
-        background: linear-gradient(#3477aa 0%, #215c9f 100%);
-        color: #fff;
+        background: var(--x-tab-on);
+        color: var(--x-tab-on-text);
       }
       &:hover:not(.active) {
         filter: brightness(1.25);
@@ -214,10 +211,10 @@
   }
 
   .up {
-    --series: #{$up};
+    --series: var(--x-up);
   }
   .down {
-    --series: #{$down};
+    --series: var(--x-down);
   }
 
   .summary {
@@ -225,18 +222,18 @@
     align-items: baseline;
     gap: 16px;
     margin: 14px 0 8px;
-    color: #fc0;
+    color: var(--x-accent);
     .when {
       flex: 1;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: #fff;
+      color: var(--x-text);
     }
     b {
       font-size: 15px;
-      color: #fff;
+      color: var(--x-text);
     }
     .up::before,
     .down::before {
@@ -256,7 +253,7 @@
     margin-bottom: 10px;
     padding: 16px 14px 30px 6px;
     border-radius: 10px;
-    background: $chart;
+    background: var(--x-sunken);
   }
 
   .scale {
@@ -266,17 +263,17 @@
     width: 52px;
     margin: -7px 0;
     text-align: right;
-    color: #ccc;
+    color: var(--x-muted);
   }
 
   .plot {
     flex: 1;
     display: flex;
     height: 180px;
-    border-bottom: 1px solid #ccc;
-    background: linear-gradient(#282828, #282828) 0 0 / 100% 1px no-repeat, linear-gradient(#282828, #282828) 0 50% / 100% 1px no-repeat;
+    border-bottom: 1px solid var(--x-muted);
+    background: linear-gradient(var(--x-border), var(--x-border)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--x-border), var(--x-border)) 0 50% / 100% 1px no-repeat;
     &:focus-visible {
-      outline: 1px solid #fc0;
+      outline: 1px solid var(--x-accent);
       outline-offset: 2px;
     }
   }
@@ -291,7 +288,7 @@
     min-width: 0;
     padding: 0 1px;
     &.active {
-      background: rgba(255, 255, 255, 0.1);
+      background: color-mix(in srgb, var(--x-text) 10%, transparent);
     }
     i {
       flex-shrink: 0;
@@ -305,19 +302,19 @@
       }
     }
     .up + .down {
-      border-top: 2px solid $chart;
+      border-top: 2px solid var(--x-sunken);
     }
     .tick {
       position: absolute;
       top: 100%;
       margin-top: 5px;
-      color: #ccc;
+      color: var(--x-muted);
       white-space: nowrap;
     }
   }
 
   .names {
-    max-height: 40vh;
+    max-height: calc(var(--x-view-height, 100vh) * 0.4);
     overflow: auto;
     table {
       width: 100%;
@@ -328,8 +325,8 @@
       top: 0;
       width: auto;
       padding: 0 10px;
-      background: linear-gradient(#92a0a5 0%, #66757c 100%);
-      color: #fff;
+      background: var(--x-bar);
+      color: var(--x-bar-text);
       text-align: right;
       font-weight: bold;
       &:first-child {
@@ -342,10 +339,10 @@
       white-space: nowrap;
     }
     tr:hover td:not(.share) {
-      background-color: #576d73;
+      background-color: var(--x-hover);
     }
     tr.selected td {
-      background-color: #2f3a3e;
+      background-color: var(--x-hover);
     }
     .name {
       max-width: 210px;
@@ -355,7 +352,7 @@
         padding: 0;
         border: 0;
         background: none;
-        color: #fc0;
+        color: var(--x-accent);
         font: inherit;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -364,7 +361,7 @@
     }
     td.share {
       width: 35%;
-      background-color: $chart;
+      background-color: var(--x-sunken);
       i {
         display: inline-block;
         height: 8px;
@@ -374,7 +371,7 @@
         background: var(--series);
       }
       .down + .up {
-        border-left: 2px solid $chart;
+        border-left: 2px solid var(--x-sunken);
       }
       text-align: left;
       font-size: 0;
@@ -388,6 +385,6 @@
 
   .note {
     margin: 10px 0 0;
-    color: #ccc;
+    color: var(--x-muted);
   }
 </style>

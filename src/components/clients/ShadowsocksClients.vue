@@ -18,19 +18,19 @@
         </td>
         <td>
           <input v-model="newClient.password" type="text" class="input_20_table" placeholder="Password" />
-          <button @click.prevent="regenerate()" class="button_gen button_gen_small" title="randomly generate password">re</button>
+          <button type="button" @click.prevent="regenerate()" class="button_gen button_gen_small" :aria-label="$t('labels.regenerate')" :title="$t('labels.regenerate')">&#8635;</button>
         </td>
         <td v-if="!is2022MultiUser" style="min-width: 120px">
-          <select v-model="newClient.method" class="input_12_table">
+          <select v-model="newClient.method" class="input_12_table" style="width: auto">
             <option v-for="flow in encryptions" :value="flow" :key="flow">{{ flow }}</option>
           </select>
         </td>
         <td>
-          <button class="add_btn" @click.prevent="addClient"></button>
+          <button type="button" :aria-label="$t('labels.add')" :title="$t('labels.add')" class="add_btn" @click.prevent="addClient"></button>
         </td>
       </tr>
       <tr v-if="!clients.length" class="data_tr">
-        <td colspan="4" style="color: #ffcc00">No clients registered</td>
+        <td colspan="4" style="color: var(--x-accent)">No clients registered</td>
       </tr>
       <tr v-for="(client, index) in clients" :key="index" class="data_tr">
         <td>{{ client.email }}</td>
@@ -38,7 +38,7 @@
         <td v-if="!is2022MultiUser">{{ client.method }}</td>
         <td>
           <qr :client="client" :proxy="proxy"></qr>
-          <button @click.prevent="removeClient(client)" class="button_gen button_gen_small" title="delete">&#10005;</button>
+          <button type="button" @click.prevent="removeClient(client)" :aria-label="$t('labels.delete')" class="button_gen button_gen_small" :title="$t('labels.delete')">&#10005;</button>
         </td>
       </tr>
     </tbody>

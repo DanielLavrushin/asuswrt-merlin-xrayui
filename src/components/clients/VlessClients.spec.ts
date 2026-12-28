@@ -12,7 +12,7 @@ const ENCRYPTION = 'mlkem768x25519plus.native.0rtt.7fivwFsIyWau-_amQvMC9Ecr6RdxE
 const build = (clients: XrayVlessClientObject[], mode: string, proxy: object = {}) =>
   mount(VlessClients, {
     props: { proxy, clients, mode },
-    global: { stubs: { modal: true, Qr: true } }
+    global: { stubs: { modal: true, Qr: true }, mocks: { $t: (key: string) => key } }
   });
 
 describe('VlessClients', () => {

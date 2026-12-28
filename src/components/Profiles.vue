@@ -5,7 +5,7 @@
       <hint v-html="$t('com.Profiles.hint')"></hint>
     </th>
     <td>
-      <select v-model="profile" class="input_option" @change="change_profile()" v-if="profile">
+      <select v-model="profile" class="input_option" @keydown="openList" @change="change_profile()" v-if="profile">
         <option v-for="p in profiles" :value="p" :key="p">{{ p.replace('.json', '') }}</option>
       </select>
       <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage()" />
@@ -17,6 +17,7 @@
               <td>
                 <input
                   v-if="uiResponse.xray && p !== uiResponse.xray.profile"
+                  :aria-label="$t('labels.delete')"
                   class="button_gen button_gen_small"
                   type="button"
                   value="&#10005;"
@@ -44,6 +45,7 @@
   import Modal from '@main/Modal.vue';
   import Hint from '@main/Hint.vue';
   import engine, { EngineResponseConfig, SubmitActions } from '@/modules/Engine';
+  import { openList } from '@/modules/View';
 
   export default defineComponent({
     name: 'Profiles',
@@ -119,6 +121,7 @@
         modal,
         uiResponse,
         manage,
+        openList,
         change_profile,
         delete_profile,
         add,

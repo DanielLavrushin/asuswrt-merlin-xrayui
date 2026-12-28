@@ -19,7 +19,7 @@
           </th>
           <td>
             <input type="checkbox" v-model="inbound.settings.allowTransparent" />
-            <span class="hint-color">default:false</span>
+            <span class="xray-note">default:false</span>
           </td>
         </tr>
       </tbody>

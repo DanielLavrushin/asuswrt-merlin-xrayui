@@ -122,7 +122,7 @@
                         <button
                           type="button"
                           class="connection"
-                          :style="{ color: `hsl(${Number(log.connection) % 360} 70% 78%)` }"
+                          :style="{ color: `hsl(${Number(log.connection) % 360} 70% var(--x-hue-light))` }"
                           :title="$t('com.Logs.connection_hint')"
                           @click="showConnection(log.connection)"
                         >
@@ -473,7 +473,7 @@
 
 <style scoped lang="scss">
   .log-card {
-    background: #475a5f;
+    background: var(--x-surface);
     border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
     overflow: hidden;
@@ -484,22 +484,24 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.75rem 1rem;
-    background: #475a5f;
+    background: var(--x-surface);
     h3 {
       margin: 0;
       font-weight: 600;
-      color: #fff;
+      color: var(--x-text);
     }
     .actions {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      color: #fff;
+      color: var(--x-text);
     }
   }
 </style>
 
 <style lang="scss">
+  $error: #ff6b6b;
+
   .log-state::before {
     content: '';
     display: inline-block;
@@ -507,10 +509,10 @@
     height: 8px;
     margin-right: 0.4rem;
     border-radius: 50%;
-    background: #ffd166;
+    background: var(--x-accent);
   }
   .log-state.live::before {
-    background: #5fe39a;
+    background: var(--x-success);
   }
 
   .logs-shell {
@@ -518,7 +520,7 @@
     flex-direction: column;
     height: 100%;
     text-align: left;
-    color: #fff;
+    color: var(--x-text);
     font-size: 13px;
 
     .log-head,
@@ -538,16 +540,16 @@
       min-width: 90px;
       padding: 6px 14px;
       margin-right: 2px;
-      border: 1px solid #000;
+      border: 1px solid var(--x-border);
       border-bottom: none;
       border-radius: 4px 4px 0 0;
-      background: linear-gradient(#2b393f 0%, #1c242a 100%);
-      color: #e0e0e0;
+      background: var(--x-tab);
+      color: var(--x-tab-text);
       font-size: 13px;
       cursor: pointer;
       &.active {
-        background: linear-gradient(#3477aa 0%, #215c9f 100%);
-        color: #fff;
+        background: var(--x-tab-on);
+        color: var(--x-tab-on-text);
       }
       &:hover:not(.active) {
         filter: brightness(1.15);
@@ -556,20 +558,20 @@
 
     .log-filters {
       padding: 0.5rem;
-      background: #21333e;
+      background: var(--x-sunken);
       input[type='search'] {
         flex: 1 1 220px;
         max-width: 480px;
         box-sizing: border-box;
         height: 28px;
         padding: 0 0.5rem;
-        border: 1px solid #6b7f86;
+        border: 1px solid var(--x-border);
         border-radius: 4px;
-        background: #2f3a3e;
-        color: #fff;
+        background: var(--x-sunken);
+        color: var(--x-text);
         font-size: 13px;
         &::placeholder {
-          color: #b8c4c7;
+          color: var(--x-muted);
         }
       }
       select {
@@ -577,6 +579,7 @@
         max-width: 200px;
         height: 28px;
         margin: 0;
+        padding-block: 0;
         font-family: inherit;
         font-size: 13px;
       }
@@ -589,9 +592,9 @@
         height: 28px;
         padding: 0 0.6rem;
         margin-left: -1px;
-        border: 1px solid #6b7f86;
-        background: #2f3a3e;
-        color: #fff;
+        border: 1px solid var(--x-border);
+        background: var(--x-sunken);
+        color: var(--x-text);
         font-size: 13px;
         cursor: pointer;
         &:first-child {
@@ -601,16 +604,17 @@
           border-radius: 0 4px 4px 0;
         }
         &:hover {
-          background: #3c494e;
+          background: var(--x-hover);
         }
         &.active {
-          background: #215c9f;
+          background: var(--x-tab-on);
+          color: var(--x-tab-on-text);
         }
         &.warning.found b {
-          color: #ffd166;
+          color: var(--x-accent);
         }
         &.error.found b {
-          color: #ff9a9a;
+          color: var(--x-danger);
         }
         &.active b {
           color: inherit !important;
@@ -620,20 +624,26 @@
 
     .log-count {
       margin-left: auto;
-      color: #b8c4c7;
+      color: var(--x-muted);
     }
 
     .log-failed {
       padding: 0.5rem;
-      background: #5c2b2b;
-      color: #fff;
+      background: color-mix(in srgb, var(--x-danger) 18%, var(--x-surface));
+      color: var(--x-text);
     }
 
     .table-wrapper {
       flex: 1 0 0;
       min-height: 120px;
       overflow: auto;
-      background: #2f3a3e;
+      scroll-padding-top: 2.2rem;
+      background: var(--x-sunken);
+    }
+
+    .log-tabs button.active,
+    .log-switch button.active {
+      --x-ring: var(--x-tab-on-text);
     }
 
     .log-tabs button:focus-visible,
@@ -642,15 +652,20 @@
     .log-switch button:focus-visible,
     .connection:focus-visible,
     .table-wrapper:focus-visible {
-      outline: 2px solid $c_yellow;
+      outline: 2.25px solid var(--x-ring, var(--x-accent));
       outline-offset: -2px;
+    }
+
+    .log-tabs button.active:focus-visible,
+    .log-switch button.active:focus-visible {
+      outline-offset: -5px;
     }
 
     .log-empty {
       margin: 0;
       padding: 3rem 1rem;
       text-align: center;
-      color: #b8c4c7;
+      color: var(--x-muted);
     }
 
     .log-table {
@@ -659,13 +674,13 @@
       border-collapse: collapse;
       font-family: 'JetBrains Mono', monospace;
       font-size: 13px;
-      color: #fff;
+      color: var(--x-text);
       th {
         position: sticky;
         top: 0;
         padding: 0.4rem 0.75rem;
-        background: #21333e;
-        color: #b8c4c7;
+        background: var(--x-sunken);
+        color: var(--x-muted);
         text-align: left;
         font-weight: 600;
         white-space: nowrap;
@@ -675,7 +690,7 @@
       }
       td {
         padding: 0.35rem 0.75rem;
-        border-bottom: 1px solid #3c494e;
+        border-bottom: 1px solid var(--x-border);
         text-align: left;
         vertical-align: baseline;
       }
@@ -685,34 +700,35 @@
         white-space: nowrap;
       }
       tr.warning {
-        background: rgba(255, 209, 102, 0.07);
+        background: color-mix(in srgb, var(--x-accent) 7%, transparent);
         td:first-child {
-          box-shadow: inset 3px 0 #ffd166;
+          box-shadow: inset 3px 0 var(--x-accent);
         }
       }
       tr.error {
-        background: rgba(255, 107, 107, 0.14);
+        background: color-mix(in srgb, $error 14%, transparent);
         td:first-child {
-          box-shadow: inset 3px 0 #ff9a9a;
+          box-shadow: inset 3px 0 $error;
         }
       }
       tr.debug .message {
-        color: #b8c4c7;
+        color: var(--x-muted);
       }
       .cause {
         padding-left: 1.2rem;
         text-indent: -1.2rem;
-        color: #d6dfe1;
+        color: var(--x-text);
         &::before {
           content: '↳ ';
-          color: #b8c4c7;
+          color: var(--x-muted);
         }
       }
       tbody tr:hover {
-        background: #21333e;
+        outline: 1px solid var(--x-muted);
+        outline-offset: -1px;
       }
       .time {
-        color: #b8c4c7;
+        color: var(--x-muted);
       }
       .message {
         width: 100%;
@@ -720,7 +736,7 @@
         overflow-wrap: anywhere;
       }
       .detail {
-        color: #b8c4c7;
+        color: var(--x-muted);
         font-size: 12px;
       }
     }
@@ -739,13 +755,13 @@
     .outbound-tag {
       font-weight: 600;
       &.direct {
-        color: #5fe39a;
+        color: var(--x-success);
       }
       &.blocked {
-        color: #ff9a9a;
+        color: var(--x-danger);
       }
       &.proxy {
-        color: #d3b3ff;
+        color: var(--x-purple);
       }
     }
 
@@ -753,8 +769,8 @@
       display: inline-block;
       padding: 0 0.4rem;
       border-radius: 4px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #b8c4c7;
+      background: color-mix(in srgb, var(--x-text) 10%, transparent);
+      color: var(--x-text);
       font-size: 12px;
       line-height: 1rem;
       white-space: nowrap;
@@ -764,24 +780,24 @@
       }
       &.tcp,
       &.info {
-        background: rgba(76, 194, 255, 0.15);
-        color: #4cc2ff;
+        background: color-mix(in srgb, var(--x-info) 12%, transparent);
+        color: var(--x-info);
       }
       &.udp,
       &.warning {
-        background: rgba(255, 209, 102, 0.15);
-        color: #ffd166;
+        background: color-mix(in srgb, var(--x-accent) 12%, transparent);
+        color: var(--x-accent);
       }
       &.error {
-        background: rgba(255, 107, 107, 0.2);
-        color: #ff9a9a;
+        background: color-mix(in srgb, $error 12%, transparent);
+        color: var(--x-danger);
       }
       &.dns {
-        background: rgba(176, 108, 255, 0.2);
-        color: #d3b3ff;
+        background: color-mix(in srgb, var(--x-purple) 12%, transparent);
+        color: var(--x-purple);
       }
       &.user {
-        color: #ffe600;
+        color: var(--x-accent);
       }
     }
 
@@ -790,7 +806,7 @@
       width: 8px;
     }
     .table-wrapper::-webkit-scrollbar-thumb {
-      background: #6b7f86;
+      background: var(--x-muted);
       border-radius: 4px;
     }
   }

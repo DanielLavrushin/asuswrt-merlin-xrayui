@@ -18,19 +18,19 @@
       >
         <template #item="{ element: r, index }">
           <tr>
-            <th class="drag-handle" aria-label="Drag to reorder">
+            <th class="drag-handle">
               <span class="grip drag-handle" aria-hidden="true"></span>
               <label>
                 <input type="checkbox" v-model="r.enabled" />
                 {{ $t('com.PolicyModal.rule_no', [index + 1]) }}
               </label>
             </th>
-            <td style="color: #ffcc00">{{ r.name }}</td>
+            <td style="color: var(--x-accent)">{{ r.name }}</td>
             <td>{{ r.mode }}</td>
             <td>
               <span class="row-buttons">
                 <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="editRule(r)" />
-                <input class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteRule(r)" />
+                <input :aria-label="$t('labels.delete')" class="button_gen button_gen_small" type="button" value="&#10005;" :title="$t('labels.delete')" @click.prevent="deleteRule(r)" />
               </span>
             </td>
           </tr>
@@ -38,7 +38,7 @@
       </draggable>
       <tbody v-else>
         <tr>
-          <td colspan="4" style="color: #ffcc00">{{ $t('com.PolicyModal.no_rules_defined') }}</td>
+          <td colspan="4" style="color: var(--x-accent)">{{ $t('com.PolicyModal.no_rules_defined') }}</td>
         </tr>
       </tbody>
     </table>
@@ -76,28 +76,30 @@
             {{ $t('com.PolicyModal.label_mac') }}
             <hint v-html="$t('com.PolicyModal.hint_mac')"></hint>
             <br />
-            <div class="hint-color" v-show="currentRule.mode == 'redirect'">
+            <div class="xray-note" v-show="currentRule.mode == 'redirect'">
               {{ $t('com.PolicyModal.hint_bypass_devices') }}
             </div>
-            <div class="hint-color" v-show="currentRule.mode == 'bypass'">
+            <div class="xray-note" v-show="currentRule.mode == 'bypass'">
               {{ $t('com.PolicyModal.hint_redirect_devices') }}
             </div>
           </th>
-          <td class="flex-checkbox flex-checkbox-50 height-overflow" style="max-height: 240px">
-            <label>
-              <input type="checkbox" v-model="showAll" />
-              {{ $t('com.PolicyModal.label_show_all') }}
-            </label>
-            <label v-if="devices.length > 10">
-              <input type="text" v-model="deviceFilter" class="input_15_table" placeholder="filter devices" @input="applyDeviceFilter" />
-            </label>
-            <label v-for="device in devices" :key="device.mac" v-show="(showAll || device.isOnline || device.isOrphan) && device.isVisible" :title="device.mac">
-              <input type="checkbox" :value="device.mac" v-model="currentRule.mac" />
-              {{ device.isOnline ? '🟢 ' : '⚪ ' }}
-              {{ device.isOrphan ? '❌ ' : '' }}
-              {{ device.isWireless ? '🛜 ' : '' }}
-              {{ device.name || device.mac }}
-            </label>
+          <td>
+            <div class="flex-checkbox flex-checkbox-50 height-overflow" style="max-height: 240px">
+              <label>
+                <input type="checkbox" v-model="showAll" />
+                {{ $t('com.PolicyModal.label_show_all') }}
+              </label>
+              <label v-if="devices.length > 10">
+                <input type="text" v-model="deviceFilter" class="input_15_table" placeholder="filter devices" @input="applyDeviceFilter" />
+              </label>
+              <label v-for="device in devices" :key="device.mac" v-show="(showAll || device.isOnline || device.isOrphan) && device.isVisible" :title="device.mac">
+                <input type="checkbox" :value="device.mac" v-model="currentRule.mac" />
+                {{ device.isOnline ? '🟢 ' : '⚪ ' }}
+                {{ device.isOrphan ? '❌ ' : '' }}
+                {{ device.isWireless ? '🛜 ' : '' }}
+                {{ device.name || device.mac }}
+              </label>
+            </div>
           </td>
         </tr>
         <tr>
@@ -110,7 +112,7 @@
                 {{ opt.name }}
               </option>
             </select>
-            <span class="hint-color">
+            <span class="xray-note">
               [<a href="https://www.speedguide.net/ports.php" target="_blank">search1</a>] [<a
                 href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml"
                 target="_blank"
@@ -124,10 +126,10 @@
             {{ $t('com.PolicyModal.label_tcp_ports') }}
             <hint v-html="$t('com.PolicyModal.hint_tcp_ports')"></hint>
             <br />
-            <div class="hint-color" v-show="currentRule.mode == 'bypass'">
+            <div class="xray-note" v-show="currentRule.mode == 'bypass'">
               {{ $t('com.PolicyModal.hint_bypass') }}
             </div>
-            <div class="hint-color" v-show="currentRule.mode == 'redirect'">
+            <div class="xray-note" v-show="currentRule.mode == 'redirect'">
               {{ $t('com.PolicyModal.hint_redirect') }}
             </div>
           </th>
@@ -140,10 +142,10 @@
             {{ $t('com.PolicyModal.label_udp_ports') }}
             <hint v-html="$t('com.PolicyModal.hint_udp_ports')"></hint>
             <br />
-            <div class="hint-color" v-show="currentRule.mode == 'bypass'">
+            <div class="xray-note" v-show="currentRule.mode == 'bypass'">
               {{ $t('com.PolicyModal.hint_bypass') }}
             </div>
-            <div class="hint-color" v-show="currentRule.mode == 'redirect'">
+            <div class="xray-note" v-show="currentRule.mode == 'redirect'">
               {{ $t('com.PolicyModal.hint_redirect') }}
             </div>
           </th>
@@ -327,15 +329,15 @@
 </script>
 
 <style scoped>
-  th :deep(.hint-color) {
+  th :deep(.xray-note) {
     width: 100%;
   }
   .online {
     font-weight: bold;
-    color: #00ff7f;
+    color: var(--x-success);
   }
   .orphan {
-    color: #ff4d4d;
+    color: var(--x-danger);
     text-decoration: line-through;
   }
 </style>

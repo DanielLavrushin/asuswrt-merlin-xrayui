@@ -37,7 +37,7 @@
               <select class="input_option" v-model="transport.network">
                 <option v-for="(opt, index) in transportOptions" :key="index" :value="opt">{{ opt }}</option>
               </select>
-              <span class="hint-color">default: tcp</span>
+              <span class="xray-note">default: tcp</span>
             </td>
           </tr>
           <tr class="unlocked">

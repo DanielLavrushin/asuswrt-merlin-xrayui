@@ -92,7 +92,7 @@
               <hint v-html="$t('com.ImportConfigModal.hint_routing_mode')"></hint>
             </th>
             <td>
-              <div class="radio-group">
+              <div class="radio-group" role="radiogroup" :aria-label="$t('com.ImportConfigModal.label_routing_mode')">
                 <div>
                   <input type="radio" v-model="state.routingMode" value="basic" id="routing-basic" />
                   <label for="routing-basic">{{ $t('com.ImportConfigModal.opt_routing_basic') }}</label>

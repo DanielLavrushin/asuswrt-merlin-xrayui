@@ -15,10 +15,12 @@
               <hint v-html="$t('com.SniffingModal.hint_enabled')"></hint>
             </th>
             <td>
-              <input type="radio" v-model="sniffing.enabled" class="input" :value="true" :id="'snifon'" />
-              <label class="settingvalue" :for="'snifon'">{{ $t('labels.enabled') }}</label>
-              <input type="radio" v-model="sniffing.enabled" class="input" :value="false" :id="'snifoff'" />
-              <label class="settingvalue" :for="'snifoff'">{{ $t('labels.disabled') }}</label>
+              <div role="radiogroup" :aria-label="$t('com.SniffingModal.label_enabled')">
+                <input type="radio" v-model="sniffing.enabled" class="input" :value="true" :id="'snifon'" />
+                <label class="settingvalue" :for="'snifon'">{{ $t('labels.enabled') }}</label>
+                <input type="radio" v-model="sniffing.enabled" class="input" :value="false" :id="'snifoff'" />
+                <label class="settingvalue" :for="'snifoff'">{{ $t('labels.disabled') }}</label>
+              </div>
             </td>
           </tr>
           <tr v-if="sniffing.enabled">
@@ -27,10 +29,12 @@
               <hint v-html="$t('com.SniffingModal.hint_metadata_only')"></hint>
             </th>
             <td>
-              <input type="radio" v-model="sniffing.metadataOnly" class="input" :value="true" :id="'metaon'" />
-              <label class="settingvalue" :for="'metaon'">{{ $t('labels.enabled') }}</label>
-              <input type="radio" v-model="sniffing.metadataOnly" class="input" :value="false" :id="'metaoff'" />
-              <label class="settingvalue" :for="'metaoff'">{{ $t('labels.disabled') }}</label>
+              <div role="radiogroup" :aria-label="$t('com.SniffingModal.label_metadata_only')">
+                <input type="radio" v-model="sniffing.metadataOnly" class="input" :value="true" :id="'metaon'" />
+                <label class="settingvalue" :for="'metaon'">{{ $t('labels.enabled') }}</label>
+                <input type="radio" v-model="sniffing.metadataOnly" class="input" :value="false" :id="'metaoff'" />
+                <label class="settingvalue" :for="'metaoff'">{{ $t('labels.disabled') }}</label>
+              </div>
             </td>
           </tr>
           <tr v-if="sniffing.enabled && !sniffing.metadataOnly">
@@ -52,7 +56,7 @@
             </th>
             <td>
               <input type="checkbox" v-model="sniffing.routeOnly" class="input" :id="'snifrouteonly'" />
-              <span class="hint-color">default: false</span>
+              <span class="xray-note">default: false</span>
             </td>
           </tr>
           <tr v-if="sniffing.enabled">
@@ -61,7 +65,7 @@
               <hint v-html="$t('com.SniffingModal.hint_domains_excluded')"></hint>
             </th>
             <td>
-              <a v-if="sniffing.domainsExcluded">{{ $t('labels.items', [sniffing.domainsExcluded.length]) }}</a>
+              <span class="items-count" v-if="sniffing.domainsExcluded">{{ $t('labels.items', [sniffing.domainsExcluded.length]) }}</span>
               <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_domains_exclude" />
               <modal width="500" ref="modalDomains" :title="$t('com.SniffingModal.modal_domains_title')">
                 <div class="formfontdesc">
@@ -79,7 +83,7 @@
               <hint v-html="$t('com.SniffingModal.hint_ips_excluded')"></hint>
             </th>
             <td>
-              <a v-if="sniffing.ipsExcluded">{{ $t('labels.items', [sniffing.ipsExcluded.length]) }}</a>
+              <span class="items-count" v-if="sniffing.ipsExcluded">{{ $t('labels.items', [sniffing.ipsExcluded.length]) }}</span>
               <input class="button_gen button_gen_small" type="button" :value="$t('labels.manage')" @click.prevent="manage_ips_exclude" />
               <modal width="500" ref="modalIps" :title="$t('com.SniffingModal.modal_ips_title')">
                 <div class="formfontdesc">

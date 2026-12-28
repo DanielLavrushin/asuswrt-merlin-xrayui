@@ -16,7 +16,7 @@ All notable changes to XRAYUI are documented in this file.
 ### Fixed
 
 - In the ASUSWRT 6 design, settings windows opened outside the visible part of the page, and hints did not open.
-- In the routing rule window, **Tab** or **Enter** wrote `geosite:undefined` into the rule when the list of suggestions was open and none was selected. A click on the name of a user did not select this user.
+- In the routing rule window, **Tab** or **Enter** wrote `geosite:undefined` into the rule when the list of suggestions was open and none was selected. A click on the name of a user did not select this user. In the **Associated rules** of a DNS server, a rule without a friendly name was an empty row.
 - A language change in the header of the router's page opened a second browser tab or did nothing, and the XRAYUI page kept the old language.
 
 ## [0.73.0] - 2026-12-26

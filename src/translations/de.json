@@ -517,6 +517,7 @@
       "search": "Suche",
       "issuer_filter": "Aussteller-Filter",
       "country_filter": "Länder-Filter",
+      "sort_label": "Sortierung",
       "sort_by_proximity": "Nach Nähe sortieren",
       "sort_by_ip": "Nach IP sortieren",
       "sort_by_domain": "Nach Domain sortieren",

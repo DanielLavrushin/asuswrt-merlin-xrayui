@@ -1114,6 +1114,7 @@
       "search": "Поиск",
       "issuer_filter": "Фильтр по издателю",
       "country_filter": "Фильтр по стране",
+      "sort_label": "Сортировка",
       "sort_by_proximity": "Сортировать по близости",
       "sort_by_ip": "Сортировать по IP",
       "sort_by_domain": "Сортировать по домену",

@@ -28,12 +28,12 @@
             </th>
 
             <td style="color: var(--x-accent)">
-              {{ !r.name ? getRuleName(r) : r.name }}
+              {{ ruleLabel(r) }}
             </td>
             <td>
               <select
                 class="input_option rule-target"
-                :aria-label="`${r.name || getRuleName(r)}: ${$t('com.RulesModal.reassign_field_outbound')}`"
+                :aria-label="`${ruleLabel(r)}: ${$t('com.RulesModal.reassign_field_outbound')}`"
                 :value="targetKey(r)"
                 @change="retarget([r], ($event.target as HTMLSelectElement).value)"
               >
@@ -316,7 +316,7 @@
   import { defineComponent, ref, computed, nextTick, watch, toRaw, Ref } from 'vue';
   import Modal from '@main/Modal.vue';
   import xrayConfig from '@/modules/XrayConfig';
-  import { XrayRoutingRuleObject } from '@/modules/CommonObjects';
+  import { ruleLabel, XrayRoutingRuleObject } from '@/modules/CommonObjects';
   import { coreSupports } from '@/modules/CoreVersion';
   import Hint from '@main/Hint.vue';
   import draggable from 'vuedraggable';
@@ -584,19 +584,6 @@
         modalAdd.value?.close();
       };
 
-      const getRuleName = (rule: XrayRoutingRuleObject): string => {
-        const summarize = (arr?: string[]): string => {
-          if (!arr || arr.length === 0) return 'n/a';
-          return arr.length > 3 ? arr.slice(0, 3).join(', ') + ' …' : arr.join(', ');
-        };
-
-        const outbound = rule.balancerTag ? `⚖ ${rule.balancerTag}` : rule.outboundTag || 'n/a';
-        const domains = summarize(rule.domain);
-        const ips = summarize(rule.ip);
-
-        return `to ${outbound} | dmns: ${domains} | ips: ${ips}`;
-      };
-
       const show = (onCloseAction: (rules: XrayRoutingRuleObject[], disabledRules: XrayRoutingRuleObject[]) => void) => {
         currentRule.value = new XrayRoutingRuleObject();
 
@@ -822,7 +809,7 @@
         editRule,
         saveRule,
         show,
-        getRuleName,
+        ruleLabel,
         balancerNowText,
         onTargetTypeChange,
         on_off_rule,

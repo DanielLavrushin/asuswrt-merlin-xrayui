@@ -12,7 +12,7 @@
           <tr class="data_tr">
             <td>
               <input v-model="server.address" class="input_25_table" placeholder="address" v-show="server.address != 'fakedns'" />
-              <button type="button" v-show="server.address == 'fakedns'" style="color: var(--x-accent)" @click="set_fakedns()">{{ server.address }}</button>
+              <button type="button" v-show="server.address == 'fakedns'" class="hint" @click="set_fakedns()">{{ server.address }}</button>
             </td>
             <td>
               <button type="button" @click.prevent="show_advanced()" class="button_gen button_gen_small">{{ $t('com.DnsServersModal.advanced') }}</button>
@@ -33,7 +33,7 @@
               <td>
                 <button type="button" v-if="(typeof server === 'string') == false" @click.prevent="manage(server, index)" class="button_gen button_gen_small">{{ $t('labels.edit') }}</button>
                 <button type="button" @click.prevent="remove(server)" :aria-label="$t('labels.delete')" :title="$t('labels.delete')" class="button_gen button_gen_small">&#10005;</button>
-                <button type="button" class="button_gen button_gen_small" @click="reorder(server, index)" v-if="index > 0">&#8593;</button>
+                <button type="button" v-if="index > 0" @click="reorder(server, index)" :aria-label="$t('labels.reorder')" :title="$t('labels.reorder')" class="button_gen button_gen_small">&#8593;</button>
               </td>
             </tr>
           </template>
@@ -58,7 +58,7 @@
             </th>
             <td>
               <input v-model="server.address" class="input_25_table" placeholder="address" v-show="server.address != 'fakedns'" />
-              <button type="button" v-show="server.address == 'fakedns'" style="color: var(--x-accent)" @click="set_fakedns()">{{ server.address }}</button>
+              <button type="button" v-show="server.address == 'fakedns'" class="hint" @click="set_fakedns()">{{ server.address }}</button>
               <button type="button" v-if="hasFakeDns && server.address !== 'fakedns'" @click.prevent="set_fakedns()" class="button_gen button_gen_small">
                 {{ $t('com.FakeDns.fakedns') }}
               </button>
@@ -96,10 +96,10 @@
                   <tbody>
                     <tr v-for="r in rules" :key="r.idx" style="height: 28px">
                       <td>
-                        <input type="checkbox" v-model="server.rules" :value="r" :aria-label="r.name" />
+                        <input type="checkbox" v-model="server.rules" :value="r" :aria-label="ruleLabel(r)" />
                       </td>
                       <td>
-                        {{ r.name }}
+                        {{ ruleLabel(r) }}
                         <hint v-html="domainHint(r.domain)" />
                       </td>
                     </tr>
@@ -156,7 +156,7 @@
 </template>
 <script lang="ts">
   import { computed, defineComponent, ref } from 'vue';
-  import { XrayDnsServerObject, XrayRoutingRuleObject } from '@/modules/CommonObjects';
+  import { ruleLabel, XrayDnsServerObject, XrayRoutingRuleObject } from '@/modules/CommonObjects';
   import Modal from '@main/Modal.vue';
   import Hint from '@main/Hint.vue';
   import xrayConfig from '@/modules/XrayConfig';
@@ -303,6 +303,7 @@
         show_advanced,
         set_fakedns,
         domainHint,
+        ruleLabel,
         XrayDnsServerObject
       };
     }

@@ -99,15 +99,15 @@
 
             <div class="controls">
               <input class="input_20_table input_small" type="text" v-model="filterText" :placeholder="$t('com.Rtls.search') || 'Search...'" />
-              <select class="input_option input_small" v-model="issuerFilter">
+              <select class="input_option input_small" v-model="issuerFilter" :aria-label="$t('com.Rtls.issuer_filter')">
                 <option value="All">{{ $t('com.Rtls.issuer_filter') || 'Issuer: All' }}</option>
                 <option v-for="i in issuers" :key="i" :value="i">{{ i }}</option>
               </select>
-              <select class="input_option input_small" v-model="countryFilter">
+              <select class="input_option input_small" v-model="countryFilter" :aria-label="$t('com.Rtls.country_filter')">
                 <option value="All">{{ $t('com.Rtls.country_filter') || 'Country: All' }}</option>
                 <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
               </select>
-              <select class="input_option input_small" v-model="sortKey">
+              <select class="input_option input_small" v-model="sortKey" :aria-label="$t('com.Rtls.sort_label')">
                 <option value="proximity">{{ $t('com.Rtls.sort_by_proximity') || 'Sort: Proximity' }}</option>
                 <option value="ip">{{ $t('com.Rtls.sort_by_ip') || 'Sort: IP' }}</option>
                 <option value="domain">{{ $t('com.Rtls.sort_by_domain') || 'Sort: Domain' }}</option>

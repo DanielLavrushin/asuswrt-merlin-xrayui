@@ -1115,6 +1115,7 @@
       "search": "Search",
       "issuer_filter": "Issuer Filter",
       "country_filter": "Country Filter",
+      "sort_label": "Sort by",
       "sort_by_proximity": "Sort by Proximity",
       "sort_by_ip": "Sort by IP",
       "sort_by_domain": "Sort by Domain",

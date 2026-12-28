@@ -707,6 +707,16 @@ export class XrayRoutingRuleObject {
   };
 }
 
+export const ruleLabel = (rule: XrayRoutingRuleObject): string => {
+  if (rule.name) return rule.name;
+  const summarize = (list?: string[]) => {
+    if (!list?.length) return 'n/a';
+    return list.length > 3 ? list.slice(0, 3).join(', ') + ' …' : list.join(', ');
+  };
+  const outbound = rule.balancerTag ? `⚖ ${rule.balancerTag}` : rule.outboundTag || 'n/a';
+  return `to ${outbound} | dmns: ${summarize(rule.domain)} | ips: ${summarize(rule.ip)}`;
+};
+
 type StreamKey = keyof XrayStreamSettingsObject;
 
 const NET_KEEP: Record<string, StreamKey[]> = {

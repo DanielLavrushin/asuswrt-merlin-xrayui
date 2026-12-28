@@ -1110,6 +1110,7 @@
       "search": "搜索",
       "issuer_filter": "颁发者筛选",
       "country_filter": "国家筛选",
+      "sort_label": "排序方式",
       "sort_by_proximity": "按接近度排序",
       "sort_by_ip": "按 IP 排序",
       "sort_by_domain": "按域名排序",

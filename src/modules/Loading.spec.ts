@@ -1,5 +1,5 @@
 import { EngineLoadingProgress } from './Engine';
-import { hideLoading, loading, showLoading, updateLoadingProgress } from './Loading';
+import { hideLoading, loading, showLoading, unlockPage, updateLoadingProgress } from './Loading';
 
 describe('loading overlay state', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -22,6 +22,19 @@ describe('loading overlay state', () => {
     jest.advanceTimersByTime(60000);
     expect(loading.visible).toBe(true);
     hideLoading();
+    expect(loading.visible).toBe(false);
+  });
+
+  it('unlocks a page that a firmware menu locked, but not one that waits for the router', () => {
+    showLoading(null, new EngineLoadingProgress());
+    unlockPage();
+    expect(loading.visible).toBe(true);
+    updateLoadingProgress(new EngineLoadingProgress(40, 'Restarting'));
+    unlockPage();
+    expect(loading.visible).toBe(true);
+    hideLoading();
+    showLoading();
+    unlockPage();
     expect(loading.visible).toBe(false);
   });
 

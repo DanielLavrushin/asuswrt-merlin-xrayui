@@ -1110,6 +1110,7 @@
       "search": "Пошук",
       "issuer_filter": "Фільтр за видавцем",
       "country_filter": "Фільтр за країною",
+      "sort_label": "Сортування",
       "sort_by_proximity": "Сортувати за близькістю",
       "sort_by_ip": "Сортувати за IP",
       "sort_by_domain": "Сортувати за доменом",

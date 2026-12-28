@@ -79,6 +79,7 @@
   import { useI18n } from 'vue-i18n';
   import engine, { EngineResponseConfig, SubmitActions } from '@/modules/Engine';
   import { coreSupports, getCoreVersion } from '@/modules/CoreVersion';
+  import { unlockPage } from '@/modules/Loading';
   import { XhttpConfigError } from '@/modules/TransportObjects';
   import { ApplyCheckError, balancersWithoutOutbounds, checkBeforeApply } from '@/modules/ApplyChecks';
 
@@ -169,7 +170,7 @@
         if (engine.unloadConfirmed || !engine.hasUnappliedChanges(config.value)) return;
         event.preventDefault();
         event.returnValue = '';
-        setTimeout(() => window.hideLoading());
+        setTimeout(unlockPage);
       };
       onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
       onBeforeUnmount(() => {
@@ -194,10 +195,7 @@
         )
           return;
 
-        if (logsManager.value?.follow) {
-          logsManager.value.follow = false;
-          window.showLoading(6);
-        }
+        if (logsManager.value) logsManager.value.follow = false;
 
         try {
           await engine.executeWithLoadingProgress(async () => {

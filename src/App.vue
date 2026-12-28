@@ -549,10 +549,14 @@
       pointer-events: auto;
     }
 
-    .unlocked * {
+    .unlocked :where(:not(.xray-tooltip, .xray-tooltip *)) {
       position: relative;
       z-index: 4;
       pointer-events: auto;
+    }
+
+    .unlocked :has(.xray-tooltip) {
+      z-index: 5;
     }
   }
 

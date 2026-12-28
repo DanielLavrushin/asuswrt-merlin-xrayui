@@ -10,6 +10,7 @@
         <th>{{ $t('com.Inbounds.label_create_new') }}</th>
         <td>
           <select class="input_option" v-model="selectedInboundType" @keydown="openList" @change="edit_proxy()">
+            <option :value="undefined" disabled hidden></option>
             <option v-for="(opt, index) in availableProxies" :key="index" :value="opt.protocol">
               {{ opt.protocol }}
             </option>

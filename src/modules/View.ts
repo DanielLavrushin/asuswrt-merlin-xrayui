@@ -46,7 +46,7 @@ export const placeBeside = (box: HTMLElement, anchor: DOMRect, x = anchor.left) 
   const end = start + (scale * Number.parseFloat(view.getPropertyValue('--x-view-height')) || window.innerHeight);
   const left = Math.max(8, Math.min(x, window.innerWidth - area.width - 8));
   const isAbove = anchor.bottom + area.height > end && anchor.top - start > end - anchor.bottom;
-  const top = isAbove ? Math.max(start, anchor.top - area.height) : anchor.bottom;
+  const top = Math.max(start, Math.min(isAbove ? anchor.top - area.height : anchor.bottom, end - area.height));
   box.style.left = `${(left - area.left) / scale}px`;
   box.style.top = `${(top - area.top) / scale}px`;
 };

@@ -48,6 +48,7 @@
             <span class="xray-note"></span>
           </td>
         </tr>
+        <freedom-firewall v-if="supportsRules" :settings="proxy.settings"></freedom-firewall>
       </tbody>
       <tbody v-if="proxy.settings.fragment">
         <tr>
@@ -160,10 +161,12 @@
   </div>
 </template>
 <script lang="ts">
-  import { defineComponent, ref } from 'vue';
+  import { computed, defineComponent, ref } from 'vue';
   import OutboundCommon from './OutboundCommon.vue';
+  import FreedomFirewall from './FreedomFirewall.vue';
   import { XrayNoiseObject, XrayProtocol } from '@/modules/CommonObjects';
   import { XrayFreedomOutboundObject, XrayOutboundObject } from '@/modules/OutboundObjects';
+  import { coreSupports } from '@/modules/CoreVersion';
   import Modal from '@main/Modal.vue';
   import Hint from '@main/Hint.vue';
 
@@ -171,6 +174,7 @@
     name: 'FreedomOutbound',
     components: {
       OutboundCommon,
+      FreedomFirewall,
       Modal,
       Hint
     },
@@ -209,6 +213,7 @@
 
       return {
         proxy,
+        supportsRules: computed(() => coreSupports('freedomRules')),
         modalNoise,
         modalNoises,
         noiseItem,

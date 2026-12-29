@@ -294,6 +294,49 @@ export class XrayLoopbackOutboundObject implements IProtocolType {
   };
 }
 
+export interface XrayFreedomReplyObject {
+  type?: string;
+  customResponseData?: string;
+}
+
+export class XrayFreedomRuleObject {
+  static readonly actionOptions = ['allow', 'block'];
+  static readonly networkOptions = ['', 'tcp', 'udp'];
+  static readonly logLevelOptions = ['debug', 'info', 'warning', 'error', 'none'];
+  static readonly replyOptions = ['none', 'http', 'custom'];
+
+  public action = 'allow';
+  public network?: string | string[];
+  public port?: string | number;
+  public ip?: string | string[];
+  public delay?: string | number;
+  public blockDelay?: string | number;
+  public logLevel?: string;
+  public reply?: XrayFreedomReplyObject;
+
+  static normalize(rule: XrayFreedomRuleObject): XrayFreedomRuleObject {
+    const action = rule.action?.toLowerCase();
+    const blocks = action === 'block';
+    const network = splitList(rule.network).map((name) => name.toLowerCase());
+    const ip = splitList(rule.ip);
+    const renamed = coreSupports('freedomRuleDelay');
+    const delay = String((renamed ? rule.blockDelay ?? rule.delay : rule.delay) ?? '').trim();
+    const logLevel = rule.logLevel?.toLowerCase();
+    const type = rule.reply?.type?.toLowerCase();
+    return {
+      ...rule,
+      action,
+      network: network.includes('tcp') && network.includes('udp') ? undefined : network.join(',') || undefined,
+      port: rule.port === 0 ? undefined : splitList(rule.port).join(',') || undefined,
+      ip: ip.length > 0 ? ip : undefined,
+      delay: blocks && delay !== '30-90' ? delay || undefined : undefined,
+      blockDelay: blocks && !renamed ? rule.blockDelay : undefined,
+      logLevel: blocks && logLevel !== 'info' ? logLevel || undefined : undefined,
+      reply: blocks && type && type !== 'none' ? { type, customResponseData: type === 'custom' ? rule.reply?.customResponseData : undefined } : undefined
+    };
+  }
+}
+
 export class XrayFreedomOutboundObject implements IProtocolType {
   static readonly strategyOptions = ['AsIs', 'UseIP', 'UseIPv4', 'UseIPv6'];
   static readonly fragmentOptions = ['1-3', 'tlshello'];
@@ -302,8 +345,21 @@ export class XrayFreedomOutboundObject implements IProtocolType {
   public fragment?: { packets: string; length: string; interval: string } | null = { packets: '', length: '100-200', interval: '10-20' };
   public noises?: XrayNoiseObject[] = [];
   public proxyProtocol? = 0; // 0: off, 1, 2
+  public firewall?: XrayFreedomRuleObject[];
+  public finalRules?: XrayFreedomRuleObject[];
+
+  static readonly rulesOf = (settings: XrayFreedomOutboundObject): XrayFreedomRuleObject[] =>
+    (coreSupports('freedomFirewall') ? settings.firewall ?? settings.finalRules : settings.finalRules ?? settings.firewall) ?? [];
+
+  static readonly setRules = (settings: XrayFreedomOutboundObject, rules: XrayFreedomRuleObject[]): void => {
+    const written = rules.length > 0 ? rules : undefined;
+    const renamed = coreSupports('freedomFirewall');
+    settings.firewall = renamed ? written : undefined;
+    settings.finalRules = renamed ? undefined : written;
+  };
 
   normalize = (): this | undefined => {
+    XrayFreedomOutboundObject.setRules(this, XrayFreedomOutboundObject.rulesOf(this).map(XrayFreedomRuleObject.normalize));
     this.domainStrategy = this.domainStrategy === 'AsIs' ? undefined : this.domainStrategy;
     this.fragment = this.fragment?.packets === '' ? undefined : this.fragment;
     this.redirect = this.redirect === '' ? undefined : this.redirect;

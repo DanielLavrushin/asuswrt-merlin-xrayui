@@ -4,9 +4,17 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Firewall** in the settings of a Freedom outbound allows or blocks destinations by address, port and network. An `allow` rule lets clients of `VLESS`, `VMess`, `Trojan` and other proxy inbounds open the router's page or a device in the local network, which Xray blocks by default. The setting needs Xray 26.5.3 or newer.
+
 ### Fixed
 
 - Xray-core 26.12.22 still did not start on routers that have the `busybox` package from Entware. XRAYUI took this core for a much older one there, so every start and every **Apply** put VLESS, VMess, Trojan, Shadowsocks, SOCKS and HTTP outbounds back into the old format, even after a correction by hand.
+
+### Security
+
+- **Hide sensitive data** left a public IP address readable when it was written with a leading `!`, for example in a routing rule. An address with `/32` or `/128` stayed readable where it was repeated, such as in a tag.
 
 ## [0.74.0] - 2026-12-28
 

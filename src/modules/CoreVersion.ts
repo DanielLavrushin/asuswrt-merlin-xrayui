@@ -62,7 +62,10 @@ const CORE_FEATURES = {
   tlsUseSystemCA: { since: '26.10.21' },
   xhttpBrutalCongestion: { until: '26.12.22' },
   emptyDnsServers: { until: '26.12.22' },
-  legacyReverse: { until: '26.4.25' }
+  legacyReverse: { until: '26.4.25' },
+  freedomRules: { since: '26.5.3' },
+  freedomRuleDelay: { since: '26.11.9' },
+  freedomFirewall: { since: '26.12.22' }
 } as const satisfies Record<string, CoreFeatureRule>;
 
 export type CoreFeature = keyof typeof CORE_FEATURES;

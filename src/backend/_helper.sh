@@ -862,6 +862,10 @@ CORE_FORMAT_JQ='
                 | del(.finalmask | select(. == {}))
               end
         ) end;
+    def freedom_rules(name):
+        if IN(.protocol; "freedom", "direct") and (.settings | type) == "object" and (.settings | has("firewall") or has("finalRules")) then
+            .settings |= ((.[name] // .firewall // .finalRules) as $rules | del(.firewall, .finalRules) | if $rules == null then . else .[name] = $rules end)
+        else . end;
     def core_config:
         .inbounds[]? |= core_transport
         | if (.dns | type) == "object" and ((.dns.servers // []) | length) == 0
@@ -870,6 +874,11 @@ CORE_FORMAT_JQ='
 
 core_outbound_filter() {
     printf 'transport_names | '
+    if core_before "26.12.22"; then
+        printf 'freedom_rules("finalRules") | '
+    else
+        printf 'freedom_rules("firewall") | '
+    fi
     if core_before "26.3.23"; then
         echo 'nest_outbound | udp_hop("hysteria")'
     elif core_before "26.9.9"; then

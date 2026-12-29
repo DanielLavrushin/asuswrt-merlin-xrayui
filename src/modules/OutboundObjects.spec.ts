@@ -2,6 +2,7 @@ import { XrayFreedomOutboundObject, XrayOutboundObject, XrayVlessOutboundObject 
 import { XrayStreamSettingsObject, XrayVlessServerObject } from './CommonObjects';
 import { IClient } from './Interfaces';
 import { XrayVlessClientObject } from './ClientsObjects';
+import { setCoreVersion } from './CoreVersion';
 
 jest.mock('class-transformer', () => ({
   plainToInstance: jest.fn((_cls, obj) => obj)
@@ -114,6 +115,72 @@ describe('XrayOutboundObject', () => {
       const result = ob.normalize();
       expect(result).toBe(ob);
       expect(result!.subPool).toBeUndefined();
+    });
+  });
+
+  describe('XrayFreedomOutboundObject rules', () => {
+    const rules = [
+      { action: 'block', ip: ['192.168.50.7'] },
+      { action: 'allow', ip: ['192.168.50.1'], port: '80,8443' }
+    ];
+    const normalized = (settings: Partial<XrayFreedomOutboundObject>) => JSON.parse(JSON.stringify(Object.assign(new XrayFreedomOutboundObject(), settings).normalize() ?? {}));
+
+    afterEach(() => setCoreVersion('0.0.0'));
+
+    it.each([
+      ['26.5.3', 'finalRules'],
+      ['26.11.9', 'finalRules'],
+      ['26.12.22', 'firewall'],
+      ['0.0.0', 'firewall']
+    ])('writes the rules under the name core %s reads: %s', (core, name) => {
+      setCoreVersion(core);
+
+      expect(normalized({ firewall: rules })).toEqual({ [name]: rules });
+      expect(normalized({ finalRules: rules })).toEqual({ [name]: rules });
+    });
+
+    it.each([
+      ['26.11.9', 'finalRules', rules],
+      ['26.12.22', 'firewall', [rules[0]]]
+    ])('keeps the list core %s applies when both are set', (core, name, expected) => {
+      setCoreVersion(core);
+
+      expect(normalized({ firewall: [rules[0]], finalRules: rules })).toEqual({ [name]: expected });
+    });
+
+    it('drops an empty list', () => {
+      expect(normalized({ firewall: [], finalRules: [] })).toEqual({});
+    });
+
+    it('drops defaults and empty fields', () => {
+      const rule = { action: 'block', network: 'tcp,udp', port: '', ip: [], delay: '30-90', logLevel: 'info', reply: { type: 'none' } };
+
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [{ action: 'block' }] });
+    });
+
+    it('reads the number 0 as all ports, as Xray does', () => {
+      expect(normalized({ firewall: [{ action: 'block', ip: ['203.0.113.7'], port: 0 }] })).toEqual({ firewall: [{ action: 'block', ip: ['203.0.113.7'] }] });
+    });
+
+    it('drops the fields an allow rule must not have', () => {
+      const rule = { action: 'Allow', ip: '192.168.50.1', port: 80, delay: 5, blockDelay: 5, logLevel: 'none', reply: { type: 'http' } };
+
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [{ action: 'allow', ip: ['192.168.50.1'], port: '80' }] });
+    });
+
+    it.each([
+      ['26.10.31', { blockDelay: '5' }],
+      ['26.11.9', { delay: '5' }]
+    ])('keeps the delay under the name core %s reads', (core, expected) => {
+      setCoreVersion(core);
+
+      expect(normalized({ finalRules: [{ action: 'block', blockDelay: '5' }] })).toEqual({ finalRules: [{ action: 'block', ...expected }] });
+    });
+
+    it('keeps the other fields of a hand-written rule', () => {
+      const rule = { action: 'block', network: 'udp', logLevel: 'none', reply: { type: 'custom', customResponseData: 'aGk=' }, note: 'x' };
+
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [rule] });
     });
   });
 

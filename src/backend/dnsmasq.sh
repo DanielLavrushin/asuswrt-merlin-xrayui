@@ -125,7 +125,8 @@ dnsmasq_rule_entries() {
             and ((.streamSettings.sockopt.interface // "") == "")
             and ((.streamSettings.sockopt.mark // 0) == 0)
             and ((.sendThrough // "0.0.0.0") | (. == "0.0.0.0" or . == "::" or . == ""))
-            and ((.proxySettings.tag // "") == "");
+            and ((.proxySettings.tag // "") == "")
+            and (any((.settings.firewall, .settings.finalRules) | arr[]; (.action // "" | ascii_downcase) == "block") | not);
         [ (.outbounds // [])[] | select(plain_freedom) | .tag | strings ] as $free
         | (.dns.tag // "") as $dns
         | (.routing.rules // [])[]

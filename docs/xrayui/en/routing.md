@@ -458,6 +458,22 @@ Then select the balancer tag from the dropdown. Rules with a balancer target sho
 - IPv6 traffic not being handled
 - Cached DNS responses from a previous configuration
 
+### Clients of an inbound cannot open the router's page or a LAN device
+
+Xray does not let clients of `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Hysteria` and `WireGuard` inbounds reach private addresses through `freedom`. The connection hangs and then closes. A routing rule alone does not change this. Access takes three steps:
+
+1. In the settings of the `freedom` outbound, open **Firewall** and add a rule with the action `allow` and the address, for example `192.168.50.1`. **Ports** limits the access, for example `80,8443`. **Firewall** appears with Xray 26.5.3 or newer.
+2. Check that a routing rule sends the address to this outbound and that no rule above it blocks the address.
+3. On the client device, check that the app sends private addresses through the proxy. Many apps connect to them directly.
+
+> [!warning]
+> Every client whose traffic leaves through this outbound gets access to the allowed addresses.
+
+To give access to one client only:
+
+1. Create a second `freedom` outbound, for example with the tag `lan`, and add the `allow` rule there. The first `freedom` outbound stays without it.
+2. Add a routing rule above the others: the client in **Apply to Users**, the address in **Target IP List**, and `lan` as the outbound.
+
 ### Debugging
 
 Enable logs: General Options → Logs → **Access logs**, level `info` or `debug`.

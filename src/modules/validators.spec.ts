@@ -1,4 +1,4 @@
-import { filterIPAddressKey, isPortList, normalizeIPAddress } from './validators';
+import { filterIPAddressKey, isIPRule, isPortList, normalizeIPAddress } from './validators';
 
 const press = (key: string, modifiers: Partial<KeyboardEventInit> = {}) => {
   const event = {
@@ -42,6 +42,22 @@ describe('filterIPAddressKey', () => {
   it('blocks astral characters counted by code point', () => {
     expect(press('😀')).toBe(true);
   });
+});
+
+describe('isIPRule', () => {
+  it.each(['192.168.50.1', '10.0.0.0/8', '0.0.0.0/0', '::1', 'fd00::/8', '!10.0.0.0/8', 'geoip:private', '!geoip:cn', 'geoip:!cn', 'ext:geoip_custom.dat:viber', 'ext-ip:custom.dat:tag'])(
+    'accepts "%s"',
+    (rule) => {
+      expect(isIPRule(rule)).toBe(true);
+    }
+  );
+
+  it.each(['', '!', '192.168.50', '192.168.50.1-192.168.50.9', 'router.lan', '10.0.0.0/33', 'fd00::/129', '10.0.0.0/', '10.0.0.0/8/8', 'geoip:', 'geoip:!', 'ext:tag', 'ext:xrayui:viber'])(
+    'refuses "%s"',
+    (rule) => {
+      expect(isIPRule(rule)).toBe(false);
+    }
+  );
 });
 
 describe('isPortList', () => {

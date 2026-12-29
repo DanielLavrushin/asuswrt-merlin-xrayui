@@ -152,15 +152,31 @@ describe('XrayOutboundObject', () => {
       expect(normalized({ firewall: [], finalRules: [] })).toEqual({});
     });
 
-    it.each([
-      ['a rule without addresses', { action: 'allow', port: '443' }],
-      ['a rule with an empty address list', { action: 'allow', ip: [] }],
-      ['a block rule', { action: 'block', ip: ['192.168.50.1'] }],
-      ['a rule for one network', { action: 'allow', network: 'udp', ip: ['192.168.50.1'] }]
-    ])('does not offer %s for editing', (_, rule) => {
-      const settings = Object.assign(new XrayFreedomOutboundObject(), { firewall: [rule, rules[1]] });
+    it('drops defaults and empty fields', () => {
+      const rule = { action: 'block', network: 'tcp,udp', port: '', ip: [], delay: '30-90', logLevel: 'info', reply: { type: 'none' } };
 
-      expect(XrayFreedomOutboundObject.allowRuleOf(settings)).toBe(rules[1]);
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [{ action: 'block' }] });
+    });
+
+    it('drops the fields an allow rule must not have', () => {
+      const rule = { action: 'Allow', ip: '192.168.50.1', port: 80, delay: 5, blockDelay: 5, logLevel: 'none', reply: { type: 'http' } };
+
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [{ action: 'allow', ip: ['192.168.50.1'], port: '80' }] });
+    });
+
+    it.each([
+      ['26.10.31', { blockDelay: '5' }],
+      ['26.11.9', { delay: '5' }]
+    ])('keeps the delay under the name core %s reads', (core, expected) => {
+      setCoreVersion(core);
+
+      expect(normalized({ finalRules: [{ action: 'block', blockDelay: '5' }] })).toEqual({ finalRules: [{ action: 'block', ...expected }] });
+    });
+
+    it('keeps the other fields of a hand-written rule', () => {
+      const rule = { action: 'block', network: 'udp', logLevel: 'none', reply: { type: 'custom', customResponseData: 'aGk=' }, note: 'x' };
+
+      expect(normalized({ firewall: [rule] })).toEqual({ firewall: [rule] });
     });
   });
 

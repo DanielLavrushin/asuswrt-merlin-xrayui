@@ -64,6 +64,7 @@ const CORE_FEATURES = {
   emptyDnsServers: { until: '26.12.22' },
   legacyReverse: { until: '26.4.25' },
   freedomRules: { since: '26.5.3' },
+  freedomRuleDelay: { since: '26.11.9' },
   freedomFirewall: { since: '26.12.22' }
 } as const satisfies Record<string, CoreFeatureRule>;
 

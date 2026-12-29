@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="VuePress 2.0.0-rc.24" />
+    <style>
+      :root {
+        --vp-c-bg: #fff;
+      }
+
+      [data-theme='dark'] {
+        --vp-c-bg: #1b1b1f;
+      }
+
+      html,
+      body {
+        background-color: var(--vp-c-bg);
+      }
+    </style>
+    <script>
+      const useChoice = localStorage.getItem('vuepress-color-scheme')
+      const systemStatus =
+        'matchMedia' in window
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          : false
+
+      if (useChoice === 'light') {
+        document.documentElement.dataset.theme = 'light'
+      } else if (useChoice === 'dark' || systemStatus) {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
+    <title>XrayUI</title><meta name="description" content="Manage Xray-core from your Asus router">
+    <link rel="preload" href="/asuswrt-merlin-xrayui/assets/style-DhTqPDI4.css" as="style"><link rel="stylesheet" href="/asuswrt-merlin-xrayui/assets/style-DhTqPDI4.css">
+    <link rel="modulepreload" href="/asuswrt-merlin-xrayui/assets/app-pe7CC3Lu.js"><link rel="modulepreload" href="/asuswrt-merlin-xrayui/assets/404.html-Bs7AWPcS.js">
+    <link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/index.html-uW6SeLwR.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/b4sni.html-DoDmQWgd.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/br-policy.html-BuwJz7-9.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/changelog.html-BPVu8PZx.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/cli.html-G2-kPqpI.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/custom-geodata.html-CwDRi7st.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/dns-leak.html-DUCkNmfK.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/general-options.html-g9oJiVIM.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/import-config.html-DvpG6u61.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/install.html-Cf_dJO3M.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/interface.html-D4ZEX6RH.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/logs.html-PYmdDSTK.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/routing.html-ZxLAqwId.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/rtls-scanner.html-rRGrPw8S.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/share-config.html-R4Ih93_a.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/subscriptions.html-MxzvgJRK.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/tproxy.html-CL8F8n9M.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/traffic-stats.html-CuCXOAfI.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/v2dat.html-epwx4QMn.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/b4sni.html-BWahLJzi.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/br-policy.html-B3nLz8s-.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/changelog.html-D4Uupych.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/cli.html-CMb_lb6q.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/custom-geodata.html-DXL2ZYcq.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/dns-leak.html-DEGqpd_C.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/general-options.html-CQAs_4Sb.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/import-config.html-CSvvBHP1.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/index.html-CF1Wd_RD.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/install.html-D4cDVZk5.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/interface.html-BJ6q0biv.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/logs.html-CT2pTy2T.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/routing.html-DNpIyH-b.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/rtls-scanner.html-1zquhsmI.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/share-config.html-Duz2GFim.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/subscriptions.html-CP6Rf8tX.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/swap.html-DFDInXXU.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/tproxy.html-B7PnCFiB.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/traffic-stats.html-BXosCc5Y.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/v2dat.html-U1hMCS3t.js" as="script"><link rel="prefetch" href="/asuswrt-merlin-xrayui/assets/mermaid.esm.min-BhLAJpyf.js" as="script">
+  </head>
+  <body>
+    <div id="app"><!--[--><div class="vp-theme-container" vp-container data-v-22b11468><main class="page" data-v-22b11468><div vp-content data-v-22b11468><h1 data-v-22b11468>404</h1><blockquote data-v-22b11468>There&#39;s nothing here.</blockquote><a class="route-link" href="/asuswrt-merlin-xrayui/" data-v-22b11468>Take me home</a></div></main></div><!--[--><!----><!--]--><!--]--></div>
+    <script type="module" src="/asuswrt-merlin-xrayui/assets/app-pe7CC3Lu.js" defer></script>
+  </body>
+</html>

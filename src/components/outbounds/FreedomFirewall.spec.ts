@@ -152,7 +152,8 @@ describe('FreedomFirewall.vue', () => {
     [ADDRESSES, '192.168.50', 'alert_firewall_ips'],
     [ADDRESSES, 'router.lan', 'alert_firewall_ips'],
     [PORTS, '80;443', 'alert_firewall_ports'],
-    [DELAY, 'abc', 'alert_firewall_delay']
+    [DELAY, 'abc', 'alert_firewall_delay'],
+    [DELAY, '0-3000000000', 'alert_firewall_delay']
   ])('refuses %s %s that stops Xray from starting', async (label, value, key) => {
     const { fill, press, saved } = open({ firewall: [BLOCK] });
 
@@ -162,6 +163,22 @@ describe('FreedomFirewall.vue', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(`com.FreedomOutbound.${key} ${value}`);
     expect(saved()).toEqual({ firewall: [BLOCK] });
+  });
+
+  it.each([
+    [false, { firewall: [BLOCK] }],
+    [true, { firewall: [BLOCK, { action: 'allow', port: '80' }] }]
+  ])('asks before an allow rule opens all addresses, answer %s', async (answer, expected) => {
+    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(answer);
+    const { fill, press, saved } = open({ firewall: [BLOCK] });
+
+    await press('labels.add');
+    await fill(PORTS, '80');
+    await press('labels.save');
+
+    expect(confirmSpy).toHaveBeenCalledWith('com.FreedomOutbound.confirm_firewall_allow_all');
+    expect(saved()).toEqual(expected);
+    confirmSpy.mockRestore();
   });
 
   it('refuses reply data that is not Base64', async () => {

@@ -108,7 +108,7 @@ Controls how domain decisions are mirrored into kernel ipsets for fast-path rout
 - **BYPASS** — domains mapped to the `FREEDOM` outbound go directly to the internet; everything else remains proxied.
 - **REDIRECT** — the inverse: only domains **not** mapped to `FREEDOM` are proxied; all other traffic goes direct.
 
-A `FREEDOM` outbound with fragment, noises, redirect, proxy protocol, a dialer proxy, a bound interface or a custom source address counts as a proxy here, so its traffic still enters Xray and those settings keep working.
+A `FREEDOM` outbound with fragment, noises, redirect, proxy protocol, a dialer proxy, a bound interface, a custom source address or a `block` rule in **Firewall** counts as a proxy here, so its traffic still enters Xray and those settings keep working.
 
 ```mermaid
 flowchart TD

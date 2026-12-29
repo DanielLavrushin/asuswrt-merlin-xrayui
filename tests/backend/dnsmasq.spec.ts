@@ -75,6 +75,9 @@ const SELECTION_OUTBOUNDS = [
   freedom('proxyprotocol', { settings: { proxyProtocol: 2 } }),
   freedom('dialer', { streamSettings: { sockopt: { dialerProxy: 'proxy' } } }),
   freedom('chained', { proxySettings: { tag: 'proxy' } }),
+  freedom('allow-rule', { settings: { firewall: [{ action: 'allow', ip: ['192.168.50.1'] }] } }),
+  freedom('block-rule', { settings: { firewall: [{ action: 'allow', ip: ['192.168.50.1'] }, { action: 'Block', ip: ['203.0.113.7'] }] } }),
+  freedom('block-rule-old-name', { settings: { finalRules: [{ action: 'block' }] } }),
   freedom('vpn-iface', { streamSettings: { sockopt: { interface: 'wgc1' } } }),
   freedom('vpn-source', { sendThrough: '10.6.0.2' }),
   blackhole('block')
@@ -90,6 +93,9 @@ const SELECTION_RULES = [
   via('proxyprotocol', { outboundTag: 'proxyprotocol' }),
   via('dialer', { outboundTag: 'dialer' }),
   via('chained', { outboundTag: 'chained' }),
+  via('allow-rule', { outboundTag: 'allow-rule' }),
+  via('block-rule', { outboundTag: 'block-rule' }),
+  via('block-rule-old-name', { outboundTag: 'block-rule-old-name' }),
   via('vpn-iface', { outboundTag: 'vpn-iface' }),
   via('vpn-source', { outboundTag: 'vpn-source' }),
   via('balancer', { balancerTag: 'lb' }),
@@ -491,6 +497,8 @@ describeWithBusybox('dnsmasq.sh ipset domains', () => {
       expect(domainsIn(r, 'XRAYUI_PROXY4')).toEqual(
         expect.arrayContaining([
           'via-balancer.example',
+          'via-block-rule-old-name.example',
+          'via-block-rule.example',
           'via-block.example',
           'via-chained.example',
           'via-dialer.example',
@@ -504,13 +512,14 @@ describeWithBusybox('dnsmasq.sh ipset domains', () => {
       );
       expect(domainsIn(r, 'XRAYUI_PROXY4')).not.toContain('via-direct.example');
       expect(domainsIn(r, 'XRAYUI_PROXY4')).not.toContain('via-direct-tuned.example');
+      expect(domainsIn(r, 'XRAYUI_PROXY4')).not.toContain('via-allow-rule.example');
       expect(r.members('XRAYUI_PROXY4_NET')).toEqual(['198.51.100.1']);
       expect(r.ipsetLines.every((l) => l.endsWith('/XRAYUI_PROXY4'))).toBe(true);
     });
 
     it('sends only plain freedom rules to the bypass set in bypass mode', async () => {
       const r = await result('bypass rule selection');
-      expect(domainsIn(r, 'XRAYUI_BYPASS4').filter((d) => !d.startsWith('via-vpn-'))).toEqual(['via-direct-tuned.example', 'via-direct.example']);
+      expect(domainsIn(r, 'XRAYUI_BYPASS4').filter((d) => !d.startsWith('via-vpn-'))).toEqual(['via-allow-rule.example', 'via-direct-tuned.example', 'via-direct.example']);
       expect(r.members('XRAYUI_BYPASS4_NET')).toEqual(['198.51.100.2']);
       expect(r.ipsetLines.every((l) => l.endsWith('/XRAYUI_BYPASS4'))).toBe(true);
     });

@@ -39,7 +39,9 @@ export const isIPRule = (value: string): boolean => {
   const rule = value.replace(/^!+/, '');
   if (/^(?:geoip|(?:ext|ext-ip):(?!xrayui:)[^:]+):!*[^!]/.test(rule)) return true;
   const [address, prefix = '0', ...rest] = rule.split('/');
-  return rest.length === 0 && !address.includes('%') && isIPAddress(address) && /^\d+$/.test(prefix) && Number(prefix) <= (address.includes(':') ? 128 : 32);
+  const mapped = /^[0:]*:ffff:(?:\d+\.[\d.]+|[\da-f]+:[\da-f]+)$/i.test(address);
+  const longest = address.includes(':') && !mapped ? 128 : 32;
+  return rest.length === 0 && !address.includes('%') && isIPAddress(address) && /^\d+$/.test(prefix) && Number(prefix) <= longest;
 };
 
 export const isPortList = (value: string): boolean =>

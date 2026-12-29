@@ -327,7 +327,7 @@ export class XrayFreedomRuleObject {
       ...rule,
       action,
       network: network.includes('tcp') && network.includes('udp') ? undefined : network.join(',') || undefined,
-      port: splitList(rule.port).join(',') || undefined,
+      port: rule.port === 0 ? undefined : splitList(rule.port).join(',') || undefined,
       ip: ip.length > 0 ? ip : undefined,
       delay: blocks && delay !== '30-90' ? delay || undefined : undefined,
       blockDelay: blocks && !renamed ? rule.blockDelay : undefined,

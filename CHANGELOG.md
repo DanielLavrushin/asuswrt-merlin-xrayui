@@ -8,6 +8,10 @@ All notable changes to XRAYUI are documented in this file.
 
 - **Firewall** in the settings of a Freedom outbound allows or blocks destinations by address, port and network. An `allow` rule lets clients of `VLESS`, `VMess`, `Trojan` and other proxy inbounds open the router's page or a device in the local network, which Xray blocks by default. The setting needs Xray 26.5.3 or newer.
 
+### Security
+
+- **Hide sensitive data** left a public IP address readable when it was written with a leading `!`, for example in a routing rule.
+
 ## [0.74.0] - 2026-12-28
 
 ### Added

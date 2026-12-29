@@ -86,7 +86,11 @@ const maskValue = (value: Json, found: Set<string>): Json => {
 
 const anyLeaf = () => true;
 
-const publicIp = (leaf: Json) => typeof leaf === 'string' && SINGLE_IP.test(leaf) && !LOCAL_ADDRESS.test(leaf);
+const publicIp = (leaf: Json) => {
+  if (typeof leaf !== 'string') return false;
+  const address = leaf.replace(/^!+/, '');
+  return SINGLE_IP.test(address) && !LOCAL_ADDRESS.test(address);
+};
 
 const maskLeaves = (value: Json, found: Set<string>, test: (leaf: Json) => boolean): Json => {
   if (Array.isArray(value)) return value.map((item) => maskLeaves(item, found, test));

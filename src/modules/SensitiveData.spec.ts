@@ -216,7 +216,7 @@ describe('hideSensitiveData', () => {
       ],
       outbounds: [
         { protocol: 'wireguard', settings: { remoteDNS: ['10.0.0.1', '203.0.113.53'] } },
-        { protocol: 'freedom', settings: { firewall: [{ action: 'allow', ip: ['192.168.50.1', '203.0.113.60'] }] } }
+        { protocol: 'freedom', settings: { firewall: [{ action: 'allow', ip: ['192.168.50.1', '203.0.113.60', '!203.0.113.61', '!192.168.50.7', '!10.0.0.0/8'] }] } }
       ],
       routing: {
         rules: [{ ip: ['62.217.1.2', '2001:db8::7', '91.108.4.0/22', '10.0.0.0/8', 'geoip:telegram'], source: ['192.168.50.20', '198.51.100.23'], outboundTag: 'direct' }]
@@ -227,7 +227,7 @@ describe('hideSensitiveData', () => {
     expect(masked.inbounds[0].sniffing.ipsExcluded).toEqual(['************', '10.0.0.0/8', 'geoip:private']);
     expect(masked.inbounds[1]).toMatchObject({ listen: '0.0.0.0', settings: { ip: '192.168.50.1' } });
     expect(masked.outbounds[0].settings.remoteDNS).toEqual(['10.0.0.1', '************']);
-    expect(masked.outbounds[1].settings.firewall[0].ip).toEqual(['192.168.50.1', '************']);
+    expect(masked.outbounds[1].settings.firewall[0].ip).toEqual(['192.168.50.1', '************', '*************', '!192.168.50.7', '!10.0.0.0/8']);
     expect(masked.routing.rules[0].ip).toEqual(['**********', '***********', '91.108.4.0/22', '10.0.0.0/8', 'geoip:telegram']);
     expect(masked.routing.rules[0].source).toEqual(['192.168.50.20', '*************']);
   });

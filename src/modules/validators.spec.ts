@@ -45,14 +45,14 @@ describe('filterIPAddressKey', () => {
 });
 
 describe('isIPRule', () => {
-  it.each(['192.168.50.1', '10.0.0.0/8', '0.0.0.0/0', '::1', 'fd00::/8', '!10.0.0.0/8', 'geoip:private', '!geoip:cn', 'geoip:!cn', 'ext:geoip_custom.dat:viber', 'ext-ip:custom.dat:tag'])(
+  it.each(['192.168.50.1', '10.0.0.0/8', '0.0.0.0/0', '::1', 'fd00::/8', '64:ff9b::1.2.3.4/96', '::ffff:0:1:2/96', '::ffff:1/128', '::ffff:10.0.0.1', '::ffff:10.0.0.0/24', '!10.0.0.0/8', 'geoip:private', '!geoip:cn', 'geoip:!cn', 'ext:geoip_custom.dat:viber', 'ext-ip:custom.dat:tag'])(
     'accepts "%s"',
     (rule) => {
       expect(isIPRule(rule)).toBe(true);
     }
   );
 
-  it.each(['', '!', '192.168.50', '192.168.50.1-192.168.50.9', 'router.lan', '10.0.0.0/33', 'fd00::/129', '10.0.0.0/', '10.0.0.0/8/8', 'geoip:', 'geoip:!', 'ext:tag', 'ext:xrayui:viber'])(
+  it.each(['', '!', '192.168.50', '192.168.50.1-192.168.50.9', 'router.lan', '10.0.0.0/33', 'fd00::/129', '::ffff:10.0.0.0/104', '::FFFF:a00:0/104', '0:0:0:0:0:ffff:10.0.0.0/33', '10.0.0.0/', '10.0.0.0/8/8', 'geoip:', 'geoip:!', 'ext:tag', 'ext:xrayui:viber'])(
     'refuses "%s"',
     (rule) => {
       expect(isIPRule(rule)).toBe(false);

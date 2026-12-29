@@ -210,7 +210,7 @@
         const addresses = [rule.ip ?? []].flat().filter((ip) => !isIPRule(ip));
         if (addresses.length > 0) return t('com.FreedomOutbound.alert_firewall_ips', [addresses.join(', ')]);
         if (!isPortList(String(rule.port ?? ''))) return t('com.FreedomOutbound.alert_firewall_ports', [rule.port]);
-        if (rule.delay && !/^\d+(-\d+)?$/.test(String(rule.delay))) return t('com.FreedomOutbound.alert_firewall_delay', [rule.delay]);
+        if (rule.delay && !/^\d{1,9}(-\d{1,9})?$/.test(String(rule.delay))) return t('com.FreedomOutbound.alert_firewall_delay', [rule.delay]);
         if (!/^(?:[a-z\d+/]{4})*(?:[a-z\d+/]{2}==|[a-z\d+/]{3}=)?$/i.test(rule.reply?.customResponseData ?? '')) return t('com.FreedomOutbound.alert_firewall_reply');
         return undefined;
       };
@@ -229,6 +229,7 @@
           alert(problem);
           return;
         }
+        if (rule.action === 'allow' && !rule.ip && !confirm(t('com.FreedomOutbound.confirm_firewall_allow_all'))) return;
         rules.value = edited.value ? rules.value.map((other) => (other === edited.value ? rule : other)) : [...rules.value, rule];
         modalRule.value.close();
       };

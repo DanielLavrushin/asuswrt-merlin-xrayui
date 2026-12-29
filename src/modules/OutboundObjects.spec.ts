@@ -158,6 +158,10 @@ describe('XrayOutboundObject', () => {
       expect(normalized({ firewall: [rule] })).toEqual({ firewall: [{ action: 'block' }] });
     });
 
+    it('reads the number 0 as all ports, as Xray does', () => {
+      expect(normalized({ firewall: [{ action: 'block', ip: ['203.0.113.7'], port: 0 }] })).toEqual({ firewall: [{ action: 'block', ip: ['203.0.113.7'] }] });
+    });
+
     it('drops the fields an allow rule must not have', () => {
       const rule = { action: 'Allow', ip: '192.168.50.1', port: 80, delay: 5, blockDelay: 5, logLevel: 'none', reply: { type: 'http' } };
 

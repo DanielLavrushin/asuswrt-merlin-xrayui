@@ -10,7 +10,7 @@ All notable changes to XRAYUI are documented in this file.
 
 ### Security
 
-- **Hide sensitive data** left a public IP address readable when it was written with a leading `!`, for example in a routing rule.
+- **Hide sensitive data** left a public IP address readable when it was written with a leading `!`, for example in a routing rule. An address with `/32` or `/128` stayed readable where it was repeated, such as in a tag.
 
 ## [0.74.0] - 2026-12-28
 

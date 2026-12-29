@@ -77,19 +77,24 @@ const stars = (text: string) => '*'.repeat(text.length);
 
 const isObject = (value: Json): value is { [key: string]: Json } => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const singleIp = (text: string) => {
+  const address = text.replace(/^!+/, '');
+  return SINGLE_IP.test(address) ? address.split('/')[0] : undefined;
+};
+
 const maskValue = (value: Json, found: Set<string>): Json => {
   if (typeof value === 'number') return stars(String(value));
   if (typeof value !== 'string' || value === 'none') return value;
-  if (value.length >= MIN_ECHO_LENGTH && !LOCAL_ADDRESS.test(value)) found.add(value);
+  const echo = singleIp(value) ?? value;
+  if (echo.length >= MIN_ECHO_LENGTH && !LOCAL_ADDRESS.test(echo)) found.add(echo);
   return stars(value);
 };
 
 const anyLeaf = () => true;
 
 const publicIp = (leaf: Json) => {
-  if (typeof leaf !== 'string') return false;
-  const address = leaf.replace(/^!+/, '');
-  return SINGLE_IP.test(address) && !LOCAL_ADDRESS.test(address);
+  const address = typeof leaf === 'string' ? singleIp(leaf) : undefined;
+  return address !== undefined && !LOCAL_ADDRESS.test(address);
 };
 
 const maskLeaves = (value: Json, found: Set<string>, test: (leaf: Json) => boolean): Json => {

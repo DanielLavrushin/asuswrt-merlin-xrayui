@@ -126,6 +126,20 @@ describe('hideSensitiveData', () => {
     expect(masked.inbounds[0].listen).toBe('127.0.0.1');
   });
 
+  it.each([
+    ['203.0.113.61', '203.0.113.61'],
+    ['!203.0.113.61', '203.0.113.61'],
+    ['203.0.113.61/32', '203.0.113.61'],
+    ['!2001:db8::7/128', '2001:db8::7']
+  ])('hides the address of the entry %s where it is repeated without the prefix', (entry, address) => {
+    const masked = hideSensitiveData({
+      outbounds: [{ tag: `blocked-${address}`, protocol: 'freedom', settings: { firewall: [{ action: 'block', ip: [entry, '!10.0.0.7/32'] }] } }, { tag: 'nas-10.0.0.7' }]
+    }) as any;
+
+    expect(masked.outbounds[0].settings.firewall[0].ip).toEqual(['*'.repeat(entry.length), '!10.0.0.7/32']);
+    expect(masked.outbounds.map((o: any) => o.tag)).toEqual([`blocked-${'*'.repeat(address.length)}`, 'nas-10.0.0.7']);
+  });
+
   describe('protocol and transport secrets', () => {
     const masked = hideSensitiveData(fullConfig);
 

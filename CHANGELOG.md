@@ -4,6 +4,10 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- A backup did not download when the router's page was opened over HTTPS with a self-signed certificate: Chrome cancelled the download without a message.
+
 ## [0.74.1] - 2026-12-29
 
 ### Added

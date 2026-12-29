@@ -111,24 +111,32 @@ describe('Backup.vue', () => {
 
   describe('download', () => {
     let clicked: { href: string | null; download: string }[];
+    const archive = new Blob(['archive']);
     const answer = (type: string, ok = true) => {
-      global.fetch = jest.fn().mockResolvedValue({ ok, headers: { get: (name: string) => (name === 'Content-Type' ? type : null) } }) as unknown as typeof fetch;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok,
+        headers: { get: (name: string) => (name === 'Content-Type' ? type : null) },
+        blob: jest.fn().mockResolvedValue(archive)
+      }) as unknown as typeof fetch;
     };
 
     beforeEach(() => {
       clicked = [];
+      URL.createObjectURL = jest.fn(() => 'blob:backup');
+      URL.revokeObjectURL = jest.fn();
       jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
         clicked.push({ href: this.getAttribute('href'), download: this.download });
       });
     });
     afterEach(() => jest.restoreAllMocks());
 
-    it('downloads through the login-protected name and keeps the file name', async () => {
+    it('saves the archive the page has fetched, without a second request, and keeps the file name', async () => {
       answer('text/txt');
       await wrapper.vm.download('xrayui-20260926-101500.tar.gz');
 
-      expect(global.fetch).toHaveBeenCalledWith('/ext/xrayui/backup/xrayui-20260926-101500.tar.gz.cab', { method: 'HEAD', cache: 'no-store' });
-      expect(clicked).toEqual([{ href: '/ext/xrayui/backup/xrayui-20260926-101500.tar.gz.cab', download: 'xrayui-20260926-101500.tar.gz' }]);
+      expect(global.fetch).toHaveBeenCalledWith('/ext/xrayui/backup/xrayui-20260926-101500.tar.gz.cab', { cache: 'no-store' });
+      expect(URL.createObjectURL).toHaveBeenCalledWith(archive);
+      expect(clicked).toEqual([{ href: 'blob:backup', download: 'xrayui-20260926-101500.tar.gz' }]);
     });
 
     it('does not save the login page as a backup when the session has expired', async () => {
@@ -139,11 +147,11 @@ describe('Backup.vue', () => {
       expect(clicked).toEqual([]);
     });
 
-    it('still starts the download when the check cannot be made', async () => {
+    it('falls back to a direct link when the page cannot fetch the archive', async () => {
       global.fetch = jest.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
       await wrapper.vm.download('xrayui-20260926-101500.tar.gz');
 
-      expect(clicked).toHaveLength(1);
+      expect(clicked).toEqual([{ href: '/ext/xrayui/backup/xrayui-20260926-101500.tar.gz.cab', download: 'xrayui-20260926-101500.tar.gz' }]);
     });
   });
 

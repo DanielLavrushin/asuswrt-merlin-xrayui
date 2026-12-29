@@ -22,6 +22,15 @@
                   <td style="color: var(--x-accent)">{{ targetOf(rule) }}</td>
                   <td>
                     <span class="row-buttons">
+                      <input
+                        v-if="index > 0"
+                        class="button_gen button_gen_small"
+                        type="button"
+                        value="&#8593;"
+                        :aria-label="$t('labels.reorder')"
+                        :title="$t('labels.reorder')"
+                        @click.prevent="moveUp(index, $event)"
+                      />
                       <input class="button_gen button_gen_small" type="button" :value="$t('labels.edit')" @click.prevent="edit(rule)" />
                       <input
                         class="button_gen button_gen_small"
@@ -152,7 +161,7 @@
   </tr>
 </template>
 <script lang="ts">
-  import { computed, defineComponent, PropType, ref } from 'vue';
+  import { computed, defineComponent, nextTick, PropType, ref } from 'vue';
   import { useI18n } from 'vue-i18n';
   import draggable from 'vuedraggable';
   import { XrayFreedomOutboundObject, XrayFreedomRuleObject } from '@/modules/OutboundObjects';
@@ -206,6 +215,15 @@
         modalRule.value.show();
       };
 
+      const moveUp = async (index: number, event: Event) => {
+        const row = (event.target as HTMLElement).closest('tr');
+        const list = [...rules.value];
+        [list[index - 1], list[index]] = [list[index], list[index - 1]];
+        rules.value = list;
+        await nextTick();
+        row?.querySelector('input')?.focus();
+      };
+
       const problemOf = (rule: XrayFreedomRuleObject) => {
         const addresses = [rule.ip ?? []].flat().filter((ip) => !isIPRule(ip));
         if (addresses.length > 0) return t('com.FreedomOutbound.alert_firewall_ips', [addresses.join(', ')]);
@@ -241,6 +259,7 @@
         modalRule,
         targetOf,
         edit,
+        moveUp,
         save,
         rowKey,
         supportsDelay: computed(() => coreSupports('freedomRuleDelay')),

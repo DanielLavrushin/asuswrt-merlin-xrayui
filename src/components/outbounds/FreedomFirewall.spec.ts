@@ -148,6 +148,18 @@ describe('FreedomFirewall.vue', () => {
     expect(saved()).toEqual({ firewall: [BLOCK, ALLOW] });
   });
 
+  it('moves a rule up without dragging', async () => {
+    const LAST = { action: 'allow', ip: ['192.168.50.9'] };
+    const { form, saved } = open({ firewall: [ALLOW, BLOCK, LAST] });
+    const up = () => form.findAll('input[aria-label="labels.reorder"]');
+
+    expect(up()).toHaveLength(2);
+    await up()[1].trigger('click');
+    expect(saved()).toEqual({ firewall: [ALLOW, LAST, BLOCK] });
+    await up()[0].trigger('click');
+    expect(saved()).toEqual({ firewall: [LAST, ALLOW, BLOCK] });
+  });
+
   it.each([
     [ADDRESSES, '192.168.50', 'alert_firewall_ips'],
     [ADDRESSES, 'router.lan', 'alert_firewall_ips'],

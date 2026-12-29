@@ -4,6 +4,10 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Xray-core 26.12.22 still did not start on routers that have the `busybox` package from Entware. XRAYUI took this core for a much older one there, so every start and every **Apply** put VLESS, VMess, Trojan, Shadowsocks, SOCKS and HTTP outbounds back into the old format, even after a correction by hand.
+
 ## [0.74.0] - 2026-12-28
 
 ### Added

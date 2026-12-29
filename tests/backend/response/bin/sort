@@ -1,0 +1,10 @@
+#!/bin/sh
+for a do
+    case "$a" in
+    -*[tk]*)
+        echo 'sort: BusyBox from Entware ignores -t and -k' >&2
+        exit 1
+        ;;
+    esac
+done
+PATH=${RS_REAL_PATH:?RS_REAL_PATH is not set} exec sort "$@"

@@ -262,17 +262,22 @@
       const download = async (filename: string) => {
         if (!filename) return;
         const url = `/ext/xrayui/backup/${filename}.cab`;
-        const res = await fetch(url, { method: 'HEAD', cache: 'no-store' }).catch(() => undefined);
+        const res = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
         if (res?.ok && res.headers.get('Content-Type')?.startsWith('text/html')) {
           window.location.reload();
           return;
         }
+        // A download started from a link does not get the certificate exception the user gave the page,
+        // so browsers drop it on a router with a self-signed certificate. A blob needs no second request.
+        const blob = res?.ok ? await res.blob().catch(() => undefined) : undefined;
+        const blobUrl = blob && URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = url;
+        link.href = blobUrl ?? url;
         link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
       };
 
       const create_backup = async () => {

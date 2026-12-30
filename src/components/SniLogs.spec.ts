@@ -134,6 +134,24 @@ describe('SniLogs.vue', () => {
     expect(rule.domain).toEqual(['domain:video.example', 'domain:mail.example']);
   });
 
+  it('numbers unnamed rules as the rules window does', async () => {
+    const rule = (idx: number, name?: string) => Object.assign(new XrayRoutingRuleObject(), { idx, name, outboundTag: 'proxy' });
+    xrayConfig.routing!.rules = [rule(0, 'sys:metrics'), rule(1), rule(3)];
+    xrayConfig.routing!.disabled_rules = [rule(2, 'off')];
+    open();
+    await show('by_domain');
+    await wrapper.find('input.add-rule').trigger('click');
+    await flushPromises();
+    const options = Array.from(document.querySelectorAll('.rule-popover .rule-option')).map((option) => option.textContent);
+    expect(options.filter((text) => text?.includes('Rule #'))).toEqual([expect.stringContaining('Rule #1'), expect.stringContaining('Rule #3')]);
+    expect(options.join()).not.toContain('off');
+    jest.advanceTimersByTime(1); // Vue skips the popover's click.stop for a click in the millisecond it was rendered
+    document.querySelector<HTMLInputElement>('.rule-popover input.confirm-rule')!.click();
+    await flushPromises();
+    expect(document.querySelector('.rule-popover')!.textContent).toContain('com.SniLogs.added_to_rule Rule #1');
+    xrayConfig.routing!.disabled_rules = undefined;
+  });
+
   it('starts the capture without reloading the page and reads the real state back', async () => {
     const page = (pid: string) => ({ data: `b4sni_isRunning: parseInt('${pid}') > 0` });
     get.mockResolvedValueOnce(page('')).mockResolvedValueOnce(page('4321'));

@@ -173,7 +173,7 @@ describe('extractRunningRouting', () => {
   it('collects balancers, the rules that really use them, handler tags and the default outbound', () => {
     const running = extractRunningRouting(config);
     expect(running.balancers).toEqual([{ tag: 'bal', selector: ['p-a', 'p-b'], type: 'leastping', settings: {}, fallbackTag: 'direct' }]);
-    expect(running.rulesByBalancer).toEqual({ bal: ['video', '#5'] });
+    expect(running.rulesByBalancer).toEqual({ bal: ['video', '#4'] });
     expect(running.handlerTags).toEqual(['p-a', 'direct', 'portal-1', 'rev-client', 'sys:metrics_out']);
     expect(running.defaultTag).toBe('p-a');
   });

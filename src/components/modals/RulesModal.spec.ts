@@ -190,3 +190,19 @@ describe('RulesModal rule tag', () => {
     expect(alertSpy).toHaveBeenCalledWith('com.RulesModal.alert_duplicate_rule_tag');
   });
 });
+
+describe('RulesModal rule numbers', () => {
+  const DraggableStub = defineComponent({
+    props: { list: { type: Array, default: () => [] } },
+    setup: (props, { slots }) => () => h('tbody', props.list.map((element, index) => slots.item?.({ element, index })))
+  });
+
+  it('counts the listed rules only, disabled ones included', () => {
+    const rule = (idx: number, name?: string, enabled = true) => Object.assign(new XrayRoutingRuleObject(), { idx, name, enabled, outboundTag: 'proxy' });
+    const wrapper = shallowMount(RulesModal, {
+      props: { rules: [rule(-1, 'sys:dns.hijack'), rule(0, 'sys:metrics'), rule(1), rule(3)], disabled_rules: [rule(2, 'off', false)] },
+      global: { stubs: { modal: ModalStub, hint: true, draggable: DraggableStub, teleport: true }, mocks: { $t: (k: string, args: unknown[] = []) => [k, ...args].join(' ') } }
+    });
+    expect(wrapper.findAll('th.drag-handle').map((th) => th.text())).toEqual([1, 2, 3].map((n) => `com.RulesModal.rule_no ${n}`));
+  });
+});

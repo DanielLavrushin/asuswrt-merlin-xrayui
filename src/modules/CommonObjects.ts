@@ -707,6 +707,10 @@ export class XrayRoutingRuleObject {
   };
 }
 
+// The rules in the order of the rules window, which does not list the system ones. The number of a rule is its place here.
+export const listedRules = <T extends { idx?: unknown; name?: unknown }>(rules: T[] = [], disabledRules: T[] = []): T[] =>
+  [...rules, ...disabledRules].filter((r) => !String(r.name ?? '').startsWith('sys:')).sort((a, b) => (Number(a.idx) || 0) - (Number(b.idx) || 0));
+
 export const ruleLabel = (rule: XrayRoutingRuleObject): string => {
   if (rule.name) return rule.name;
   const summarize = (list?: string[]) => {

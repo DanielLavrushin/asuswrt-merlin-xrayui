@@ -23,7 +23,7 @@
               <span class="grip drag-handle" aria-hidden="true"></span>
               <label>
                 <input type="checkbox" v-model="r.enabled" @change.prevent="on_off_rule(r, index)" />
-                {{ $t('com.RulesModal.rule_no', [index + 1]) }}
+                {{ $t('com.RulesModal.rule_no', [userRules.indexOf(r) + 1]) }}
               </label>
             </th>
 
@@ -316,7 +316,7 @@
   import { defineComponent, ref, computed, nextTick, watch, toRaw, Ref } from 'vue';
   import Modal from '@main/Modal.vue';
   import xrayConfig from '@/modules/XrayConfig';
-  import { ruleLabel, XrayRoutingRuleObject } from '@/modules/CommonObjects';
+  import { listedRules, ruleLabel, XrayRoutingRuleObject } from '@/modules/CommonObjects';
   import { coreSupports } from '@/modules/CoreVersion';
   import Hint from '@main/Hint.vue';
   import draggable from 'vuedraggable';
@@ -398,7 +398,7 @@
       };
 
       // disabled rules are included, so enabling one later doesn't bring back the old target
-      const userRules = computed(() => allRules.value.filter((r) => !r.isSystem()));
+      const userRules = computed(() => listedRules(rules.value, disabledRules.value));
 
       const usedTargets = computed(() => {
         const counts = new Map<string, number>();
@@ -769,6 +769,7 @@
       return {
         rules,
         allRules,
+        userRules,
         currentRule,
         modalList,
         modalAdd,

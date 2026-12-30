@@ -1,3 +1,5 @@
+import { listedRules } from './CommonObjects';
+
 // burstObservatory only; durations are in nanoseconds and zero values are omitted
 export interface HealthPingResult {
   all?: number;
@@ -113,13 +115,13 @@ export const extractRunningRouting = (config: unknown): RunningRouting => {
     .filter((b) => b.tag);
 
   const rulesByBalancer: Record<string, string[]> = {};
-  asArray(routing.rules).forEach((rule, index) => {
-    if (!isObject(rule) || asString(rule.name)?.startsWith('sys:')) return;
+  const running = asArray(routing.rules).filter(isObject);
+  listedRules(running, asArray(routing.disabled_rules).filter(isObject)).forEach((rule, index) => {
+    if (!running.includes(rule)) return;
     const balancerTag = asString(rule.balancerTag);
     if (!balancerTag || asString(rule.outboundTag)) return;
     const names = rulesByBalancer[balancerTag] ?? [];
-    const position = typeof rule.idx === 'number' && Number.isInteger(rule.idx) ? rule.idx : index;
-    names.push(asString(rule.name) || `#${position + 1}`);
+    names.push(asString(rule.name) || `#${index + 1}`);
     rulesByBalancer[balancerTag] = names;
   });
 

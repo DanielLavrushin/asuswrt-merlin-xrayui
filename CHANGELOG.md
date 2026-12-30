@@ -4,6 +4,10 @@ All notable changes to XRAYUI are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The numbers in the list of routing rules started from 2 or more when the configuration had system rules, which the list does not show.
+
 ## [0.74.1] - 2026-12-29
 
 ### Added

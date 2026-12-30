@@ -163,7 +163,7 @@
   import axios from 'axios';
   import engine, { SubmitActions } from '@/modules/Engine';
   import xrayConfig from '@/modules/XrayConfig';
-  import { XrayRoutingRuleObject, XrayRoutingObject } from '@/modules/CommonObjects';
+  import { listedRules, XrayRoutingRuleObject, XrayRoutingObject } from '@/modules/CommonObjects';
   import { closeLayer, Layer, openLayer } from '@/modules/Layers';
   import { placeBeside } from '@/modules/View';
   import { useI18n } from 'vue-i18n';
@@ -301,9 +301,9 @@
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const availableRules = computed(() =>
-    (xrayConfig.routing?.rules ?? [])
-      .filter((r) => !r.isSystem() && r.enabled !== false)
-      .map((r) => ({ idx: r.idx, name: r.name || `Rule #${r.idx + 1}`, outboundTag: r.outboundTag || '', rule: r }))
+    listedRules(xrayConfig.routing?.rules, xrayConfig.routing?.disabled_rules)
+      .map((r, index) => ({ idx: r.idx, name: r.name || `Rule #${index + 1}`, outboundTag: r.outboundTag || '', rule: r }))
+      .filter(({ rule }) => rule.enabled !== false && xrayConfig.routing?.rules?.includes(rule))
   );
 
   const outboundTags = computed(() =>
@@ -353,11 +353,12 @@
   };
 
   const confirmAddToRule = () => {
-    const rule = selectedRuleIdx.value === -1 ? createRule() : availableRules.value.find((r) => r.idx === selectedRuleIdx.value)?.rule;
+    const existing = availableRules.value.find((r) => r.idx === selectedRuleIdx.value);
+    const rule = selectedRuleIdx.value === -1 ? createRule() : existing?.rule;
     if (!rule) return;
     rule.domain = Array.from(new Set([...(rule.domain ?? []), ...popoverDomains.value.map((domain) => `domain:${domain}`)]));
     popoverDomains.value.forEach((domain) => selected.delete(domain));
-    ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [rule.name || `Rule #${rule.idx + 1}`]);
+    ruleAddedMessage.value = t('com.SniLogs.added_to_rule', [existing?.name ?? rule.name]);
     popover.value?.focus({ preventScroll: true });
     closeTimer = setTimeout(closePopover, 1200);
   };
